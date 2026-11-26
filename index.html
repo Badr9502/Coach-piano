@@ -231,7 +231,7 @@
 <header class="appbar">
   <div class="logo"><svg class="i" style="width:22px;height:22px"><use href="#i-note"/></svg></div>
   <h1>Coach Piano</h1>
-  <span class="version">version 15</span>
+  <span class="version">version 16</span>
 </header>
 
 <main>
@@ -387,7 +387,7 @@
   <button class="tab" data-vue="pratique" disabled><svg><use href="#i-metro"/></svg>Pratique</button>
 </nav>
 
-<script src="omr.js?v=15"></script>
+<script src="omr.js?v=16"></script>
 <script>
 'use strict';
 // =====================================================================
@@ -783,34 +783,68 @@ function presence(sal, m, min = 0.5) {
   return best;
 }
 function evaluer(attendus, detectes) {
-  const utilises = new Set(); const res = [];
   const ms = attendus.map(a => a.midi).filter(m => m != null), lo = Math.min(...ms) - 3, hi = Math.max(...ms) + 3;
-  attendus.forEach((a, k) => {
-    const av = k > 0 ? a.t - attendus[k - 1].t : Infinity;
-    const ap = k < attendus.length - 1 ? attendus[k + 1].t - a.t : Infinity;
-    const tol = Math.max(0.06, Math.min(0.2, 0.5 * Math.min(av, ap)));
-    let best = null, score = Infinity;
-    detectes.forEach((d, j) => {
-      if (utilises.has(j)) return;
-      const dt = d.t - a.t; if (Math.abs(dt) > tol) return;
-      // note dominante hors de la tessiture du passage = l'autre main : on cherche la note attendue « dessous » avec plus de tolérance
-      const autreMain = d.midi != null && (d.midi < lo || d.midi > hi);
-      const present = d.sal && presence(d.sal, a.midi, autreMain ? 0.25 : 0.5) > 0;
-      const bon = d.midi != null && (mod12(d.midi - a.midi) === 0 || present); // même note (octave tolérée), ou nettement présente
-      const s = Math.abs(dt) + (bon ? 0 : 1);
-      if (s < score) { score = s; best = { j, dt, bon, joue: d.midi }; }
+  const D = detectes.slice().sort((x, y) => x.t - y.t);
+  // la note jouée correspond-elle à la note attendue ? (même note à l'octave près, ou nettement présente sous l'autre main)
+  const bonne = (a, d) => {
+    if (d.midi == null) return false;
+    if (mod12(d.midi - a.midi) === 0) return true;
+    const autreMain = d.midi < lo || d.midi > hi;
+    return !!(d.sal && presence(d.sal, a.midi, autreMain ? 0.25 : 0.5) > 0);
+  };
+  // 1) décalage global : celui qui aligne le plus de BONNES notes (une calibration fausse ne fausse plus tout)
+  const scoreDecalage = dl => {
+    let sc = 0;
+    attendus.forEach(a => {
+      let v = 0;
+      for (const d of D) { const dt = d.t - (a.t + dl); if (dt > 0.07) break; if (dt >= -0.07) v = Math.max(v, bonne(a, d) ? 1 : 0.25); }
+      sc += v;
     });
-    if (best) { utilises.add(best.j); res.push({ statut: best.bon ? 'ok' : 'faux', dt: best.dt, joue: best.joue }); }
-    else res.push({ statut: 'manque' });
-  });
+    return sc;
+  };
+  let decal = 0, best = scoreDecalage(0);
+  for (let dl = -0.5; dl <= 0.5001; dl += 0.01) { const sc = scoreDecalage(dl); if (sc > best + 1e-9 + (Math.abs(dl) < Math.abs(decal) ? -1e-9 : 0)) { best = sc; decal = dl; } }
+  if (best < scoreDecalage(0) + 2) decal = 0; // pas de différence nette : on garde la calibration
+  // 2) alignement de tout le passage (programmation dynamique) : une note manquée ne décale plus toutes les suivantes
+  const n = attendus.length, m = D.length, INF = 1e9;
+  const aligner = decal => {
+  const C = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(INF)), P = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));
+  C[0][0] = 0;
+  const cManque = 1.0, cTrop = 0.6;
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    const c = C[i][j]; if (c >= INF) continue;
+    if (i < n && c + cManque < C[i + 1][j]) { C[i + 1][j] = c + cManque; P[i + 1][j] = 1; }
+    if (j < m && c + cTrop < C[i][j + 1]) { C[i][j + 1] = c + cTrop; P[i][j + 1] = 2; }
+    if (i < n && j < m) {
+      const dt = D[j].t - (attendus[i].t + decal);
+      if (Math.abs(dt) <= 0.3) {
+        const v = c + Math.abs(dt) / 0.1 * 0.35 + (bonne(attendus[i], D[j]) ? 0 : 0.9);
+        if (v < C[i + 1][j + 1]) { C[i + 1][j + 1] = v; P[i + 1][j + 1] = 3; }
+      }
+    }
+  }
+  const res = new Array(n), utilises = new Set();
+  for (let i = n, j = m; i > 0 || j > 0;) {
+    const k = P[i][j];
+    if (k === 3) { const a = attendus[i - 1], d = D[j - 1]; const ok = bonne(a, d); res[i - 1] = { statut: ok ? 'ok' : 'faux', dt: d.t - (a.t + decal), joue: d.midi }; utilises.add(j - 1); i--; j--; }
+    else if (k === 1) { res[i - 1] = { statut: 'manque' }; i--; }
+    else j--;
+  }
+  return { res, utilises };
+  };
+  let { res, utilises } = aligner(decal);
+  // affinage : médiane des écarts des bonnes notes, puis nouvel alignement
+  {
+    const dts = res.filter(r => r && r.statut === 'ok').map(r => r.dt).sort((x, y) => x - y);
+    if (dts.length >= 3) { const med = dts[dts.length >> 1]; if (Math.abs(med) > 0.012 && (decal !== 0 || Math.abs(med) > 0.06)) { decal += med; ({ res, utilises } = aligner(decal)); } }
+  }
   const oks = res.filter(r => r.statut === 'ok');
   const devs = oks.map(r => r.dt * 1000);
   const moy = moyenne(devs);
   const ecart = devs.length > 1 ? Math.sqrt(moyenne(devs.map(x => (x - moy) ** 2))) : 0;
   // notes en trop : seulement dans la tessiture du passage (les notes de l'autre main, plus graves ou plus aiguës, ne comptent pas)
-  const extras = detectes.filter((d, j) => !utilises.has(j) && d.midi != null && d.midi >= lo && d.midi <= hi).length;
-  return { res, n: attendus.length, justes: oks.length, precision: attendus.length ? oks.length / attendus.length : 0,
-           extras, moyMs: moy, ecartMs: ecart };
+  const extras = D.filter((d, j) => !utilises.has(j) && d.midi != null && d.midi >= lo && d.midi <= hi).length;
+  return { res, n, justes: oks.length, precision: n ? oks.length / n : 0, extras, moyMs: moy, ecartMs: ecart, decalMs: decal * 1000 };
 }
 
 // Règle d'adaptation : renvoie {action, nouveau, tolMs}
@@ -1054,10 +1088,15 @@ async function jouer() {
 
 function finJeu() {
   const p = S.passe; det.flush();
-  const tmin = p.debut - p.spb * 0.75 + S.latence, tmax = p.fin + 0.3 + S.latence;
+  const tmin = p.debut - p.spb * 0.75 + S.latence - 0.5, tmax = p.fin + 0.3 + S.latence + 0.5;
   // seuls les sons avec une vraie hauteur comptent (les bruits, clics, voix… sont ignorés)
   const detectes = det.evenements.filter(e => e.t >= tmin && e.t <= tmax && e.midi != null);
   const r = evaluer(p.attendus, detectes);
+  // calibration automatique : si un décalage net a été trouvé sur un passage bien reconnu, on le retient
+  if (Math.abs(r.decalMs) > 25 && r.precision >= 0.5) {
+    S.latence += 0.8 * r.decalMs / 1000; localStorage.setItem('coach-latence', S.latence);
+    r.autoCalib = Math.round(r.decalMs);
+  }
   arreter(false);
   r.res.forEach((x, k) => { const c = S.cartes[p.attendus[k].i]; c.classList.add(x.statut); });
   const d = decider(r, p.bpm, S.cible, S.serie, Math.max(1, +$('requis').value || 2), p.seg.ioiMin);
@@ -1091,6 +1130,7 @@ function afficherVerdict(r, d, p) {
   const barresPb = [...new Set(problemes.map(o => o.e.bar))];
   if (d.action === 'descend' && barresPb.length && barresPb.length <= 2 && p.seg.a > p.seg.de)
     conseils.push(`Astuce : isole la/les mesure(s) ${barresPb.join(', ')} (réglage « Mesures » ci-dessus) et travaille-les seules.`);
+  if (r.autoCalib) conseils.push(`Le micro était décalé de ${Math.abs(r.autoCalib)} ms : j'ai corrigé ce décalage tout seul (pas besoin de recalibrer).`);
   if (Math.abs(r.moyMs) > d.tolMs && r.justes >= 3)
     conseils.push(`Tu es en général ${r.moyMs < 0 ? 'en avance' : 'en retard'} de ${Math.abs(Math.round(r.moyMs))} ms sur le clic${r.moyMs < 0 ? ' (tu presses)' : ''}. Si ça te semble faux, refais la calibration.`);
   if (r.ecartMs > d.tolMs) conseils.push(`Rythme irrégulier (±${Math.round(r.ecartMs)} ms, objectif ±${Math.round(d.tolMs)} ms) : pense à bien caler chaque note sur le clic.`);
