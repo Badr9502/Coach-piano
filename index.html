@@ -231,7 +231,7 @@
 <header class="appbar">
   <div class="logo"><svg class="i" style="width:22px;height:22px"><use href="#i-note"/></svg></div>
   <h1>Coach Piano</h1>
-  <span class="version">version 14</span>
+  <span class="version">version 15</span>
 </header>
 
 <main>
@@ -387,7 +387,7 @@
   <button class="tab" data-vue="pratique" disabled><svg><use href="#i-metro"/></svg>Pratique</button>
 </nav>
 
-<script src="omr.js?v=14"></script>
+<script src="omr.js?v=15"></script>
 <script>
 'use strict';
 // =====================================================================
@@ -772,8 +772,19 @@ class Detecteur {
 //  ÉVALUATION D'UN PASSAGE + DÉCISION DE TEMPO
 // =====================================================================
 const moyenne = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+// La note attendue est-elle nettement présente dans le son, même si une autre (l'autre main…) est plus forte ?
+// Elle doit ressortir de ses voisines à un demi-ton (sinon c'est une fausse note proche).
+function presence(sal, m, min = 0.5) {
+  let best = 0;
+  for (const k of [0, 12, -12]) {
+    const x = m + k, v = sal[x] || 0;
+    if (v >= min && v > 1.15 * (sal[x - 1] || 0) && v > 1.15 * (sal[x + 1] || 0)) best = Math.max(best, v);
+  }
+  return best;
+}
 function evaluer(attendus, detectes) {
   const utilises = new Set(); const res = [];
+  const ms = attendus.map(a => a.midi).filter(m => m != null), lo = Math.min(...ms) - 3, hi = Math.max(...ms) + 3;
   attendus.forEach((a, k) => {
     const av = k > 0 ? a.t - attendus[k - 1].t : Infinity;
     const ap = k < attendus.length - 1 ? attendus[k + 1].t - a.t : Infinity;
@@ -782,7 +793,9 @@ function evaluer(attendus, detectes) {
     detectes.forEach((d, j) => {
       if (utilises.has(j)) return;
       const dt = d.t - a.t; if (Math.abs(dt) > tol) return;
-      const present = d.sal && Math.max(d.sal[a.midi] || 0, d.sal[a.midi + 12] || 0, d.sal[a.midi - 12] || 0) >= 0.85;
+      // note dominante hors de la tessiture du passage = l'autre main : on cherche la note attendue « dessous » avec plus de tolérance
+      const autreMain = d.midi != null && (d.midi < lo || d.midi > hi);
+      const present = d.sal && presence(d.sal, a.midi, autreMain ? 0.25 : 0.5) > 0;
       const bon = d.midi != null && (mod12(d.midi - a.midi) === 0 || present); // même note (octave tolérée), ou nettement présente
       const s = Math.abs(dt) + (bon ? 0 : 1);
       if (s < score) { score = s; best = { j, dt, bon, joue: d.midi }; }
@@ -794,8 +807,10 @@ function evaluer(attendus, detectes) {
   const devs = oks.map(r => r.dt * 1000);
   const moy = moyenne(devs);
   const ecart = devs.length > 1 ? Math.sqrt(moyenne(devs.map(x => (x - moy) ** 2))) : 0;
+  // notes en trop : seulement dans la tessiture du passage (les notes de l'autre main, plus graves ou plus aiguës, ne comptent pas)
+  const extras = detectes.filter((d, j) => !utilises.has(j) && d.midi != null && d.midi >= lo && d.midi <= hi).length;
   return { res, n: attendus.length, justes: oks.length, precision: attendus.length ? oks.length / attendus.length : 0,
-           extras: detectes.length - utilises.size, moyMs: moy, ecartMs: ecart };
+           extras, moyMs: moy, ecartMs: ecart };
 }
 
 // Règle d'adaptation : renvoie {action, nouveau, tolMs}
@@ -1362,7 +1377,7 @@ chargerPreset(0);
 majSegments();
 
 // Accès pour les tests
-window.__coach = { lireMXL, parseTexte, parseMusicXML, doigter, analyserTempo, Detecteur, yin, evaluer, decider, nomNote, estimerLatence, estimerLatenceJeu };
+window.__coach = { lireMXL, parseTexte, parseMusicXML, doigter, analyserTempo, Detecteur, yin, evaluer, decider, nomNote, estimerLatence, estimerLatenceJeu, presence };
 </script>
 </body>
 </html>
