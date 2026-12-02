@@ -135,6 +135,8 @@ const foil = n => COL.find(([k]) => n.toLowerCase().includes(k))[1];
 const col = () => S.collections.find(c => c.id === S.current) || S.collections[0];
 const ebayQ = (k,g) => ['2024 Topps Chrome', (t=>t&&!k.n.toLowerCase().includes(t.toLowerCase())?t:'')(({AUTO:'auto',SER:'Served',GMS:'Game Set Match'})[g?.num]), 'Bouchard', k.n==='Base'?(g?.num==='79'?'#79':''):k.n].filter(Boolean).join(' ');
 const ebay = (k,g,sold) => 'https://www.ebay.ca/sch/i.html?_nkw=' + encodeURIComponent(ebayQ(k,g)) + (sold?'&LH_Sold=1&LH_Complete=1':'');
+const st = k => k.h ? 'h' : k.w ? 'w' : 'm';
+const setSt = (k,f) => { const n = (f==='m' || st(k)===f) ? 'm' : f; k.h = n==='h'?1:0; k.w = n==='w'?1:0; };
 const loc = k => [k.b && 'Cartable ' + k.b, k.p && 'p.' + k.p, k.s && '#' + k.s].filter(Boolean).join(' · ');
 const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 
@@ -142,10 +144,10 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 function render(){
   const C = col(), L = S.labels;
-  const all = C.cards, have = all.filter(k=>k.h).length, want = all.filter(k=>k.w).length;
-  const on = (k,f) => f==='m' ? !k.h : !!k[f], LB = {h:L.h, w:L.w, m:'Manquante'};
+  const all = C.cards, have = all.filter(k=>k.h).length, want = all.filter(k=>st(k)==='w').length, miss = all.filter(k=>st(k)==='m').length;
+  const on = (k,f) => st(k)===f, LB = {h:L.h, w:L.w, m:'Manquante'};
   const pct = all.length ? Math.round(have*100/all.length) : 0;
-  const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&k.w) || (filter==='m'&&!k.h))
+  const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&st(k)==='w') || (filter==='m'&&st(k)==='m'))
     && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
   const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
     <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([k.ser,loc(k)].filter(Boolean).join(' · '))}</span></button>
@@ -164,7 +166,7 @@ function render(){
    <div class="top"><div><p class="sub cond" style="font-size:18px;margin:0 0 4px">${esc(C.subtitle)}</p><h1>${esc(C.title)}</h1></div>
     <div class="prog"><div class="big">${have} <small>/ ${all.length} cartes · ${pct}%</small></div>
      <div class="bar"><i style="width:${pct}%"></i></div>
-     <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${all.length-have}</b> manquantes</span></div></div></div>
+     <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${miss}</b> manquantes</span></div></div></div>
    <nav class="tabs">${S.collections.map(c=>`<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}">${esc(c.title)} <span style="opacity:.6">${esc(c.subtitle)}</span></button>`).join('')}<button data-act="newcol">+ Nouvelle collection</button></nav>
    <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
     ${cabs().length ? `<select id="cab" aria-label="Cartable" style="width:auto;flex:0 1 200px"><option value="">Tous les cartables</option>${cabs().map(c=>`<option value="${esc(c)}" ${c===cab?'selected':''}>Cartable ${esc(c)}</option>`).join('')}</select>` : ''}
@@ -193,7 +195,7 @@ function panel(id){
    ${imgOk(k.img)?`<div class="prev ph" style="--f:${foil(k.n)}"><img src="${k.img}" alt="Photo de la carte"></div>`:`<div class="prev" style="--f:${foil(k.n)}"><div></div></div>`}
    <div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>
    <h3>${esc(k.n)}</h3><p class="sub" style="margin:0">${esc(C.subtitle)} · ${esc(C.groups[k.g]?.name||'')}</p>
-   <div class="tg">${['h','w','m'].map(f=>{const v=f==='m'?!k.h:!!k[f];return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
+   <div class="tg">${['h','w','m'].map(f=>{const v=st(k)===f;return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
    <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}">
    <label for="fg">Section</label><select id="fg" data-k="g">${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
    <label for="fb">Cartable (ex. 1, Bleu, Tennis…)</label><input id="fb" data-k="b" list="cablist" value="${esc(k.b)}"><datalist id="cablist">${cabs().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
@@ -235,9 +237,9 @@ document.addEventListener('click', e => {
   if (b.dataset.id) return panel(b.dataset.id);
   if (b.dataset.f) { filter = b.dataset.f; return render(); }
   if (b.dataset.v) { view = b.dataset.v; try { localStorage.setItem('cartes-view', view); } catch (x) {} return render(); }
-  if (b.dataset.q) { const [id,f] = b.dataset.q.split(':'); const k = C.cards.find(x=>x.id===id); if (k) { if (f==='m') k.h = k.h?0:1; else k[f] = k[f]?0:1; save(); } return; }
+  if (b.dataset.q) { const [id,f] = b.dataset.q.split(':'); const k = C.cards.find(x=>x.id===id); if (k) { setSt(k,f); save(); } return; }
   if (b.dataset.col) { S.current = b.dataset.col; closeP(); return save(); }
-  if (b.dataset.tg) { const k = C.cards.find(x=>x.id===openId), f=b.dataset.tg; if (f==='m') k.h = k.h?0:1; else k[f] = k[f]?0:1; return save(); }
+  if (b.dataset.tg) { const k = C.cards.find(x=>x.id===openId), f=b.dataset.tg; setSt(k,f); return save(); }
   const a = b.dataset.act;
   if (a==='close') closeP();
   if (a==='noimg') { const k=C.cards.find(x=>x.id===openId); delete k.img; save(); }
