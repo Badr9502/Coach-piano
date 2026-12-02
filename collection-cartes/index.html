@@ -25,18 +25,22 @@ h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:800;text
 .big{font:800 clamp(40px,6vw,64px)/1 "Barlow Condensed",sans-serif}.big small{font-size:.45em;color:var(--mut);font-weight:600}
 .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--clay);transition:width .5s}
 .stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:8px}.stats b{color:var(--ink)}
-.tabs{display:flex;gap:12px;overflow-x:auto;margin:28px 0 0;padding:4px 2px 10px;scroll-snap-type:x proximity}
-.tabs button{flex:none;scroll-snap-align:start;min-width:168px;text-align:left;padding:12px 16px 12px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 14px/1.3 Barlow,sans-serif;cursor:pointer;transition:transform .15s,box-shadow .15s}
-.tabs button:hover{transform:translateY(-2px);box-shadow:0 8px 18px -12px rgba(0,0,0,.45)}
-.tabs .tp{display:block;font-size:13px;color:var(--mut)}
-.tabs .ty{display:block;font:800 30px/1 "Barlow Condensed",sans-serif;margin:2px 0}
-.tabs .ts{display:block;font-size:13px;color:var(--mut)}
-.tabs .tb{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}.tabs .tb i{display:block;height:100%;background:var(--clay)}
-.tabs .tc{display:block;font-size:12px;color:var(--mut);margin-top:5px}
-.tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.tabs button.on .tp,.tabs button.on .ts,.tabs button.on .tc{color:var(--bg);opacity:.75}.tabs button.on .tb{background:rgba(127,127,127,.45)}
-.tabs button.add{min-width:130px;border-style:dashed;color:var(--mut);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600}
-@media(max-width:600px){.tabs button{min-width:146px;padding:10px 12px}.tabs .ty{font-size:26px}.tabs button.add{min-width:96px}}
+.tabs{display:flex;gap:12px;overflow-x:auto;margin:28px 0 0;padding:6px 2px 12px;scroll-snap-type:x proximity}
+.tabs button{position:relative;flex:none;scroll-snap-align:start;min-width:176px;text-align:left;padding:14px 18px 12px;border-radius:12px;border:0;background:var(--cs,#2f5d9e);color:#fff;font:500 14px/1.3 Barlow,sans-serif;cursor:pointer;overflow:hidden;box-shadow:inset 0 0 0 5px var(--cs,#2f5d9e),inset 0 0 0 7px rgba(255,255,255,.8),0 6px 16px -10px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s;opacity:.82}
+.tabs button::before{content:"";position:absolute;top:7px;bottom:7px;right:30%;width:2px;background:rgba(255,255,255,.45)}
+.tabs button::after{content:"";position:absolute;top:50%;right:7px;width:30%;height:2px;background:rgba(255,255,255,.45)}
+.tabs button>span{position:relative;z-index:1}
+.tabs button:hover{transform:translateY(-2px);opacity:1}
+.tabs button.on{opacity:1;transform:translateY(-3px);box-shadow:inset 0 0 0 5px var(--cs,#2f5d9e),inset 0 0 0 7px #fff,0 0 0 3px #d7f12c,0 10px 22px -10px rgba(0,0,0,.7)}
+.tabs .tp{display:block;font-size:13px;opacity:.85}
+.tabs .ty{display:flex;align-items:center;gap:8px;font:800 30px/1 "Barlow Condensed",sans-serif;margin:2px 0;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tabs .ts{display:block;font-size:13px;opacity:.9}
+.tabs .tb{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:10px;overflow:hidden;max-width:62%}.tabs .tb i{display:block;height:100%;background:#d7f12c}
+.tabs .tc{display:block;font-size:12px;opacity:.85;margin-top:5px}
+.ball{display:inline-block;flex:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at -25% 50%,transparent 58%,#fff 60% 66%,transparent 68%),radial-gradient(circle at 125% 50%,transparent 58%,#fff 60% 66%,transparent 68%),#d7f12c;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25)}
+.tabs button.add{--cs:transparent;min-width:120px;opacity:1;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(127,127,127,.08) 8px 16px);color:var(--mut);box-shadow:inset 0 0 0 2px var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600}
+.tabs button.add::before,.tabs button.add::after{display:none}
+@media(max-width:600px){.tabs button{min-width:152px;padding:12px 14px 10px}.tabs .ty{font-size:26px}.tabs button.add{min-width:96px}}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
 .seg button{background:var(--card);border:0;padding:0 14px;min-height:44px;font:500 15px Barlow,sans-serif;color:var(--ink);cursor:pointer}
@@ -204,7 +208,7 @@ function render(){
     <div class="prog"><div class="big">${have} <small>/ ${all.length} cartes · ${pct}%</small></div>
      <div class="bar"><i style="width:${pct}%"></i></div>
      <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${miss}</b> manquantes</span></div></div></div>
-   <nav class="tabs" aria-label="Collections">${S.collections.map(c=>{ const y=(String(c.subtitle||'').match(/\d{4}/)||[''])[0], set=String(c.subtitle||'').replace(y,'').replace(/\s+/g,' ').trim(), n=c.cards.length, o=c.cards.filter(k=>k.h).length, pc=n?Math.round(o*100/n):0; return `<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}" aria-pressed="${c.id===C.id}"><span class="tp">${esc(c.title)}</span><span class="ty">${esc(y||c.subtitle)}</span>${y?`<span class="ts">${esc(set)}</span>`:''}<span class="tb"><i style="width:${pc}%"></i></span><span class="tc">${o} / ${n} cartes · ${pc}%</span></button>`; }).join('')}${VIS?'':'<button class="add" data-act="newcol">+ Nouvelle<br>collection</button>'}</nav>
+   <nav class="tabs" aria-label="Collections">${S.collections.map(c=>{ const y=(String(c.subtitle||'').match(/\d{4}/)||[''])[0], set=String(c.subtitle||'').replace(y,'').replace(/\s+/g,' ').trim(), n=c.cards.length, o=c.cards.filter(k=>k.h).length, pc=n?Math.round(o*100/n):0; const sb=String(c.subtitle||'').toLowerCase(), cs=/leaf/.test(sb)?'#3d7a35':/triumphant/.test(sb)?'#b9532c':/royalty/.test(sb)?'#4b2d73':/graphite/.test(sb)?'#2b3140':'#2b62a8'; return `<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}" style="--cs:${cs}" aria-pressed="${c.id===C.id}"><span class="tp">${esc(c.title)}</span><span class="ty">${esc(y||c.subtitle)}${c.id===C.id?'<i class="ball" aria-hidden="true"></i>':''}</span>${y?`<span class="ts">${esc(set)}</span>`:''}<span class="tb"><i style="width:${pc}%"></i></span><span class="tc">${o} / ${n} cartes · ${pc}%</span></button>`; }).join('')}${VIS?'':'<button class="add" data-act="newcol">+ Nouvelle<br>collection</button>'}</nav>
    ${VIS?`<div class="note"><b>Ta collection à toi</b> : personne d’autre ne voit tes coches. ${online?'Elles sont sauvegardées dans ton compte Claude.':'<b>Pour les retrouver : après tes changements, appuie sur « Copier mon lien perso » et ouvre toujours ce lien</b> (mets-le en favori dans Safari ou envoie-le-toi). Tes coches sont dans le lien.'}
     ${online?'':`<div class="acts" style="margin-top:10px"><button class="btn pri" data-act="plink">Copier mon lien perso</button></div><input id="plinkv" readonly aria-label="Mon lien perso" value="${esc(plink())}" style="margin-top:8px;font-size:13px">`}</div>`:''}
    <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
