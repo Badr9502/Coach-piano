@@ -64,6 +64,8 @@ h2{font-size:24px;margin:26px 0 12px;display:flex;gap:10px;align-items:baseline}
 .ck{justify-self:center;width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:#fff;font:700 20px/1 Barlow,sans-serif;cursor:pointer}
 .ck.kh.on{background:var(--ok);border-color:var(--ok)}.ck.kw.on{background:var(--want);border-color:var(--want)}.ck.km.on{background:light-dark(#fbe3dc,#3a201a);border-color:var(--clay);color:var(--clay)}
 @media(max-width:600px){.lh,.lr{grid-template-columns:10px minmax(0,1fr) repeat(3,44px);gap:6px;padding:0 8px}.lh{font-size:12px}}
+.note{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:light-dark(#fff3ec,#2a1d17);border:1px solid var(--clay);font-size:15px}
+input:disabled,select:disabled{opacity:.7}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut)}
 .empty{padding:40px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:12px}
 .panel{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.4);padding:22px;overflow-y:auto;transform:translateX(105%);transition:transform .25s;z-index:5}
@@ -95,6 +97,9 @@ textarea{min-height:120px;font-size:13px;font-family:ui-monospace,monospace}
 <script id="app">
 {
 let S = JSON.parse(document.getElementById('data').textContent);
+const PAGE = JSON.parse(document.getElementById('data').textContent);
+const PF = ['h','w','b','p','s','prix','note'], LSP = 'cartes-perso-v1';
+let mode = (window.claude && window.claude.use) ? 'wait' : 'owner', db = null, uid = null, PER = {}, online = false, ptimer = null;
 const LS = 'cartes-collection-v1';
 let api = null, assets = null, timer = null, dirty = false;
 const imgOk = u => typeof u==='string' && (/^\/_blob\/[\w-]+$/.test(u) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
@@ -140,9 +145,22 @@ const setSt = (k,f) => { const n = (f==='m' || st(k)===f) ? 'm' : f; k.h = n==='
 const loc = k => [k.b && 'Cartable ' + k.b, k.p && 'p.' + k.p, k.s && '#' + k.s].filter(Boolean).join(' · ');
 const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 
+function blank(){ const s = JSON.parse(JSON.stringify(PAGE)); for (const c of s.collections) for (const k of c.cards) { for (const f of PF) delete k[f]; delete k.img; k.h=0; k.w=0; } if (s.labels && s.labels.w==='Recherchée') s.labels.w='En route'; s.current = S.current; return s; }
+function applyPer(){ S = blank(); for (const c of S.collections) for (const k of c.cards) { const p = PER[k.id]; if (p && typeof p==='object') for (const f of PF) if (p[f]!=null && p[f]!=='') k[f] = f==='h'||f==='w' ? (p[f]?1:0) : String(p[f]); } }
+function extractPer(){ const o = {}; for (const c of S.collections) for (const k of c.cards) { const p = {}; for (const f of PF) if (k[f]) p[f] = k[f]; if (Object.keys(p).length) o[k.id] = p; } return o; }
+function savePer(){
+  try { localStorage.setItem(LSP, JSON.stringify(PER)); } catch (e) {}
+  if (!online) return;
+  clearTimeout(ptimer); ptimer = setTimeout(async () => {
+    try { await db.collection('data/users/' + uid).doc('collection').set({ cards: JSON.stringify(PER), t: Date.now() }); }
+    catch (e) { online = false; toast('Sauvegarde en ligne refusée : tes coches restent dans ce navigateur.'); render(); }
+  }, 800);
+}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 
 function render(){
+  if (mode==='wait') { $('#root').innerHTML = '<div class="band"><h1>Ma collection de cartes</h1><p class="sub">Chargement…</p></div>'; return; }
+  const VIS = mode==='visitor';
   const C = col(), L = S.labels;
   const all = C.cards, have = all.filter(k=>k.h).length, want = all.filter(k=>st(k)==='w').length, miss = all.filter(k=>st(k)==='m').length;
   const on = (k,f) => st(k)===f, LB = {h:L.h, w:L.w, m:'Manquante'};
@@ -167,44 +185,45 @@ function render(){
     <div class="prog"><div class="big">${have} <small>/ ${all.length} cartes · ${pct}%</small></div>
      <div class="bar"><i style="width:${pct}%"></i></div>
      <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${miss}</b> manquantes</span></div></div></div>
-   <nav class="tabs">${S.collections.map(c=>`<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}">${esc(c.title)} <span style="opacity:.6">${esc(c.subtitle)}</span></button>`).join('')}<button data-act="newcol">+ Nouvelle collection</button></nav>
+   <nav class="tabs">${S.collections.map(c=>`<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}">${esc(c.title)} <span style="opacity:.6">${esc(c.subtitle)}</span></button>`).join('')}${VIS?'':'<button data-act="newcol">+ Nouvelle collection</button>'}</nav>
+   ${VIS?`<p class="note">Ta collection à toi : coche tes cartes, personne d’autre ne voit tes coches. ${online?'Elles sont sauvegardées dans ton compte Claude, sur tous tes appareils.':'Elles sont sauvegardées dans ce navigateur seulement : utilise toujours le même appareil.'}</p>`:''}
    <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
     ${cabs().length ? `<select id="cab" aria-label="Cartable" style="width:auto;flex:0 1 200px"><option value="">Tous les cartables</option>${cabs().map(c=>`<option value="${esc(c)}" ${c===cab?'selected':''}>Cartable ${esc(c)}</option>`).join('')}</select>` : ''}
     <input id="q" type="search" placeholder="Chercher un parallèle…" value="${esc(q)}">
     <div class="seg" role="group" aria-label="Affichage">${[['list','Liste'],['grid','Cartes']].map(([v,t])=>`<button data-v="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>
-    <button class="btn pri" data-act="add">+ Ajouter une carte</button></div>
+    ${VIS?'':'<button class="btn pri" data-act="add">+ Ajouter une carte</button>'}</div>
    <div class="legend"><span>Touchez une carte pour la modifier.</span><span>${view==='list'?'Coche directement les cases. Ligne colorée = je l’ai.':'Pâle = manquante · Pochette dorée = ${esc(L.w.toLowerCase())}'}</span></div>
    ${groups}
-   <details><summary>Sauvegarde et réglages</summary>
+   ${VIS?'':`<details><summary>Sauvegarde et réglages</summary>
     <label class="sub" for="lbls">Noms des colonnes J’ai et ${esc(L.w)}</label>
     <div class="row2" id="lbls"><input data-lbl="h" value="${esc(L.h)}"><input data-lbl="w" value="${esc(L.w)}"></div>
     <p class="sub">Copie de sécurité de toute ta collection (à coller ici plus tard pour la restaurer) :</p>
     <textarea id="json">${esc(JSON.stringify(S))}</textarea>
     <div class="acts"><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="import">Restaurer depuis le texte</button>${S.collections.length>1?`<button class="btn" data-act="delcol">Supprimer cette collection</button>`:''}</div>
     <p class="sub" id="mode" style="font-size:14px">${api?'Les changements sont enregistrés dans la page.':'Les changements sont enregistrés dans ce navigateur.'}</p>
-   </details></div>`;
+   </details>`}</div>`;
   $('#q').oninput = e => { q = e.target.value.toLowerCase().trim(); const p = e.target.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(p,p); };
   if (openId) panel(openId);
 }
 
 function panel(id){
-  const C = col(), k = C.cards.find(x=>x.id===id), L = S.labels;
+  const C = col(), k = C.cards.find(x=>x.id===id), L = S.labels, VIS = mode==='visitor', ro = VIS?' disabled':'';
   if (!k) return closeP();
   openId = id;
   $('#panel').innerHTML = `<button class="btn x" data-act="close" aria-label="Fermer">✕</button>
    ${imgOk(k.img)?`<div class="prev ph" style="--f:${foil(k.n)}"><img src="${k.img}" alt="Photo de la carte"></div>`:`<div class="prev" style="--f:${foil(k.n)}"><div></div></div>`}
-   <div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>
+   ${VIS?'':`<div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>`}
    <h3>${esc(k.n)}</h3><p class="sub" style="margin:0">${esc(C.subtitle)} · ${esc(C.groups[k.g]?.name||'')}</p>
    <div class="tg">${['h','w','m'].map(f=>{const v=st(k)===f;return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
-   <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}">
-   <label for="fg">Section</label><select id="fg" data-k="g">${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
+   <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}"${ro}>
+   <label for="fg">Section</label><select id="fg" data-k="g"${ro}>${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
    <label for="fb">Cartable (ex. 1, Bleu, Tennis…)</label><input id="fb" data-k="b" list="cablist" value="${esc(k.b)}"><datalist id="cablist">${cabs().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
    <div class="row2"><div><label for="fp">Page</label><input id="fp" data-k="p" inputmode="numeric" value="${esc(k.p)}"></div><div><label for="fs">Pochette</label><input id="fs" data-k="s" inputmode="numeric" value="${esc(k.s)}"></div></div>
-   <div class="row2"><div><label for="fx">Numérotée (ex. 12/50)</label><input id="fx" data-k="ser" value="${esc(k.ser)}"></div><div><label for="fv">Prix payé</label><input id="fv" data-k="prix" value="${esc(k.prix)}"></div></div>
+   <div class="row2"><div><label for="fx">Numérotée (ex. 12/50)</label><input id="fx" data-k="ser" value="${esc(k.ser)}"${ro}></div><div><label for="fv">Prix payé</label><input id="fv" data-k="prix" value="${esc(k.prix)}"></div></div>
    <label for="fo">Notes (note PSA, vendeur…)</label><input id="fo" data-k="note" value="${esc(k.note)}">
    <label>Sur eBay</label><div class="acts" style="margin-top:0"><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g]))}" target="_blank" rel="noopener">Annonces et photos</a><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g],1))}" target="_blank" rel="noopener">Prix vendus</a></div>
    <p class="sub" style="font-size:13px;margin:6px 0 0">Recherche : « ${esc(ebayQ(k,C.groups[k.g]))} »</p>
-   <div class="acts"><button class="btn" data-act="del">Supprimer la carte</button></div>`;
+   ${VIS?'':'<div class="acts"><button class="btn" data-act="del">Supprimer la carte</button></div>'}`;
   $('#panel').classList.add('open'); $('#scrim').classList.add('open');
 }
 function closeP(){ openId=null; $('#panel').classList.remove('open'); $('#scrim').classList.remove('open'); }
@@ -225,6 +244,8 @@ async function flush(){
   catch (e) { const m = String(e && (e.code||e.message||e)); if (/not_granted|not_writer/.test(m)) toast('Lecture seule : changements gardés dans ce navigateur.'); else if (!/conflict/.test(m)) toast('Enregistrement impossible pour le moment.'); }
 }
 function save(re=true){
+  if (mode==='visitor') { PER = extractPer(); savePer(); if (re) render(); return; }
+  if (mode==='wait') return;
   S.t = Date.now();
   try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
   dirty = true; clearTimeout(timer); timer = setTimeout(flush, 1200);
@@ -241,6 +262,7 @@ document.addEventListener('click', e => {
   if (b.dataset.col) { S.current = b.dataset.col; closeP(); return save(); }
   if (b.dataset.tg) { const k = C.cards.find(x=>x.id===openId), f=b.dataset.tg; setSt(k,f); return save(); }
   const a = b.dataset.act;
+  if (mode==='visitor' && ['add','del','newcol','delcol','import','noimg'].includes(a)) return;
   if (a==='close') closeP();
   if (a==='noimg') { const k=C.cards.find(x=>x.id===openId); delete k.img; save(); }
   if (a==='add') { const id='k'+Date.now().toString(36); C.cards.push({id,g:0,n:'Nouveau parallèle',h:0,w:0,c:0,p:'',s:''}); openId=id; save(); setTimeout(()=>{$('#fn').focus();$('#fn').select()},50); }
@@ -251,14 +273,14 @@ document.addEventListener('click', e => {
   if (a==='import') { try { const n = JSON.parse($('#json').value); if (!n.collections) throw 0; S = n; save(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } }
 });
 function editTitle(){ const C=col(); const h=$('h1'); h.contentEditable='true'; h.focus(); }
-document.addEventListener('dblclick', e => { if (e.target.closest('h1')) editTitle(); });
+document.addEventListener('dblclick', e => { if (mode==='owner' && e.target.closest('h1')) editTitle(); });
 document.addEventListener('focusout', e => { if (e.target.matches('h1[contenteditable]')) { col().title = e.target.textContent.trim() || col().title; save(); } });
 document.addEventListener('change', e => {
   const t = e.target, C = col();
   if (t.id==='fimg' && t.files[0] && openId) return addImg(t.files[0], openId);
   if (t.id==='cab') { cab = t.value; return render(); }
   if (t.dataset.lbl) { S.labels[t.dataset.lbl] = t.value.trim() || S.labels[t.dataset.lbl]; return save(); }
-  if (t.dataset.k && openId) { const k = C.cards.find(x=>x.id===openId); k[t.dataset.k] = t.dataset.k==='g' ? +t.value : t.value.trim(); save(); }
+  if (t.dataset.k && openId) { if (mode==='visitor' && !PF.includes(t.dataset.k)) return; const k = C.cards.find(x=>x.id===openId); k[t.dataset.k] = t.dataset.k==='g' ? +t.value : t.value.trim(); save(); }
 });
 document.addEventListener('keydown', e => { if (e.key==='Escape') closeP(); if (e.key==='Enter' && e.target.matches('h1[contenteditable]')) { e.preventDefault(); e.target.blur(); } });
 window.addEventListener('pagehide', flush);
@@ -276,8 +298,29 @@ async function addImg(file, id){
 
 document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="scrim"></div><aside class="panel" id="panel" aria-label="Détail de la carte"></aside><div class="toast" id="toast" role="status"></div>');
 render();
-window.claude?.use && window.claude.use('assets').then(a=>{assets=a}).catch(()=>{});
-(window.claude?.use ? window.claude.use('artifact') : Promise.resolve(null)).then(a => { api = a; const m=$('#mode'); if (m && a) m.textContent='Les changements sont enregistrés dans la page.'; }).catch(()=>{});
+const T0 = setTimeout(() => { if (mode==='wait') { mode='owner'; render(); } }, 10000);
+if (mode==='wait') (async () => {
+  const [u, a] = await Promise.all([window.claude.use('user').catch(()=>null), window.claude.use('artifact').catch(()=>null)]);
+  const owner = u ? await u.isOwner() : true;
+  if (mode!=='wait') return;
+  if (owner) { api = a; mode = 'owner'; clearTimeout(T0); window.claude.use('assets').then(x=>{assets=x}).catch(()=>{}); return render(); }
+  mode = 'visitor'; api = null;
+  try { PER = JSON.parse(localStorage.getItem(LSP) || '{}') || {}; } catch (e) { PER = {}; }
+  if (!Object.keys(PER).length) { try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && l.collections) { const pk = {}; for (const c of PAGE.collections) for (const k of c.cards) pk[k.id] = k; for (const c of l.collections) for (const k of c.cards) { const o = pk[k.id]; if (!o) continue; const p = {}; for (const f of PF) if (k[f] && String(k[f]) !== String(o[f]||'')) p[f] = k[f]; if (Object.keys(p).length) PER[k.id] = p; } } } catch (e) {} }
+  uid = u ? await u.id() : null;
+  const cw = u && u.can ? await u.can('data.write').catch(()=>null) : null;
+  db = uid && cw !== false ? await window.claude.use('db').catch(()=>null) : null;
+  if (db) {
+    try {
+      const d = await Promise.race([db.collection('data/users/' + uid).doc('collection').get(), new Promise((_, no) => setTimeout(() => no('t'), 10000))]);
+      online = true;
+      const v = d && d.exists ? d.data() : null;
+      if (v && typeof v.cards === 'string') PER = JSON.parse(v.cards) || {};
+      else if (Object.keys(PER).length) { applyPer(); savePer(); }
+    } catch (e) { online = false; }
+  }
+  clearTimeout(T0); applyPer(); render();
+})();
 }
 </script>
 </body>
