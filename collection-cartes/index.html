@@ -194,7 +194,11 @@ function render(){
     ${VIS?'':'<button class="btn pri" data-act="add">+ Ajouter une carte</button>'}</div>
    <div class="legend"><span>Touchez une carte pour la modifier.</span><span>${view==='list'?'Coche directement les cases. Ligne colorée = je l’ai.':'Pâle = manquante · Pochette dorée = ${esc(L.w.toLowerCase())}'}</span></div>
    ${groups}
-   ${VIS?'':`<details><summary>Sauvegarde et réglages</summary>
+   ${VIS?`<details><summary>Utiliser ma collection sur un autre appareil</summary>
+    <p class="sub">1. Ici, appuie sur « Copier ». 2. Envoie-toi le texte (courriel, message…). 3. Sur l’autre appareil, ouvre le même lien, colle le texte ci-dessous et appuie sur « Restaurer ».</p>
+    <textarea id="pjson" aria-label="Ma collection en texte">${esc(JSON.stringify(PER))}</textarea>
+    <div class="acts"><button class="btn" data-act="pcopy">Copier</button><button class="btn" data-act="pimport">Restaurer depuis le texte</button></div>
+   </details>`:`<details><summary>Sauvegarde et réglages</summary>
     <label class="sub" for="lbls">Noms des colonnes J’ai et ${esc(L.w)}</label>
     <div class="row2" id="lbls"><input data-lbl="h" value="${esc(L.h)}"><input data-lbl="w" value="${esc(L.w)}"></div>
     <p class="sub">Copie de sécurité de toute ta collection (à coller ici plus tard pour la restaurer) :</p>
@@ -262,6 +266,8 @@ document.addEventListener('click', e => {
   if (b.dataset.col) { S.current = b.dataset.col; closeP(); return save(); }
   if (b.dataset.tg) { const k = C.cards.find(x=>x.id===openId), f=b.dataset.tg; setSt(k,f); return save(); }
   const a = b.dataset.act;
+  if (a==='pcopy') { const t = JSON.stringify(PER); navigator.clipboard?.writeText(t).then(()=>toast('Copié. Envoie-toi ce texte.'),()=>{ $('#pjson').select(); toast('Sélectionné : copie avec Ctrl+C ou appui long.'); }); return; }
+  if (a==='pimport') { try { const n = JSON.parse($('#pjson').value); if (!n || typeof n!=='object' || Array.isArray(n)) throw 0; const o = {}; for (const [id,p] of Object.entries(n)) { if (!p || typeof p!=='object') continue; const q = {}; for (const f of PF) if (typeof p[f]==='string' || typeof p[f]==='number') q[f] = p[f]; if (Object.keys(q).length) o[String(id)] = q; } PER = o; applyPer(); savePer(); render(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } return; }
   if (mode==='visitor' && ['add','del','newcol','delcol','import','noimg'].includes(a)) return;
   if (a==='close') closeP();
   if (a==='noimg') { const k=C.cards.find(x=>x.id===openId); delete k.img; save(); }
