@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma collection de cartes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: un classeur de collectionneur, fier et précis, pas un tableur
+   IDEA: la page de classeur à pochettes, chaque pochette porte la couleur de son parallèle chrome
+   PICTURE: la grille de cartes elle-même, brillantes quand possédées, fantômes quand manquantes
+   COLOUR and TYPE: blanc franc, encre noire, terre battue #c4502a en accent; Barlow Condensed 800 + Barlow
+   LAYOUT: titre + barre de progression, onglets de collection, filtres, grille; panneau d'édition latéral */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#121314);--ink:light-dark(#151515,#f1efec);--mut:light-dark(#6b6862,#a19d97);--line:light-dark(#e4e0da,#2c2d30);--card:light-dark(#fff,#1b1c1f);--clay:light-dark(#c4502a,#e2754d);--ok:light-dark(#1f7a4a,#5fcf8f);--want:light-dark(#b07a00,#f0bd45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:6px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+.prog{flex:1 1 300px;max-width:460px}
+.big{font:800 clamp(40px,6vw,64px)/1 "Barlow Condensed",sans-serif}.big small{font-size:.45em;color:var(--mut);font-weight:600}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--clay);transition:width .5s}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:8px}.stats b{color:var(--ink)}
+.tabs{display:flex;gap:12px;overflow-x:auto;margin:28px 0 0;padding:6px 2px 12px;scroll-snap-type:x proximity}
+.tabs button{position:relative;flex:none;scroll-snap-align:start;min-width:176px;text-align:left;padding:14px 18px 12px;border-radius:12px;border:0;background:var(--cs,#2f5d9e);color:#fff;font:500 14px/1.3 Barlow,sans-serif;cursor:pointer;overflow:hidden;box-shadow:inset 0 0 0 5px var(--cs,#2f5d9e),inset 0 0 0 7px rgba(255,255,255,.8),0 6px 16px -10px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s;opacity:.82}
+.tabs button::before{content:"";position:absolute;top:7px;bottom:7px;right:30%;width:2px;background:rgba(255,255,255,.45)}
+.tabs button::after{content:"";position:absolute;top:50%;right:7px;width:30%;height:2px;background:rgba(255,255,255,.45)}
+.tabs button>span{position:relative;z-index:1}
+.tabs button:hover{transform:translateY(-2px);opacity:1}
+.tabs button.on{opacity:1;transform:translateY(-3px);box-shadow:inset 0 0 0 5px var(--cs,#2f5d9e),inset 0 0 0 7px #fff,0 0 0 3px #d7f12c,0 10px 22px -10px rgba(0,0,0,.7)}
+.tabs .tp{display:block;font-size:13px;opacity:.85}
+.tabs .ty{display:flex;align-items:center;gap:8px;font:800 30px/1 "Barlow Condensed",sans-serif;margin:2px 0;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tabs .ts{display:block;font-size:13px;opacity:.9}
+.tabs .tb{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:10px;overflow:hidden;max-width:62%}.tabs .tb i{display:block;height:100%;background:#d7f12c}
+.tabs .tc{display:block;font-size:12px;opacity:.85;margin-top:5px}
+.ball{display:inline-block;flex:none;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at -25% 50%,transparent 58%,#fff 60% 66%,transparent 68%),radial-gradient(circle at 125% 50%,transparent 58%,#fff 60% 66%,transparent 68%),#d7f12c;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25)}
+.tabs button.add{--cs:transparent;min-width:120px;opacity:1;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(127,127,127,.08) 8px 16px);color:var(--mut);box-shadow:inset 0 0 0 2px var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600}
+.tabs button.add::before,.tabs button.add::after{display:none}
+@media(max-width:600px){.tabs button{min-width:152px;padding:12px 14px 10px}.tabs .ty{font-size:26px}.tabs button.add{min-width:96px}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:var(--card);border:0;padding:0 14px;min-height:44px;font:500 15px Barlow,sans-serif;color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.tools input{flex:1 1 200px;width:auto}
+button.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.btn.pri{background:var(--clay);border-color:var(--clay);color:#fff}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+h2{font-size:24px;margin:26px 0 12px;display:flex;gap:10px;align-items:baseline}h2 span{font:500 15px Barlow,sans-serif;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.c{position:relative;aspect-ratio:5/7;border-radius:12px;padding:7px;background:var(--f);cursor:pointer;border:0;text-align:left;font:inherit;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.08),0 8px 20px -10px rgba(0,0,0,.4);transition:transform .2s;overflow:hidden}
+.c:hover{transform:translateY(-3px)}
+.c::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);transform:translateX(-100%);transition:transform .7s}
+.c:hover::after{transform:translateX(100%)}
+.c .in{height:100%;border-radius:7px;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.72));display:flex;flex-direction:column;justify-content:space-between;padding:10px}
+.c .no{font:800 30px/1 "Barlow Condensed",sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.c .nm{font:700 17px/1.1 "Barlow Condensed",sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.c .loc{font-size:13px;opacity:.85;margin-top:4px}
+.c.miss{filter:grayscale(1);opacity:.42;outline:2px dashed var(--mut);outline-offset:-2px}
+.c.miss.w{filter:grayscale(.6);opacity:.75}
+.bd{position:absolute;top:10px;right:10px;display:flex;gap:4px;z-index:1}
+.bd b{font:700 13px/1 Barlow,sans-serif;padding:4px 6px;border-radius:6px;background:#fff;color:#111}
+.bd .w{background:#f0bd45}.bd .g{background:#151515;color:#fff;border:1px solid #fff}
+.lst{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.lh,.lr{display:grid;grid-template-columns:14px minmax(0,1fr) repeat(3,72px);gap:10px;align-items:center;padding:0 12px}
+.lh{font-size:13px;color:var(--mut);padding-block:8px;border-bottom:1px solid var(--line)}.lh span:nth-child(n+3){text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr{border-bottom:1px solid var(--line);min-height:52px}.lr:last-child{border-bottom:0}
+.lr .sw{width:14px;height:34px;border-radius:4px;background:var(--f);filter:grayscale(1);opacity:.35}
+.lr.own .sw{filter:none;opacity:1}
+.ln{background:none;border:0;padding:8px 0;text-align:left;font:inherit;color:var(--mut);cursor:pointer;display:flex;flex-direction:column}
+.lr.own .ln{color:var(--ink)}.lr.own .lt{font-weight:600}.lr.own{background:light-dark(#fff6f1,#241a16)}
+.ls{font-size:13px;color:var(--mut)}
+.ck{justify-self:center;width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:#fff;font:700 20px/1 Barlow,sans-serif;cursor:pointer}
+.ck.kh.on{background:var(--ok);border-color:var(--ok)}.ck.kw.on{background:var(--want);border-color:var(--want)}.ck.km.on{background:light-dark(#fbe3dc,#3a201a);border-color:var(--clay);color:var(--clay)}
+@media(max-width:600px){.lh,.lr{grid-template-columns:10px minmax(0,1fr) repeat(3,44px);gap:6px;padding:0 8px}.lh{font-size:12px}}
+.note{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:light-dark(#fff3ec,#2a1d17);border:1px solid var(--clay);font-size:15px}
+input:disabled,select:disabled{opacity:.7}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut)}
+.empty{padding:40px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:12px}
+.panel{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.4);padding:22px;overflow-y:auto;transform:translateX(105%);transition:transform .25s;z-index:5}
+.panel.open{transform:none}
+.panel h3{font:800 28px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 4px}
+.panel label{display:block;font-size:14px;color:var(--mut);margin:14px 0 4px}
+.in.ph{background-size:cover;background-position:center}
+.prev.ph{height:auto;max-height:360px;display:flex;justify-content:center}.prev.ph img{max-width:100%;max-height:340px;border-radius:8px;display:block}
+a.lnk{display:inline-flex;align-items:center;text-decoration:none;font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.panel label.btn{display:inline-flex;align-items:center;margin:0;font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer}.panel label.btn.pri{color:#fff;background:var(--clay);border:1px solid var(--clay)}.sr{position:absolute;width:1px;height:1px;opacity:0}
+.prev{height:150px;border-radius:12px;background:var(--f);padding:6px}.prev div{height:100%;border-radius:8px;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.6))}
+.tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tg button{min-height:52px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.tg button.on{border-color:var(--clay);background:var(--clay);color:#fff}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.x{position:absolute;top:12px;right:12px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:4;display:none}.scrim.open{display:block}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}.toast.on{opacity:1}
+details{margin-top:40px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px}
+textarea{min-height:120px;font-size:13px;font-family:ui-monospace,monospace}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.c .no{font-size:24px}.c .nm{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.c,.c::after,.panel,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="root"><div class="band"><h1>Ma collection de cartes</h1><p class="sub">Chargement…</p></div></div>
+<script type="application/json" id="data">{"labels":{"h":"J'ai","w":"En route","c":"Gradée"},"current":"bouchard24","collections":[{"id":"bouchard24","title":"Eugenie Bouchard","subtitle":"2024 Topps Chrome Tennis","groups":[{"name":"Base #79","num":"79"},{"name":"Auto #TCA-GBD","num":"AUTO"},{"name":"Insert Served #SER-GB","num":"SER"},{"name":"Insert Game. Set. Match. #GMS-GB","num":"GMS"},{"name":"Sapphire Edition #79","num":"79"},{"name":"Sapphire Edition Auto","num":"AUTO"}],"cards":[{"id":"a1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"a2","g":0,"n":"Clay Court Refractor","c":0,"h":0,"w":0},{"id":"a3","g":0,"n":"Negative Refractor","c":0,"h":0,"w":0},{"id":"a4","g":0,"n":"Prism Refractor","c":0,"h":0,"w":0},{"id":"a5","g":0,"n":"Refractor","c":0,"h":0,"w":0},{"id":"a6","g":0,"n":"Sepia Refractor","c":0,"h":0,"w":0},{"id":"a7","g":0,"n":"Purple Refractor","ser":"/499 (à vérifier)","c":0,"h":0,"w":0},{"id":"a8","g":0,"n":"Aqua Refractor","ser":"/399 (à vérifier)","c":0,"h":0,"w":0},{"id":"a9","g":0,"n":"Lime Green Refractor","ser":"/299 (à vérifier)","c":0,"h":0,"w":0},{"id":"a10","g":0,"n":"Blue Refractor","ser":"/250 (à vérifier)","c":0,"h":0,"w":0},{"id":"a11","g":0,"n":"Purple & Green Refractor","ser":"/150 (à vérifier)","c":0,"h":0,"w":0},{"id":"a12","g":0,"n":"Green Grass Court Refractor","ser":"/99 (à vérifier)","c":0,"h":0,"w":0},{"id":"a13","g":0,"n":"Pineapple Refractor","ser":"/77 (à vérifier)","c":0,"h":0,"w":0},{"id":"a14","g":0,"n":"Pink Geometric Refractor","c":0,"ser":"/65 (à vérifier)","h":0,"w":0},{"id":"a15","g":0,"n":"Gold Refractor","ser":"/50 (à vérifier)","c":0,"h":0,"w":0},{"id":"a16","g":0,"n":"Orange Refractor","ser":"/25 (à vérifier)","c":0,"h":0,"w":0},{"id":"a17","g":0,"n":"Rose Gold Refractor","ser":"/20 (à vérifier)","c":0,"h":0,"w":0},{"id":"a18","g":0,"n":"Purple Geometric Refractor","c":0,"ser":"/15 (à vérifier)","h":0,"w":0},{"id":"a19","g":0,"n":"Black Refractor","ser":"/10 (à vérifier)","c":0,"h":0,"w":0},{"id":"a20","g":0,"n":"Frozenfractor","c":0,"h":0,"w":0},{"id":"a21","g":0,"n":"Red Refractor","ser":"/5 (à vérifier)","c":0,"h":0,"w":0},{"id":"a22","g":0,"n":"Superfractor","ser":"1/1","c":0,"h":0,"w":0},{"id":"b1","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"b2","g":1,"n":"Refractor","c":0,"ser":"/499 (à vérifier)","h":0,"w":0},{"id":"b3","g":1,"n":"Blue Refractor","ser":"/250 (à vérifier)","c":0,"h":0,"w":0},{"id":"b4","g":1,"n":"Green Grass Court Refractor","c":0,"h":0,"w":0},{"id":"b5","g":1,"n":"Gold Refractor","c":0,"ser":"/50 (à vérifier)","h":0,"w":0},{"id":"b6","g":1,"n":"Orange Refractor","c":0,"ser":"/25 (à vérifier)","h":0,"w":0},{"id":"b7","g":1,"n":"Rose Gold Refractor","c":0,"h":0,"w":0},{"id":"b8","g":1,"n":"Black Refractor","c":0,"ser":"/10 (à vérifier)","h":0,"w":0},{"id":"b9","g":1,"n":"Red Refractor","c":0,"ser":"/5 (à vérifier)","h":0,"w":0},{"id":"b10","g":1,"n":"Superfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"s1","g":2,"n":"Base","c":0,"h":0,"w":0},{"id":"s2","g":2,"n":"Gold Refractor","c":0,"ser":"/50 (à vérifier)","h":0,"w":0},{"id":"s3","g":2,"n":"Orange Refractor","c":0,"ser":"/25 (à vérifier)","h":0,"w":0},{"id":"s4","g":2,"n":"Red Refractor","c":0,"ser":"/5 (à vérifier)","h":0,"w":0},{"id":"s5","g":2,"n":"Superfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"m1","g":3,"n":"Base","c":0,"h":0,"w":0},{"id":"p1","g":4,"n":"Sapphire","c":0,"h":0,"w":0},{"id":"p2","g":4,"n":"Green Sapphire","c":0,"ser":"/125 (à vérifier)","h":0,"w":0},{"id":"p3","g":4,"n":"Gold Sapphire","c":0,"ser":"/50 (à vérifier)","h":0,"w":0},{"id":"p4","g":4,"n":"Orange Sapphire","c":0,"ser":"/25 (à vérifier)","h":0,"w":0},{"id":"p5","g":4,"n":"Purple Sapphire","c":0,"ser":"/10 (à vérifier)","h":0,"w":0},{"id":"p6","g":4,"n":"Red Sapphire","c":0,"ser":"/5 (à vérifier)","h":0,"w":0},{"id":"p7","g":4,"n":"Padparadscha Sapphire","c":0,"ser":"1/1","h":0,"w":0},{"id":"q1","g":5,"n":"Sapphire Auto","c":0,"h":0,"w":0},{"id":"q5","g":5,"n":"Gold Sapphire Auto","c":0,"ser":"/50 (à vérifier)","h":0,"w":0},{"id":"q2","g":5,"n":"Orange Sapphire Auto","c":0,"ser":"/25 (à vérifier)","h":0,"w":0},{"id":"q3","g":5,"n":"Purple Sapphire Auto","c":0,"ser":"/10 (à vérifier)","h":0,"w":0},{"id":"q6","g":5,"n":"Red Sapphire Auto","c":0,"ser":"/5 (à vérifier)","h":0,"w":0},{"id":"q4","g":5,"n":"Padparadscha Sapphire Auto","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"bouchard25","title":"Eugenie Bouchard","subtitle":"2025 Topps Chrome Tennis","groups":[{"name":"Base #214","num":"214"},{"name":"Auto #GBD","num":"AUTO"},{"name":"Sapphire Edition #214","num":"214"},{"name":"Sapphire Edition Auto","num":"AUTO"}],"cards":[{"id":"e1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"e2","g":0,"n":"Refractor","c":0,"h":0,"w":0},{"id":"e3","g":0,"n":"Geometric Refractor","c":0,"h":0,"w":0},{"id":"e4","g":0,"n":"Prism Refractor","c":0,"h":0,"w":0},{"id":"e5","g":0,"n":"Shimmer Refractor","c":0,"h":0,"w":0},{"id":"e6","g":0,"n":"Lime Green Refractor","c":0,"h":0,"w":0},{"id":"e7","g":0,"n":"Pink Refractor","c":0,"h":0,"w":0},{"id":"e8","g":0,"n":"Aqua Refractor","c":0,"ser":"/199","h":0,"w":0},{"id":"e9","g":0,"n":"Blue Refractor","c":0,"ser":"/150","h":0,"w":0},{"id":"e10","g":0,"n":"Purple & Green Refractor","c":0,"ser":"/125","h":0,"w":0},{"id":"e11","g":0,"n":"Green Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"e12","g":0,"n":"Pink Geometric Refractor","c":0,"ser":"/65","h":0,"w":0},{"id":"e13","g":0,"n":"Gold Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"e14","g":0,"n":"Gold Geometric Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"e15","g":0,"n":"Orange Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"e16","g":0,"n":"Orange Geometric Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"e17","g":0,"n":"Black Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"e18","g":0,"n":"Purple Geometric Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"e19","g":0,"n":"Red Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"e20","g":0,"n":"Red Geometric Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"e21","g":0,"n":"Black Geometric Refractor","c":0,"ser":"/2","h":0,"w":0},{"id":"e22","g":0,"n":"Superfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"e23","g":0,"n":"Frozenfractor","c":0,"ser":"/5","h":0,"w":0},{"id":"f1","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"f2","g":1,"n":"Refractor","c":0,"h":0,"w":0},{"id":"f3","g":1,"n":"Geometric Refractor","c":0,"h":0,"w":0},{"id":"f4","g":1,"n":"Blue Refractor","c":0,"ser":"/150","h":0,"w":0},{"id":"f5","g":1,"n":"Blue Geometric Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"f6","g":1,"n":"Green Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"f7","g":1,"n":"Green Geometric Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"f8","g":1,"n":"Gold Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"f9","g":1,"n":"Gold Geometric Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"f10","g":1,"n":"Orange Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"f11","g":1,"n":"Orange Geometric Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"f12","g":1,"n":"Black Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"f13","g":1,"n":"Purple Geometric Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"f14","g":1,"n":"Red Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"f15","g":1,"n":"Red Geometric Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"f16","g":1,"n":"Black Geometric Refractor","c":0,"ser":"/2","h":0,"w":0},{"id":"f17","g":1,"n":"Superfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"g1","g":2,"n":"Sapphire","c":0,"h":0,"w":0},{"id":"g2","g":2,"n":"Green Sapphire","c":0,"ser":"/75","h":0,"w":0},{"id":"g3","g":2,"n":"Gold Sapphire","c":0,"ser":"/50","h":0,"w":0},{"id":"g4","g":2,"n":"Orange Sapphire","c":0,"ser":"/25","h":0,"w":0},{"id":"g5","g":2,"n":"Purple Sapphire","c":0,"ser":"/10","h":0,"w":0},{"id":"g6","g":2,"n":"Red Sapphire","c":0,"ser":"/5","h":0,"w":0},{"id":"g7","g":2,"n":"Padparadscha Sapphire","c":0,"ser":"1/1","h":0,"w":0},{"id":"j1","g":3,"n":"Sapphire Auto","c":0,"h":0,"w":0},{"id":"j2","g":3,"n":"Orange Sapphire Auto","c":0,"ser":"/25","h":0,"w":0},{"id":"j3","g":3,"n":"Purple Sapphire Auto","c":0,"ser":"/10","h":0,"w":0},{"id":"j4","g":3,"n":"Red Sapphire Auto","c":0,"ser":"/5","h":0,"w":0},{"id":"j5","g":3,"n":"Padparadscha Sapphire Auto","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"bouchard26","title":"Eugenie Bouchard","subtitle":"2026 Topps Chrome Tennis","groups":[{"name":"Base #199","num":"199"},{"name":"Auto #GBD","num":"AUTO"},{"name":"Sapphire Edition #199","num":"199"},{"name":"Sapphire Edition Auto","num":"AUTO"}],"cards":[{"id":"r1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"r2","g":0,"n":"Refractor","c":0,"h":0,"w":0},{"id":"r3","g":0,"n":"Prism Refractor","c":0,"h":0,"w":0},{"id":"r4","g":0,"n":"Raywave Refractor","c":0,"h":0,"w":0},{"id":"r5","g":0,"n":"Negative Refractor","c":0,"h":0,"w":0},{"id":"r6","g":0,"n":"Geometric Refractor","c":0,"h":0,"w":0},{"id":"r7","g":0,"n":"Yellow Refractor","c":0,"ser":"/275","h":0,"w":0},{"id":"r8","g":0,"n":"Pink Refractor","c":0,"ser":"/250","h":0,"w":0},{"id":"r9","g":0,"n":"Aqua Refractor","c":0,"ser":"/199","h":0,"w":0},{"id":"r10","g":0,"n":"Aqua Geometric Refractor","c":0,"ser":"/199","h":0,"w":0},{"id":"r11","g":0,"n":"Blue Refractor","c":0,"ser":"/150","h":0,"w":0},{"id":"r12","g":0,"n":"Blue Geometric Refractor","c":0,"ser":"/150","h":0,"w":0},{"id":"r13","g":0,"n":"Green Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"r14","g":0,"n":"Green Geometric Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"r15","g":0,"n":"Green Raywave Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"r16","g":0,"n":"Purple Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"r17","g":0,"n":"Purple Geometric Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"r18","g":0,"n":"Purple Raywave Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"r19","g":0,"n":"Gold Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"r20","g":0,"n":"Gold Geometric Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"r21","g":0,"n":"Gold Raywave Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"r22","g":0,"n":"Orange Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"r23","g":0,"n":"Orange Geometric Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"r24","g":0,"n":"Orange Raywave Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"r25","g":0,"n":"Black Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"r26","g":0,"n":"Black Geometric Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"r27","g":0,"n":"Black Raywave Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"r28","g":0,"n":"Red Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"r29","g":0,"n":"Red Geometric Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"r30","g":0,"n":"Frozenfractor","c":0,"ser":"/5","h":0,"w":0},{"id":"r31","g":0,"n":"Superfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"t1","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"t2","g":1,"n":"Geometric Refractor","c":0,"h":0,"w":0},{"id":"t3","g":1,"n":"Refractor","c":0,"h":0,"w":0},{"id":"t4","g":1,"n":"Shimmer Refractor","c":0,"h":0,"w":0},{"id":"t5","g":1,"n":"Lime Green Shimmer Refractor","c":0,"h":0,"w":0},{"id":"t6","g":1,"n":"Pink Refractor","c":0,"ser":"/250","h":0,"w":0},{"id":"t7","g":1,"n":"Blue Refractor","c":0,"ser":"/150","h":0,"w":0},{"id":"t8","g":1,"n":"Blue Geometric Refractor","c":0,"ser":"/150","h":0,"w":0},{"id":"t9","g":1,"n":"Green Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"t10","g":1,"n":"Green Geometric Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"t11","g":1,"n":"Gold Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"t12","g":1,"n":"Gold Geometric Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"t13","g":1,"n":"Orange Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"t14","g":1,"n":"Orange Geometric Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"t15","g":1,"n":"Black Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"t16","g":1,"n":"Black Geometric Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"t17","g":1,"n":"Red Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"t18","g":1,"n":"Red Geometric Refractor","c":0,"ser":"/5","h":0,"w":0},{"id":"t19","g":1,"n":"Superfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"u1","g":2,"n":"Sapphire","c":0,"h":0,"w":0},{"id":"u2","g":2,"n":"Purple Sapphire","c":0,"ser":"/75","h":0,"w":0},{"id":"u3","g":2,"n":"Gold Sapphire","c":0,"ser":"/50","h":0,"w":0},{"id":"u4","g":2,"n":"Orange Sapphire","c":0,"ser":"/25","h":0,"w":0},{"id":"u5","g":2,"n":"Black Sapphire","c":0,"ser":"/10","h":0,"w":0},{"id":"u6","g":2,"n":"Red Sapphire","c":0,"ser":"/5","h":0,"w":0},{"id":"u7","g":2,"n":"Padparadscha Sapphire","c":0,"ser":"1/1","h":0,"w":0},{"id":"v1","g":3,"n":"Sapphire Auto","c":0,"h":0,"w":0},{"id":"v2","g":3,"n":"Orange Sapphire Auto","c":0,"ser":"/25","h":0,"w":0},{"id":"v3","g":3,"n":"Black Sapphire Auto","c":0,"ser":"/10","h":0,"w":0},{"id":"v4","g":3,"n":"Red Sapphire Auto","c":0,"ser":"/5","h":0,"w":0}]},{"id":"bouchardleaf26","title":"Eugenie Bouchard","subtitle":"2026 Leaf Metal Golden Set","groups":[{"name":"2006 Ace Autographs #06A-EB1","num":"AUTO","q":"2006 Ace Autographs"},{"name":"2007 Ace Straight Sets Autographs #SS-EB1","num":"AUTO","q":"Ace Straight Sets Autographs"},{"name":"2008 Ace Match Point Autographs #MP-EB1","num":"AUTO","q":"Ace Match Point Autographs"},{"name":"2010 Ace Autographs #10A-EB1","num":"AUTO","q":"2010 Ace Autographs"},{"name":"Base Accents Autographs #BA-EB1","num":"AUTO","q":"Base Accents Autographs"},{"name":"Base Metal Autographs Crystal #BM-EB1","num":"AUTO","q":"Base Metal Autographs"},{"name":"Base Metal Autographs Prismatic #BM-EB1","num":"AUTO","q":"Base Metal Autographs"},{"name":"Base Metal Autographs Shimmer #BM-EB1","num":"AUTO","q":"Base Metal Autographs"},{"name":"Dada Autographs #D-EB1","num":"AUTO","q":"Dada Autographs"},{"name":"Dada Die-Cut Autographs #DC-EB1","num":"AUTO","q":"Dada Die-Cut Autographs"},{"name":"Perennial Autographs #P-EB1","num":"AUTO","q":"Perennial Autographs"},{"name":"Post-Tension Autographs #PT-EB1","num":"AUTO","q":"Post-Tension Autographs"},{"name":"Quiet, Please Autographs #QP-EB1","num":"AUTO","q":"Quiet Please Autographs"},{"name":"Terre Battue Autographs #TB-EB1","num":"AUTO","q":"Terre Battue Autographs"},{"name":"Un Haut-Lieu Autographs #UH-EB1","num":"AUTO","q":"Un Haut-Lieu Autographs"},{"name":"Vantage Point Autographs #VP-EB1","num":"AUTO","q":"Vantage Point Autographs"}],"cards":[{"id":"l1","g":0,"n":"Prismatic Blue","c":0,"ser":"/23","h":0,"w":0},{"id":"l2","g":0,"n":"Prismatic Green","c":0,"ser":"/10","h":0,"w":0},{"id":"l3","g":0,"n":"Prismatic Silver","c":0,"ser":"/5","h":0,"w":0},{"id":"l4","g":0,"n":"Super Prismatic Gold Versions Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l5","g":1,"n":"Prismatic Silver","c":0,"ser":"/5","h":0,"w":0},{"id":"l6","g":1,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l7","g":2,"n":"Prismatic Silver","c":0,"ser":"/5","h":0,"w":0},{"id":"l8","g":2,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l9","g":3,"n":"Prismatic Silver","c":0,"ser":"/5","h":0,"w":0},{"id":"l10","g":3,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l11","g":4,"n":"PETG Gold","c":0,"ser":"/24","h":0,"w":0},{"id":"l12","g":5,"n":"Crystal Green","c":0,"ser":"/20","h":0,"w":0},{"id":"l13","g":5,"n":"Crystal Blue","c":0,"ser":"/16","h":0,"w":0},{"id":"l14","g":5,"n":"Crystal Purple","c":0,"ser":"/12","h":0,"w":0},{"id":"l15","g":5,"n":"Crystal Red","c":0,"ser":"/8","h":0,"w":0},{"id":"l16","g":5,"n":"Crystal Gold","c":0,"ser":"/4","h":0,"w":0},{"id":"l17","g":6,"n":"Prismatic Silver","c":0,"ser":"/15","h":0,"w":0},{"id":"l18","g":6,"n":"Prismatic Green","c":0,"ser":"/10","h":0,"w":0},{"id":"l19","g":6,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l20","g":7,"n":"Shimmer Silver","c":0,"ser":"/13","h":0,"w":0},{"id":"l21","g":7,"n":"Shimmer Green","c":0,"ser":"/11","h":0,"w":0},{"id":"l22","g":7,"n":"Shimmer Blue","c":0,"ser":"/7","h":0,"w":0},{"id":"l23","g":7,"n":"Shimmer Purple","c":0,"ser":"/5","h":0,"w":0},{"id":"l24","g":7,"n":"Shimmer Red","c":0,"ser":"/3","h":0,"w":0},{"id":"l25","g":7,"n":"Shimmer Gold","c":0,"ser":"/2","h":0,"w":0},{"id":"l26","g":8,"n":"Prismatic Green","c":0,"ser":"/11","h":0,"w":0},{"id":"l27","g":8,"n":"Prismatic Silver","c":0,"ser":"/3","h":0,"w":0},{"id":"l28","g":8,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l29","g":9,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l30","g":10,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l31","g":11,"n":"Prismatic Silver","c":0,"ser":"/15","h":0,"w":0},{"id":"l32","g":12,"n":"Prismatic Silver","c":0,"ser":"/10","h":0,"w":0},{"id":"l33","g":12,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0},{"id":"l34","g":13,"n":"Prismatic Silver","c":0,"ser":"/10","h":0,"w":0},{"id":"l35","g":14,"n":"Prismatic London","c":0,"ser":"/5","h":0,"w":0},{"id":"l36","g":14,"n":"Prismatic Melbourne","c":0,"ser":"/5","h":0,"w":0},{"id":"l37","g":14,"n":"Prismatic New York","c":0,"ser":"/5","h":0,"w":0},{"id":"l38","g":14,"n":"Prismatic Paris","c":0,"ser":"/5","h":0,"w":0},{"id":"l39","g":14,"n":"Super Prismatic Gold London","c":0,"ser":"1/1","h":0,"w":0},{"id":"l40","g":14,"n":"Super Prismatic Gold Melbourne","c":0,"ser":"1/1","h":0,"w":0},{"id":"l41","g":14,"n":"Super Prismatic Gold New York","c":0,"ser":"1/1","h":0,"w":0},{"id":"l42","g":14,"n":"Super Prismatic Gold Paris","c":0,"ser":"1/1","h":0,"w":0},{"id":"l43","g":15,"n":"Prismatic Silver","c":0,"ser":"/10","h":0,"w":0},{"id":"l44","g":15,"n":"Super Prismatic Gold Silver","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"triumphant25","title":"Eugenie Bouchard","subtitle":"2025 Topps Triumphant","groups":[{"name":"Base #38","num":"38"},{"name":"Auto #38-A","num":"AUTO","q":"auto"},{"name":"Dual Autograph #DA-3 Fernandez/Bouchard","num":"DUAL","q":"Dual Autograph Fernandez"}],"cards":[{"id":"tp1","g":0,"n":"Base","c":0,"ser":"/99","h":0,"w":0},{"id":"tp2","g":0,"n":"Trophy Gold Foil","c":0,"ser":"/50","h":0,"w":0},{"id":"tp3","g":0,"n":"Grass Court Green Foil","c":0,"ser":"/35","h":0,"w":0},{"id":"tp4","g":0,"n":"Clay Court Orange Foil","c":0,"ser":"/25","h":0,"w":0},{"id":"tp5","g":0,"n":"Tennis Ball Yellow Foil","c":0,"ser":"/15","h":0,"w":0},{"id":"tp6","g":0,"n":"Black Net Foil","c":0,"ser":"/10","h":0,"w":0},{"id":"tp7","g":0,"n":"Red Racket Foil","c":0,"ser":"/5","h":0,"w":0},{"id":"tp8","g":0,"n":"Failfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"tp9","g":1,"n":"Base","c":0,"ser":"/99","h":0,"w":0},{"id":"tp10","g":1,"n":"Hard Court Blue Foil","c":0,"ser":"/75","h":0,"w":0},{"id":"tp11","g":1,"n":"Hard Court Aqua Blue Foil","c":0,"ser":"/75","h":0,"w":0},{"id":"tp12","g":1,"n":"Trophy Gold Foil","c":0,"ser":"/50","h":0,"w":0},{"id":"tp13","g":1,"n":"Confetti Gold Foil","c":0,"ser":"/50","h":0,"w":0},{"id":"tp14","g":1,"n":"Grass Court Green Foil","c":0,"ser":"/35","h":0,"w":0},{"id":"tp15","g":1,"n":"Hard Court Orange Foil","c":0,"ser":"/25","h":0,"w":0},{"id":"tp16","g":1,"n":"Clay Court Orange Foil","c":0,"ser":"/25","h":0,"w":0},{"id":"tp17","g":1,"n":"Tennis Ball Yellow Foil","c":0,"ser":"/15","h":0,"w":0},{"id":"tp18","g":1,"n":"Black Net Foil","c":0,"ser":"/10","h":0,"w":0},{"id":"tp19","g":1,"n":"Red Racket Foil","c":0,"ser":"/5","h":0,"w":0},{"id":"tp20","g":1,"n":"Failfractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"tp21","g":2,"n":"Base","c":0,"h":0,"w":0},{"id":"tp22","g":2,"n":"Trophy Gold Foil","c":0,"ser":"/50","h":0,"w":0},{"id":"tp23","g":2,"n":"Hard Court Orange Foil","c":0,"ser":"/25","h":0,"w":0},{"id":"tp24","g":2,"n":"Clay Court Orange Foil","c":0,"ser":"/25","h":0,"w":0},{"id":"tp25","g":2,"n":"Tennis Ball Yellow Foil","c":0,"ser":"/15","h":0,"w":0},{"id":"tp26","g":2,"n":"Black Net Foil","c":0,"ser":"/10","h":0,"w":0},{"id":"tp27","g":2,"n":"Red Racket Foil","c":0,"ser":"/5","h":0,"w":0},{"id":"tp28","g":2,"n":"Failfractor","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"royalty24","title":"Eugenie Bouchard","subtitle":"2024 Topps Royalty","groups":[{"name":"Base #51","num":"51"},{"name":"Autographed Jumbo Relic Book #AJR-GB","num":"BOOK","q":"Autographed Jumbo Relic Book"},{"name":"Autographed Book #QA-RVKB Vekic/Raducanu/Bouchard/Kalinskaya","num":"BOOK","q":"Autographed Book Raducanu"},{"name":"Imperial Ink #II-GBD","num":"AUTO","q":"Imperial Ink"},{"name":"Prestigious Pairings Relic #PSP-BB Bouchard/Badosa","num":"RELIC","q":"Prestigious Pairings Badosa"},{"name":"Regalia Relic #RER-GB","num":"RELIC","q":"Regalia Relic"},{"name":"Regalia Relic Signatures #RRS-GBD","num":"AUTO","q":"Regalia Relic Signatures"},{"name":"Superior Relic Signatures #SRS-GB","num":"AUTO","q":"Superior Relic Signatures"},{"name":"Star Relics #SRR-GB","num":"RELIC","q":"Star Relics"}],"cards":[{"id":"ry1","g":0,"n":"Base","c":0,"ser":"/99","h":0,"w":0},{"id":"ry2","g":0,"n":"Purple","c":0,"ser":"/35","h":0,"w":0},{"id":"ry3","g":0,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry4","g":0,"n":"Red","c":0,"ser":"/15","h":0,"w":0},{"id":"ry5","g":0,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry6","g":0,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry7","g":0,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry8","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"ry9","g":1,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry10","g":1,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry11","g":2,"n":"Base","c":0,"ser":"/25","h":0,"w":0},{"id":"ry12","g":2,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry13","g":2,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry14","g":3,"n":"Base","c":0,"ser":"/75","h":0,"w":0},{"id":"ry15","g":3,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry16","g":3,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry17","g":3,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry18","g":3,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry19","g":4,"n":"Base","c":0,"ser":"/50","h":0,"w":0},{"id":"ry20","g":4,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry21","g":4,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry22","g":4,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry23","g":4,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry24","g":5,"n":"Base","c":0,"ser":"/50","h":0,"w":0},{"id":"ry25","g":5,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry26","g":5,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry27","g":5,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry28","g":5,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry29","g":6,"n":"Base","c":0,"ser":"/75","h":0,"w":0},{"id":"ry30","g":6,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry31","g":6,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry32","g":6,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry33","g":6,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry34","g":7,"n":"Base","c":0,"ser":"/75","h":0,"w":0},{"id":"ry35","g":7,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry36","g":7,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry37","g":7,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry38","g":7,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"ry39","g":8,"n":"Base","c":0,"ser":"/75","h":0,"w":0},{"id":"ry40","g":8,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"ry41","g":8,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"ry42","g":8,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"ry43","g":8,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"royalty26","title":"Eugenie Bouchard","subtitle":"2026 Topps Royalty","groups":[{"name":"Relic Jewels #RJ-GB","num":"RELIC","q":"Relic Jewels"},{"name":"Racket Knob Relics #RKR-GB","num":"RELIC","q":"Racket Knob Relics"},{"name":"Superior Relic Signatures #SRS-GB","num":"AUTO","q":"Superior Relic Signatures"},{"name":"Regalia Signatures #RRS-GB","num":"AUTO","q":"Regalia Signatures"},{"name":"Imperial Ink #II-GB","num":"AUTO","q":"Imperial Ink"}],"cards":[{"id":"rz1","g":0,"n":"Base","c":0,"ser":"/75","h":0,"w":0},{"id":"rz2","g":0,"n":"Purple","c":0,"ser":"/50","h":0,"w":0},{"id":"rz3","g":0,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"rz4","g":0,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"rz5","g":0,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"rz6","g":0,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"rz7","g":1,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"rz8","g":2,"n":"Base","c":0,"ser":"/99","h":0,"w":0},{"id":"rz9","g":2,"n":"Purple","c":0,"ser":"/50","h":0,"w":0},{"id":"rz10","g":2,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"rz11","g":2,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"rz12","g":2,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"rz13","g":2,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"rz14","g":3,"n":"Base","c":0,"ser":"/99","h":0,"w":0},{"id":"rz15","g":3,"n":"Purple","c":0,"ser":"/50","h":0,"w":0},{"id":"rz16","g":3,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"rz17","g":3,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"rz18","g":3,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"rz19","g":3,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0},{"id":"rz20","g":4,"n":"Base","c":0,"ser":"/99","h":0,"w":0},{"id":"rz21","g":4,"n":"Red","c":0,"ser":"/75","h":0,"w":0},{"id":"rz22","g":4,"n":"Purple","c":0,"ser":"/50","h":0,"w":0},{"id":"rz23","g":4,"n":"Blue","c":0,"ser":"/25","h":0,"w":0},{"id":"rz24","g":4,"n":"Gold","c":0,"ser":"/10","h":0,"w":0},{"id":"rz25","g":4,"n":"Green","c":0,"ser":"/5","h":0,"w":0},{"id":"rz26","g":4,"n":"Platinum","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"graphite26","title":"Eugenie Bouchard","subtitle":"2026 Topps Graphite","groups":[{"name":"Base #55","num":"55"},{"name":"Ace Relics #ARGB","num":"RELIC","q":"Ace Relics"},{"name":"Graphite Signature Relics #GSRGBD","num":"AUTO","q":"Graphite Signature Relics"}],"cards":[{"id":"gx1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"gx2","g":0,"n":"Refractor","c":0,"h":0,"w":0},{"id":"gx3","g":0,"n":"Purple Refractor","c":0,"ser":"/99","h":0,"w":0},{"id":"gx4","g":0,"n":"Blue Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"gx5","g":0,"n":"Gold Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"gx6","g":0,"n":"Pink Refractor","c":0,"ser":"/15","h":0,"w":0},{"id":"gx7","g":0,"n":"White Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"gx8","g":0,"n":"Red Crystalline Refractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"gx9","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"gx10","g":1,"n":"Green Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"gx11","g":1,"n":"Blue Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"gx12","g":1,"n":"Gold Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"gx13","g":1,"n":"Pink Refractor","c":0,"ser":"/15","h":0,"w":0},{"id":"gx14","g":1,"n":"White Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"gx15","g":1,"n":"Red Crystalline Refractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"gx16","g":2,"n":"Base","c":0,"h":0,"w":0},{"id":"gx17","g":2,"n":"Green Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"gx18","g":2,"n":"Blue Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"gx19","g":2,"n":"Gold Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"gx20","g":2,"n":"Pink Refractor","c":0,"ser":"/15","h":0,"w":0},{"id":"gx21","g":2,"n":"White Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"gx22","g":2,"n":"Red Crystalline Refractor","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"graphite24","title":"Eugenie Bouchard","subtitle":"2024 Topps Graphite","groups":[{"name":"Base #139","num":"139"},{"name":"Graphite Signature Relics #GSRGBD","num":"AUTO","q":"Graphite Signature Relics"},{"name":"Intricate Images #IIGB","num":"II","q":"Intricate Images"},{"name":"Match Point #MPGBD","num":"MP","q":"Match Point"},{"name":"Rally Relics #RRGBD","num":"RELIC","q":"Rally Relics"}],"cards":[{"id":"gy1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"gy2","g":0,"n":"Refractor","c":0,"h":0,"w":0},{"id":"gy3","g":0,"n":"Aqua Refractor","c":0,"ser":"/199","h":0,"w":0},{"id":"gy4","g":0,"n":"Green Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"gy5","g":0,"n":"Blue Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"gy6","g":0,"n":"Gold Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"gy7","g":0,"n":"Pink Refractor","c":0,"ser":"/15","h":0,"w":0},{"id":"gy8","g":0,"n":"White Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"gy9","g":0,"n":"Red Crystalline Refractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"gy10","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"gy11","g":1,"n":"Green Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"gy12","g":1,"n":"Blue Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"gy13","g":1,"n":"Gold Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"gy14","g":1,"n":"Pink Refractor","c":0,"ser":"/15","h":0,"w":0},{"id":"gy15","g":1,"n":"White Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"gy16","g":1,"n":"Red Crystalline Refractor","c":0,"ser":"1/1","h":0,"w":0},{"id":"gy17","g":2,"n":"Base","c":0,"h":0,"w":0},{"id":"gy18","g":3,"n":"Base","c":0,"h":0,"w":0},{"id":"gy19","g":4,"n":"Base","c":0,"h":0,"w":0},{"id":"gy20","g":4,"n":"Green Refractor","c":0,"ser":"/75","h":0,"w":0},{"id":"gy21","g":4,"n":"Blue Refractor","c":0,"ser":"/50","h":0,"w":0},{"id":"gy22","g":4,"n":"Gold Refractor","c":0,"ser":"/25","h":0,"w":0},{"id":"gy23","g":4,"n":"Pink Refractor","c":0,"ser":"/15","h":0,"w":0},{"id":"gy24","g":4,"n":"White Refractor","c":0,"ser":"/10","h":0,"w":0},{"id":"gy25","g":4,"n":"Red Crystalline Refractor","c":0,"ser":"1/1","h":0,"w":0}]},{"id":"goodwin17","title":"Eugenie Bouchard","subtitle":"2017 Upper Deck Goodwin Champions","groups":[{"name":"Base #32","num":"32"},{"name":"Base #82 Horizontal","num":"82"},{"name":"Base #132 Black & White","num":"132"},{"name":"Goudey #G7","num":"G7","q":"Goudey"},{"name":"Goudey Autographs #G7","num":"AUTO","q":"Goudey Autographs"},{"name":"Autographs Inscribed #A-EB","num":"AUTO","q":"Autographs Inscribed"},{"name":"Memorabilia #M-EB","num":"RELIC","q":"Memorabilia"},{"name":"Dual Memorabilia #M2-EB","num":"RELIC","q":"Dual Memorabilia"},{"name":"Black and White Memorabilia #BWM-EB","num":"RELIC","q":"Black and White Memorabilia"},{"name":"Goudey Memorabilia #GM-EB","num":"RELIC","q":"Goudey Memorabilia"}],"cards":[{"id":"ud1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"ud2","g":0,"n":"Photo Variation","c":0,"h":0,"w":0},{"id":"ud3","g":0,"n":"Royal Blue","c":0,"h":0,"w":0},{"id":"ud4","g":0,"n":"Mini","c":0,"h":0,"w":0},{"id":"ud5","g":0,"n":"Mini Royal Blue","c":0,"h":0,"w":0},{"id":"ud6","g":0,"n":"Canvas Mini","c":0,"h":0,"w":0},{"id":"ud7","g":0,"n":"Canvas Mini Blank Back","c":0,"h":0,"w":0},{"id":"ud8","g":0,"n":"Cloth Mini Lady Luck Back","c":0,"ser":"/25","h":0,"w":0},{"id":"ud9","g":1,"n":"Base","c":0,"h":0,"w":0},{"id":"ud10","g":1,"n":"Royal Blue","c":0,"h":0,"w":0},{"id":"ud11","g":1,"n":"Mini","c":0,"h":0,"w":0},{"id":"ud12","g":1,"n":"Canvas Mini","c":0,"h":0,"w":0},{"id":"ud13","g":2,"n":"Base","c":0,"h":0,"w":0},{"id":"ud14","g":2,"n":"Royal Blue","c":0,"h":0,"w":0},{"id":"ud15","g":2,"n":"Mini","c":0,"h":0,"w":0},{"id":"ud16","g":2,"n":"Mini Royal Blue","c":0,"h":0,"w":0},{"id":"ud17","g":2,"n":"Canvas Mini","c":0,"h":0,"w":0},{"id":"ud18","g":2,"n":"Metal Mini Black Magician Back","c":0,"ser":"/17","h":0,"w":0},{"id":"ud19","g":2,"n":"Cloth Mini Lady Luck Back","c":0,"ser":"/25","h":0,"w":0},{"id":"ud20","g":3,"n":"Base","c":0,"h":0,"w":0},{"id":"ud21","g":3,"n":"Royal Blue","c":0,"h":0,"w":0},{"id":"ud22","g":4,"n":"Base","c":0,"h":0,"w":0},{"id":"ud23","g":5,"n":"Base","c":0,"ser":"/75","h":0,"w":0},{"id":"ud24","g":6,"n":"Base","c":0,"h":0,"w":0},{"id":"ud25","g":7,"n":"Base","c":0,"h":0,"w":0},{"id":"ud26","g":8,"n":"Base","c":0,"h":0,"w":0},{"id":"ud27","g":9,"n":"Base","c":0,"h":0,"w":0}]},{"id":"allenginter18","title":"Eugenie Bouchard","subtitle":"2018 Topps Allen & Ginter","groups":[{"name":"Base #145","num":"145"},{"name":"Framed Mini Autographs","num":"AUTO","q":"Framed Mini Autographs"}],"cards":[{"id":"ag1","g":0,"n":"Base","c":0,"h":0,"w":0},{"id":"ag2","g":0,"n":"Mini","c":0,"h":0,"w":0},{"id":"ag3","g":0,"n":"Mini A&G Back","c":0,"h":0,"w":0},{"id":"ag4","g":0,"n":"Hot Box","c":0,"h":0,"w":0},{"id":"ag5","g":1,"n":"Base","c":0,"ser":"/25","h":0,"w":0}]},{"id":"allenginterx18","title":"Eugenie Bouchard","subtitle":"2018 Topps Allen & Ginter X","groups":[{"name":"Base #145","num":"145"}],"cards":[{"id":"ax1","g":0,"n":"Base","c":0,"h":0,"w":0}]},{"id":"leafmulti21","title":"Eugenie Bouchard","subtitle":"2021 Leaf Multisport Blaster","groups":[{"name":"Autographs #BA-EB1","num":"AUTO","q":"Autographs"}],"cards":[{"id":"lm1","g":0,"n":"Gold","c":0,"h":0,"w":0}]},{"id":"leafproset21","title":"Eugenie Bouchard","subtitle":"2021 Leaf Pro Set Sports","groups":[{"name":"Online Exclusive Base Autographs #PSA-EB2","num":"AUTO","q":"Online Exclusive Base Autographs"}],"cards":[{"id":"lq1","g":0,"n":"Base","c":0,"h":0,"w":0}]}]}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script id="app">
+{
+let S = JSON.parse(document.getElementById('data').textContent);
+let PAGE = JSON.parse(document.getElementById('data').textContent);
+const PF = ['h','w','b','p','s','prix','note','img'], LSP = 'cartes-perso-v1';
+let mode = 'wait', me = null, sb = null, db = null, uid = null, PER = {}, online = false, ptimer = null, ctimer = null;
+const LS = 'cartes-collection-v1';
+let api = null, assets = null, timer = null, dirty = false;
+const imgOk = u => typeof u==='string' && (/^\/_blob\/[\w-]+$/.test(u) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
+try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && l.t && (!S.t || l.t > S.t)) S = l; } catch (e) {}
+if (S.labels && S.labels.w==='Recherchée') S.labels.w='En route';
+let filter = 'all', q = '', openId = null, view = 'list', cab = '', kind = 'all';
+const KINDS = [['base','Base'],['par','Parallèles'],['ins','Inserts'],['auto','Autographes'],['relic','Relics']];
+function gkind(g){ const nm = String(g?.name||''), num = String(g?.num||''); if (/AUTO|DUAL/.test(num) || /auto|signature|signed|\bink\b/i.test(nm)) return 'auto'; if (/relic|jewel|knob|memorabilia/i.test(nm)) return 'relic'; if (/^\d+$/.test(num)) return 'base'; return 'ins'; }
+function ktype(k){ const t = gkind(col().groups[k.g]); return t==='base' ? (k.n==='Base' ? 'base' : 'par') : t; }
+try { view = localStorage.getItem('cartes-view') || 'list'; } catch (e) {}
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL = [
+  ['padparadscha','linear-gradient(135deg,#e2556b,#ffb38a 45%,#ff8a7a 60%,#c73a5a)'],
+  ['superfractor','linear-gradient(135deg,#7a5a0c,#f6d77a 30%,#b8860b 55%,#fff1b8 75%,#8a6a12)'],
+  ['frozen','linear-gradient(135deg,#bfe7ff,#ffffff 40%,#7cc4f0 70%,#e8f7ff)'],
+  ['rose gold','linear-gradient(135deg,#9e5a63,#f4c2c2 50%,#b76e79)'],
+  ['gold','linear-gradient(135deg,#8f6a08,#ffd966 50%,#b8860b)'],
+  ['purple & green','linear-gradient(135deg,#6a2fb0,#a46be0 45%,#3fbf6a 55%,#1f8a45)'],
+  ['purple geometric','repeating-linear-gradient(60deg,#5b2a9e 0 14px,#8e5ad6 14px 28px)'],
+  ['pink geometric','repeating-linear-gradient(60deg,#d64d8f 0 14px,#f39ac4 14px 28px)'],
+  ['green grass','linear-gradient(135deg,#1e6b2a,#7cc24f 50%,#2e7d32)'],
+  ['clay','linear-gradient(135deg,#9c3a1d,#e98a5c 50%,#c4502a)'],
+  ['negative','linear-gradient(135deg,#0d0d0d,#9a9a9a 50%,#2a2a2a)'],
+  ['prism','conic-gradient(from 30deg,#ff5f6d,#ffc371,#f9f871,#5ee7a3,#5fb7ff,#b38cff,#ff5f6d)'],
+  ['sepia','linear-gradient(135deg,#6e4b2a,#c9a27a 50%,#8a6240)'],
+  ['purple','linear-gradient(135deg,#4b1f8a,#9b6be0 50%,#6a2fb0)'],
+  ['aqua','linear-gradient(135deg,#0b8a8f,#6fe3e0 50%,#16a3a8)'],
+  ['lime','linear-gradient(135deg,#6a9a0a,#d6f25a 50%,#8fc21a)'],
+  ['pineapple','linear-gradient(135deg,#c79a00,#ffe55c 45%,#7fae2a)'],
+  ['blue','linear-gradient(135deg,#123f9e,#5f9bff 50%,#1e5bd6)'],
+  ['orange','linear-gradient(135deg,#c25a00,#ffb14a 50%,#e57200)'],
+  ['black','linear-gradient(135deg,#000,#4a4a4a 50%,#111)'],
+  ['red','linear-gradient(135deg,#8f0f12,#ff5a5a 50%,#c41a1f)'],
+  ['green','linear-gradient(135deg,#1e6b2a,#6fcf7a 50%,#2e7d32)'],
+  ['pink','linear-gradient(135deg,#b8306f,#f7a1c9 50%,#d64d8f)'],
+  ['yellow','linear-gradient(135deg,#b89400,#ffe14d 50%,#d9b300)'],
+  ['refractor','linear-gradient(135deg,#8d98a6,#f4f7fb 30%,#c9b6ff 45%,#9fe6ff 60%,#eef2f6 75%,#8d98a6)'],
+  ['sapphire','linear-gradient(135deg,#0a2a7a,#4f86ff 45%,#9fd0ff 55%,#123a9e)'],
+  ['','linear-gradient(135deg,#6f7782,#dfe3e8 50%,#8d949e)']];
+const foil = n => COL.find(([k]) => n.toLowerCase().includes(k))[1];
+const col = () => S.collections.find(c => c.id === S.current) || S.collections[0];
+const ebayQ = (k,g) => [(col().subtitle||'2024 Topps Chrome').replace(/\s*Tennis$/i,''), g?.q || (t=>t&&!k.n.toLowerCase().includes(t.toLowerCase())?t:'')(({AUTO:'auto',SER:'Served',GMS:'Game Set Match'})[g?.num]), (col().title||'').split(' ').pop(), k.n==='Base'?(/^\d+$/.test(g?.num||'')?'#'+g.num:''):k.n].filter(Boolean).join(' ');
+const ebay = (k,g,sold) => 'https://www.ebay.ca/sch/i.html?_nkw=' + encodeURIComponent(ebayQ(k,g)) + (sold?'&LH_Sold=1&LH_Complete=1':'');
+const st = k => k.h ? 'h' : k.w ? 'w' : 'm';
+const setSt = (k,f) => { const n = (f==='m' || st(k)===f) ? 'm' : f; k.h = n==='h'?1:0; k.w = n==='w'?1:0; };
+const loc = k => [k.b && 'Cartable ' + k.b, k.p && 'p.' + k.p, k.s && '#' + k.s].filter(Boolean).join(' · ');
+const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
+
+function blank(){ const s = JSON.parse(JSON.stringify(PAGE)); for (const c of s.collections) for (const k of c.cards) { for (const f of PF) delete k[f]; delete k.img; k.h=0; k.w=0; } if (s.labels && s.labels.w==='Recherchée') s.labels.w='En route'; s.current = S.current; return s; }
+function applyPer(){ S = blank(); for (const c of S.collections) for (const k of c.cards) { const p = PER[k.id]; if (p && typeof p==='object') for (const f of PF) if (p[f]!=null && p[f]!=='') k[f] = f==='h'||f==='w' ? (p[f]?1:0) : String(p[f]); } }
+function extractPer(){ const o = {}; for (const c of S.collections) for (const k of c.cards) { const p = {}; for (const f of PF) if (k[f]) p[f] = k[f]; if (Object.keys(p).length) o[k.id] = p; } return o; }
+const AURL = 'https://claude.ai/artifact/975k6rQhH1QJAaye3ZWxN9';
+const B32 = '0123456789ABCDEFGHIJKLMNOPQRSTUV', XF = ['b','p','s','prix','note'];
+function b32e(str){ const by = new TextEncoder().encode(str); let o = '', v = 0, n = 0; for (const x of by) { v = (v << 8) | x; n += 8; while (n >= 5) { o += B32[(v >>> (n - 5)) & 31]; n -= 5; } v &= 255; } if (n > 0) o += B32[(v << (5 - n)) & 31]; return o; }
+function b32d(t){ const by = []; let v = 0, n = 0; for (const ch of t) { const i = B32.indexOf(ch); if (i < 0) throw 0; v = (v << 5) | i; n += 5; if (n >= 8) { by.push((v >>> (n - 8)) & 255); n -= 8; } v &= 255; } return new TextDecoder().decode(new Uint8Array(by)); }
+function encH(){ const t = [], ex = {}; for (const c of S.collections) for (const k of c.cards) { if (!/^[a-z][A-Za-z0-9]*$/.test(k.id)) continue; const v = st(k); if (v!=='m') t.push(k.id + v); const a = XF.map(f => k[f] ? String(k[f]) : ''); while (a.length && !a[a.length-1]) a.pop(); if (a.length) ex[k.id] = a; } if (Object.keys(ex).length) t.push('X' + b32e(JSON.stringify(ex))); return 'c' + (t.length ? '-' + t.join('-') : ''); }
+function parseH(){ const h = (location.hash || '').replace(/^#/, ''); if (!/^c(-[A-Za-z0-9]+)*$/.test(h)) return null; const o = { st: {}, ex: null }; for (const t of h.split('-').slice(1)) { if (t[0]==='X') { try { const e = JSON.parse(b32d(t.slice(1))); if (e && typeof e==='object') o.ex = e; } catch (e) {} } else if (/[hw]$/.test(t)) o.st[t.slice(0,-1)] = t.slice(-1); } return o; }
+function applyH(hp){ for (const c of PAGE.collections) for (const k of c.cards) { const v = hp.st[k.id], p = PER[k.id] || {}; delete p.h; delete p.w; if (v==='h') p.h = 1; if (v==='w') p.w = 1; if (hp.ex) { const a = Array.isArray(hp.ex[k.id]) ? hp.ex[k.id] : []; XF.forEach((f,i) => { if (typeof a[i]==='string' && a[i]) p[f] = a[i]; else delete p[f]; }); } if (Object.keys(p).length) PER[k.id] = p; else delete PER[k.id]; } }
+function plink(){ return AURL + '#' + encH(); }
+function savePer(){
+  if (!me || !sb) return;
+  clearTimeout(ptimer); ptimer = setTimeout(async () => {
+    const { error } = await sb.from('perso').upsert({ user_id: me.id, data: PER, updated_at: new Date().toISOString() });
+    if (error) toast('Sauvegarde impossible : ' + error.message);
+  }, 700);
+}
+function strip(x){ const c = JSON.parse(JSON.stringify(x)); for (const y of c.collections) for (const k of y.cards) { for (const f of PF) delete k[f]; k.h = 0; k.w = 0; } delete c.t; return c; }
+function saveCat(){
+  if (!sb) return;
+  clearTimeout(ctimer); ctimer = setTimeout(async () => {
+    const { error } = await sb.from('catalog').upsert({ id: 1, data: PAGE, updated_at: new Date().toISOString() });
+    if (error) toast('Liste des cartes non sauvegardée : ' + error.message);
+  }, 900);
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+function render(){
+  if (mode==='wait') { $('#root').innerHTML = '<div class="band"><h1>Ma collection de cartes</h1><p class="sub">Chargement…</p></div>'; return; }
+  const VIS = mode==='visitor';
+  const C = col(), L = S.labels;
+  const all = C.cards, have = all.filter(k=>k.h).length, want = all.filter(k=>st(k)==='w').length, miss = all.filter(k=>st(k)==='m').length;
+  const on = (k,f) => st(k)===f, LB = {h:L.h, w:L.w, m:'Manquante'};
+  const pct = all.length ? Math.round(have*100/all.length) : 0;
+  const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&st(k)==='w') || (filter==='m'&&st(k)==='m'))
+    && (kind==='all' || ktype(k)===kind || !all.some(x=>ktype(x)===kind)) && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
+  const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
+    <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([k.ser,loc(k)].filter(Boolean).join(' · '))}</span></button>
+    ${['h','w','m'].map(f=>`<button class="ck k${f}${on(k,f)?' on':''}" data-q="${esc(k.id)}:${f}" aria-pressed="${on(k,f)}" aria-label="${esc(LB[f])} : ${esc(k.n)}">${on(k,f)?(f==='m'?'✕':'✓'):''}</button>`).join('')}</div>`;
+  const list = (ks,g) => `<div class="lst"><div class="lh"><span></span><span>Carte</span>${['h','w','m'].map(f=>`<span>${esc(LB[f])}</span>`).join('')}</div>${ks.map(k=>row(k,g)).join('')}</div>`;
+  const tile = (k,g) => `<button class="c ${k.h?'':'miss'} ${k.w?'w':''}" style="--f:${foil(k.n)}" data-id="${esc(k.id)}" aria-label="${esc(k.n)}">
+    <span class="bd">${k.h?`<b>${esc(L.h)}</b>`:''}${k.w?`<b class="w">${esc(L.w)}</b>`:''}</span>
+    <span class="in${imgOk(k.img)?' ph':''}"${imgOk(k.img)?` style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.8)),url('${k.img}')"`:''}><span class="no">${esc(g.num||'')}</span><span><span class="nm">${esc(k.n)}</span><div class="loc">${esc(loc(k))}</div></span></span></button>`;
+  const groups = C.groups.map((g,i) => {
+    const ks = all.filter(k => k.g===i), shown = ks.filter(ok);
+    if (!shown.length && (filter!=='all'||q||kind!=='all'||cab)) return '';
+    return `<h2>${esc(g.name)} <span>${ks.filter(k=>k.h).length} / ${ks.length}</span></h2>
+      ${shown.length ? (view==='list' ? list(shown,g) : `<div class="grid">${shown.map(k=>tile(k,g)).join('')}</div>`) : `<div class="empty">Aucune carte dans cette section.</div>`}`;
+  }).join('') || `<div class="empty">Aucune carte ne correspond.</div>`;
+  $('#root').innerHTML = `<div class="band">
+   <div class="top"><div><p class="sub cond" style="font-size:18px;margin:0 0 4px">${esc(C.subtitle)}</p><h1>${esc(C.title)}</h1></div>
+    <div class="prog"><div class="big">${have} <small>/ ${all.length} cartes · ${pct}%</small></div>
+     <div class="bar"><i style="width:${pct}%"></i></div>
+     <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${miss}</b> manquantes</span></div></div></div>
+   <nav class="tabs" aria-label="Collections">${[...S.collections].sort((x,z)=>{ const yx=(String(x.subtitle||'').match(/\d{4}/)||['9999'])[0], yz=(String(z.subtitle||'').match(/\d{4}/)||['9999'])[0]; return yx.localeCompare(yz) || String(x.subtitle||'').localeCompare(String(z.subtitle||''),'fr') || String(x.title||'').localeCompare(String(z.title||''),'fr'); }).map(c=>{ const y=(String(c.subtitle||'').match(/\d{4}/)||[''])[0], set=String(c.subtitle||'').replace(y,'').replace(/\s+/g,' ').trim(), n=c.cards.length, o=c.cards.filter(k=>k.h).length, pc=n?Math.round(o*100/n):0; const sb=String(c.subtitle||'').toLowerCase(), cs=/leaf/.test(sb)?'#3d7a35':/triumphant/.test(sb)?'#b9532c':/royalty/.test(sb)?'#4b2d73':/graphite/.test(sb)?'#2b3140':'#2b62a8'; return `<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}" style="--cs:${cs}" aria-pressed="${c.id===C.id}"><span class="tp">${esc(c.title)}</span><span class="ty">${esc(y||c.subtitle)}${c.id===C.id?'<i class="ball" aria-hidden="true"></i>':''}</span>${y?`<span class="ts">${esc(set)}</span>`:''}<span class="tb"><i style="width:${pc}%"></i></span><span class="tc">${o} / ${n} cartes · ${pc}%</span></button>`; }).join('')}${VIS?'':'<button class="add" data-act="newcol">+ Nouvelle<br>collection</button>'}</nav>
+   ${me ? `<div class="note">Connecté·e : <b>${esc(me.email||'')}</b>${mode==='owner'?' · tu gères la liste des cartes':''}. Tes coches sont sauvegardées dans ton compte, sur tous tes appareils. <button class="btn" data-act="logout" style="margin-left:6px;min-height:36px">Se déconnecter</button></div>` : `<form class="note" id="login"><b>Connecte-toi pour cocher ta collection.</b> Entre ton courriel : tu recevras un lien de connexion, sans mot de passe. Tes coches seront sauvegardées sur tous tes appareils.<div class="acts" style="margin-top:10px"><input type="email" id="email" required placeholder="ton@courriel.com" autocomplete="email" style="flex:1 1 220px;width:auto"><button class="btn pri" type="submit">Recevoir mon lien</button></div></form>`}
+   <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
+    ${(()=>{ const cnt = {}; for (const k of all) { const t = ktype(k); cnt[t] = (cnt[t]||0) + 1; } const ks = KINDS.filter(([v]) => cnt[v]); if (kind!=='all' && !cnt[kind]) kind = 'all'; return ks.length > 1 ? `<div class="seg" role="group" aria-label="Sorte"><button data-kind="all" class="${kind==='all'?'on':''}">Toutes sortes</button>${ks.map(([v,t])=>`<button data-kind="${v}" class="${kind===v?'on':''}">${t} <span style="opacity:.6">${cnt[v]}</span></button>`).join('')}</div>` : ''; })()}
+    ${cabs().length ? `<select id="cab" aria-label="Cartable" style="width:auto;flex:0 1 200px"><option value="">Tous les cartables</option>${cabs().map(c=>`<option value="${esc(c)}" ${c===cab?'selected':''}>Cartable ${esc(c)}</option>`).join('')}</select>` : ''}
+    <input id="q" type="search" placeholder="Chercher un parallèle…" value="${esc(q)}">
+    <div class="seg" role="group" aria-label="Affichage">${[['list','Liste'],['grid','Cartes']].map(([v,t])=>`<button data-v="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>
+    ${VIS?'':'<button class="btn pri" data-act="add">+ Ajouter une carte</button>'}</div>
+   <div class="legend"><span>Touchez une carte pour la modifier.</span><span>${view==='list'?'Coche directement les cases. Ligne colorée = je l’ai.':'Pâle = manquante · Pochette dorée = ${esc(L.w.toLowerCase())}'}</span></div>
+   ${groups}
+   ${VIS?`<details><summary>Utiliser ma collection sur un autre appareil</summary>
+    <p class="sub">1. Ici, appuie sur « Copier ». 2. Envoie-toi le texte (courriel, message…). 3. Sur l’autre appareil, ouvre le même lien, colle le texte ci-dessous et appuie sur « Restaurer ».</p>
+    <textarea id="pjson" aria-label="Ma collection en texte">${esc(JSON.stringify(PER))}</textarea>
+    <div class="acts"><button class="btn" data-act="pcopy">Copier</button><button class="btn" data-act="pimport">Restaurer depuis le texte</button></div>
+   </details>`:`<details><summary>Sauvegarde et réglages</summary>
+    <label class="sub" for="lbls">Noms des colonnes J’ai et ${esc(L.w)}</label>
+    <div class="row2" id="lbls"><input data-lbl="h" value="${esc(L.h)}"><input data-lbl="w" value="${esc(L.w)}"></div>
+    <p class="sub">Copie de sécurité de toute ta collection (à coller ici plus tard pour la restaurer) :</p>
+    <textarea id="json">${esc(JSON.stringify(S))}</textarea>
+    <div class="acts"><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="import">Restaurer depuis le texte</button>${S.collections.length>1?`<button class="btn" data-act="delcol">Supprimer cette collection</button>`:''}</div>
+    <p class="sub" id="mode" style="font-size:14px">${api?'Les changements sont enregistrés dans la page.':'Les changements sont enregistrés dans ce navigateur.'}</p>
+   </details>`}</div>`;
+  { const tb = $('.tabs'), on = tb && tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - 16; }
+  $('#q').oninput = e => { q = e.target.value.toLowerCase().trim(); const p = e.target.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(p,p); };
+  if (openId) panel(openId);
+}
+
+function panel(id){
+  const C = col(), k = C.cards.find(x=>x.id===id), L = S.labels, VIS = mode==='visitor', ro = VIS?' disabled':'';
+  if (!k) return closeP();
+  openId = id;
+  $('#panel').innerHTML = `<button class="btn x" data-act="close" aria-label="Fermer">✕</button>
+   ${imgOk(k.img)?`<div class="prev ph" style="--f:${foil(k.n)}"><img src="${k.img}" alt="Photo de la carte"></div>`:`<div class="prev" style="--f:${foil(k.n)}"><div></div></div>`}
+   ${VIS?'':`<div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>`}
+   <h3>${esc(k.n)}</h3><p class="sub" style="margin:0">${esc(C.subtitle)} · ${esc(C.groups[k.g]?.name||'')}</p>
+   <div class="tg">${['h','w','m'].map(f=>{const v=st(k)===f;return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
+   <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}"${ro}>
+   <label for="fg">Section</label><select id="fg" data-k="g"${ro}>${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
+   <label for="fb">Cartable (ex. 1, Bleu, Tennis…)</label><input id="fb" data-k="b" list="cablist" value="${esc(k.b)}"><datalist id="cablist">${cabs().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+   <div class="row2"><div><label for="fp">Page</label><input id="fp" data-k="p" inputmode="numeric" value="${esc(k.p)}"></div><div><label for="fs">Pochette</label><input id="fs" data-k="s" inputmode="numeric" value="${esc(k.s)}"></div></div>
+   <div class="row2"><div><label for="fx">Numérotée (ex. 12/50)</label><input id="fx" data-k="ser" value="${esc(k.ser)}"${ro}></div><div><label for="fv">Prix payé</label><input id="fv" data-k="prix" value="${esc(k.prix)}"></div></div>
+   <label for="fo">Notes (note PSA, vendeur…)</label><input id="fo" data-k="note" value="${esc(k.note)}">
+   <label>Sur eBay</label><div class="acts" style="margin-top:0"><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g]))}" target="_blank" rel="noopener">Annonces et photos</a><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g],1))}" target="_blank" rel="noopener">Prix vendus</a></div>
+   <p class="sub" style="font-size:13px;margin:6px 0 0">Recherche : « ${esc(ebayQ(k,C.groups[k.g]))} »</p>
+   ${VIS?'':'<div class="acts"><button class="btn" data-act="del">Supprimer la carte</button></div>'}`;
+  $('#panel').classList.add('open'); $('#scrim').classList.add('open');
+}
+function closeP(){ openId=null; $('#panel').classList.remove('open'); $('#scrim').classList.remove('open'); }
+
+function buildDoc(){
+  const css = document.getElementById('css').textContent, app = document.getElementById('app').textContent;
+  const data = JSON.stringify(S).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Ma collection de cartes</title>\n'
+   + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+   + '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">\n'
+   + '<style id="css">' + css + '</style>\n</head>\n<body>\n<div id="root"><div class="band"><h1>Ma collection de cartes</h1><p class="sub">Chargement…</p></div></div>\n'
+   + '<script type="application/json" id="data">' + data + '</scr' + 'ipt>\n<script id="app">' + app + '</scr' + 'ipt>\n</body>\n</html>\n';
+}
+async function flush(){
+  if (!dirty) return; dirty = false;
+  if (!api) return;
+  try { await api.publish(buildDoc()); }
+  catch (e) { const m = String(e && (e.code||e.message||e)); if (/not_granted|not_writer/.test(m)) toast('Lecture seule : changements gardés dans ce navigateur.'); else if (!/conflict/.test(m)) toast('Enregistrement impossible pour le moment.'); }
+}
+function save(re=true){
+  if (mode==='wait') return;
+  if (me) { PER = extractPer(); savePer(); if (mode==='owner') { PAGE = strip(S); saveCat(); } }
+  if (re) render();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) { if (e.target.id==='scrim') closeP(); return; }
+  const C = col();
+  if (b.dataset.id) return panel(b.dataset.id);
+  if (b.dataset.kind) { kind = b.dataset.kind; return render(); }
+  if (b.dataset.f) { filter = b.dataset.f; return render(); }
+  if (b.dataset.v) { view = b.dataset.v; try { localStorage.setItem('cartes-view', view); } catch (x) {} return render(); }
+  if (!me && (b.dataset.q || b.dataset.tg)) { toast('Connecte-toi d’abord (en haut de la page).'); const e2 = $('#email'); if (e2) { scrollTo({top:0,behavior:'smooth'}); e2.focus(); } return; }
+  if (b.dataset.q) { const [id,f] = b.dataset.q.split(':'); const k = C.cards.find(x=>x.id===id); if (k) { setSt(k,f); save(); } return; }
+  if (b.dataset.col) { S.current = b.dataset.col; closeP(); return save(); }
+  if (b.dataset.tg) { const k = C.cards.find(x=>x.id===openId), f=b.dataset.tg; setSt(k,f); return save(); }
+  const a = b.dataset.act;
+  if (a==='logout') { sb && sb.auth.signOut().then(()=>location.reload()); return; }
+  if (a==='asvis' && mode==='owner') { mode = 'visitor'; api = null; online = false; PER = {}; closeP(); applyPer(); render(); scrollTo(0,0); toast('Aperçu visiteur. Recharge la page pour revenir à ta collection.'); return; }
+  if (a==='plink') { const t = plink(); const f = () => { const i = $('#plinkv'); if (i) { i.focus(); i.select(); } toast('Sélectionné : fais un appui long puis « Copier ».'); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Lien copié. Mets-le en favori ou envoie-le-toi.'), f); else f(); return; }
+  if (a==='pcopy') { const t = JSON.stringify(PER); navigator.clipboard?.writeText(t).then(()=>toast('Copié. Envoie-toi ce texte.'),()=>{ $('#pjson').select(); toast('Sélectionné : copie avec Ctrl+C ou appui long.'); }); return; }
+  if (a==='pimport') { try { const n = JSON.parse($('#pjson').value); if (!n || typeof n!=='object' || Array.isArray(n)) throw 0; const o = {}; for (const [id,p] of Object.entries(n)) { if (!p || typeof p!=='object') continue; const q = {}; for (const f of PF) if (typeof p[f]==='string' || typeof p[f]==='number') q[f] = p[f]; if (Object.keys(q).length) o[String(id)] = q; } PER = o; applyPer(); savePer(); render(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } return; }
+  if (mode==='visitor' && ['add','del','newcol','delcol','import','noimg'].includes(a)) return;
+  if (a==='close') closeP();
+  if (a==='noimg') { const k=C.cards.find(x=>x.id===openId); delete k.img; save(); }
+  if (a==='add') { const id='k'+Date.now().toString(36); C.cards.push({id,g:0,n:'Nouveau parallèle',h:0,w:0,c:0,p:'',s:''}); openId=id; save(); setTimeout(()=>{$('#fn').focus();$('#fn').select()},50); }
+  if (a==='del') { if (b.dataset.sure) { C.cards = C.cards.filter(x=>x.id!==openId); closeP(); save(); toast('Carte supprimée.'); } else { b.dataset.sure=1; b.textContent='Confirmer la suppression'; } }
+  if (a==='newcol') { const id='col'+Date.now().toString(36); S.collections.push({id,title:'Nouvelle joueuse',subtitle:'Année · Marque',groups:[{name:'Base',num:'#'}],cards:[]}); S.current=id; save(); toast('Collection créée : renomme-la dans le titre.'); editTitle(); }
+  if (a==='delcol') { if (b.dataset.sure) { S.collections = S.collections.filter(c=>c.id!==C.id); S.current=S.collections[0].id; save(); } else { b.dataset.sure=1; b.textContent='Confirmer : supprimer « '+C.title+' »'; } }
+  if (a==='copy') { navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>toast('Copié.'),()=>{ $('#json').select(); toast('Sélectionné : copie avec Ctrl+C.'); }); }
+  if (a==='import') { try { const n = JSON.parse($('#json').value); if (!n.collections) throw 0; S = n; save(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } }
+});
+function editTitle(){ const C=col(); const h=$('h1'); h.contentEditable='true'; h.focus(); }
+document.addEventListener('dblclick', e => { if (mode==='owner' && e.target.closest('h1')) editTitle(); });
+document.addEventListener('focusout', e => { if (e.target.matches('h1[contenteditable]')) { col().title = e.target.textContent.trim() || col().title; save(); } });
+document.addEventListener('change', e => {
+  const t = e.target, C = col();
+  if (!me && t.dataset.k) { toast('Connecte-toi d’abord (en haut de la page).'); return; }
+  if (t.id==='fimg' && t.files[0] && openId) return addImg(t.files[0], openId);
+  if (t.id==='cab') { cab = t.value; return render(); }
+  if (t.dataset.lbl) { S.labels[t.dataset.lbl] = t.value.trim() || S.labels[t.dataset.lbl]; return save(); }
+  if (t.dataset.k && openId) { if (mode==='visitor' && !PF.includes(t.dataset.k)) return; const k = C.cards.find(x=>x.id===openId); k[t.dataset.k] = t.dataset.k==='g' ? +t.value : t.value.trim(); save(); }
+});
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeP(); if (e.key==='Enter' && e.target.matches('h1[contenteditable]')) { e.preventDefault(); e.target.blur(); } });
+window.addEventListener('pagehide', flush);
+function shrink(file, max, q){ return new Promise((ok,ko)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ const f=Math.min(1,max/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*f); cv.height=Math.round(im.height*f); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u); cv.toBlob(b=>b?ok({b,cv}):ko(),'image/jpeg',q); }; im.onerror=()=>{URL.revokeObjectURL(u);ko();}; im.src=u; }); }
+async function addImg(file, id){
+  toast('Envoi de la photo…');
+  try {
+    let url = null;
+    if (assets) { const {b}=await shrink(file,1000,.85); const r=await assets.upload(b); url='/_blob/'+r.id; }
+    else { const {cv}=await shrink(file,500,.8); url=cv.toDataURL('image/jpeg',.8); }
+    const k=col().cards.find(x=>x.id===id); if (!k || !imgOk(url)) throw 0;
+    k.img=url; save(); toast('Photo ajoutée.');
+  } catch(e){ toast('Impossible d\'ajouter cette photo.'); }
+}
+
+document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="scrim"></div><aside class="panel" id="panel" aria-label="Détail de la carte"></aside><div class="toast" id="toast" role="status"></div>');
+render();
+const SB_URL = 'https://dhyzdjywyccawaqbcsza.supabase.co', SB_KEY = 'sb_publishable_X6D57QbNNPI52DVrNj3VXg_dn-vdUQh';
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'login') return; e.preventDefault();
+  const em = $('#email').value.trim(); if (!em || !sb) return;
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
+  btn.disabled = false;
+  toast(error ? 'Erreur : ' + error.message : 'Lien envoyé ! Ouvre le courriel et touche le lien.');
+});
+async function boot(){
+  let cat = null;
+  try {
+    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
+    const rc = await sb.from('catalog').select('data').eq('id', 1).maybeSingle();
+    cat = rc.data;
+    if (cat && cat.data && Array.isArray(cat.data.collections)) PAGE = cat.data;
+    const { data: { session } } = await sb.auth.getSession();
+    me = session ? session.user : null;
+    mode = 'visitor';
+    if (me) {
+      const ra = await sb.rpc('is_admin'); if (ra.data === true) mode = 'owner';
+      const rp = await sb.from('perso').select('data').eq('user_id', me.id).maybeSingle();
+      PER = (rp.data && rp.data.data) || {};
+      if (mode === 'owner' && !cat) { PAGE = strip(PAGE); saveCat(); }
+    }
+    sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN' && !me) location.reload(); if (ev === 'SIGNED_OUT' && me) location.reload(); });
+  } catch (e) { mode = 'visitor'; toast('Connexion au serveur impossible pour le moment.'); }
+  if (/access_token|error_description/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  applyPer(); render();
+}
+boot();
+}
+</script>
+</body>
+</html>
