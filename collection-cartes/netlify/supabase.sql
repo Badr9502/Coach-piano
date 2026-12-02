@@ -37,3 +37,6 @@ drop policy if exists "perso modif" on public.perso;
 create policy "perso lecture" on public.perso for select using (auth.uid() = user_id);
 create policy "perso ajout" on public.perso for insert with check (auth.uid() = user_id);
 create policy "perso modif" on public.perso for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Recharge le schéma pour que le site voie tout de suite les nouvelles tables
+notify pgrst, 'reload schema';
