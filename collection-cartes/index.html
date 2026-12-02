@@ -100,7 +100,7 @@ let api = null, assets = null, timer = null, dirty = false;
 const imgOk = u => typeof u==='string' && (/^\/_blob\/[\w-]+$/.test(u) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
 try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && l.t && (!S.t || l.t > S.t)) S = l; } catch (e) {}
 if (S.labels && S.labels.w==='Recherchée') S.labels.w='En route';
-let filter = 'all', q = '', openId = null, view = 'list';
+let filter = 'all', q = '', openId = null, view = 'list', cab = '';
 try { view = localStorage.getItem('cartes-view') || 'list'; } catch (e) {}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -135,7 +135,8 @@ const foil = n => COL.find(([k]) => n.toLowerCase().includes(k))[1];
 const col = () => S.collections.find(c => c.id === S.current) || S.collections[0];
 const ebayQ = (k,g) => ['2024 Topps Chrome', (t=>t&&!k.n.toLowerCase().includes(t.toLowerCase())?t:'')(({AUTO:'auto',SER:'Served',GMS:'Game Set Match'})[g?.num]), 'Bouchard', k.n==='Base'?(g?.num==='79'?'#79':''):k.n].filter(Boolean).join(' ');
 const ebay = (k,g,sold) => 'https://www.ebay.ca/sch/i.html?_nkw=' + encodeURIComponent(ebayQ(k,g)) + (sold?'&LH_Sold=1&LH_Complete=1':'');
-const loc = k => k.p ? `Classeur p.${k.p}${k.s ? ' · #' + k.s : ''}` : '';
+const loc = k => [k.b && 'Cartable ' + k.b, k.p && 'p.' + k.p, k.s && '#' + k.s].filter(Boolean).join(' · ');
+const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 
@@ -145,7 +146,7 @@ function render(){
   const on = (k,f) => f==='m' ? !k.h : !!k[f], LB = {h:L.h, w:L.w, m:'Manquante'};
   const pct = all.length ? Math.round(have*100/all.length) : 0;
   const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&k.w) || (filter==='m'&&!k.h))
-    && (!q || (k.n+' '+(k.note||'')).toLowerCase().includes(q));
+    && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
   const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
     <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([k.ser,loc(k)].filter(Boolean).join(' · '))}</span></button>
     ${['h','w','m'].map(f=>`<button class="ck k${f}${on(k,f)?' on':''}" data-q="${esc(k.id)}:${f}" aria-pressed="${on(k,f)}" aria-label="${esc(LB[f])} : ${esc(k.n)}">${on(k,f)?(f==='m'?'✕':'✓'):''}</button>`).join('')}</div>`;
@@ -166,6 +167,7 @@ function render(){
      <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${all.length-have}</b> manquantes</span></div></div></div>
    <nav class="tabs">${S.collections.map(c=>`<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}">${esc(c.title)} <span style="opacity:.6">${esc(c.subtitle)}</span></button>`).join('')}<button data-act="newcol">+ Nouvelle collection</button></nav>
    <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
+    ${cabs().length ? `<select id="cab" aria-label="Cartable" style="width:auto;flex:0 1 200px"><option value="">Tous les cartables</option>${cabs().map(c=>`<option value="${esc(c)}" ${c===cab?'selected':''}>Cartable ${esc(c)}</option>`).join('')}</select>` : ''}
     <input id="q" type="search" placeholder="Chercher un parallèle…" value="${esc(q)}">
     <div class="seg" role="group" aria-label="Affichage">${[['list','Liste'],['grid','Cartes']].map(([v,t])=>`<button data-v="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>
     <button class="btn pri" data-act="add">+ Ajouter une carte</button></div>
@@ -194,7 +196,8 @@ function panel(id){
    <div class="tg">${['h','w','m'].map(f=>{const v=f==='m'?!k.h:!!k[f];return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
    <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}">
    <label for="fg">Section</label><select id="fg" data-k="g">${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
-   <div class="row2"><div><label for="fp">Page du classeur</label><input id="fp" data-k="p" inputmode="numeric" value="${esc(k.p)}"></div><div><label for="fs">Pochette</label><input id="fs" data-k="s" inputmode="numeric" value="${esc(k.s)}"></div></div>
+   <label for="fb">Cartable (ex. 1, Bleu, Tennis…)</label><input id="fb" data-k="b" list="cablist" value="${esc(k.b)}"><datalist id="cablist">${cabs().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+   <div class="row2"><div><label for="fp">Page</label><input id="fp" data-k="p" inputmode="numeric" value="${esc(k.p)}"></div><div><label for="fs">Pochette</label><input id="fs" data-k="s" inputmode="numeric" value="${esc(k.s)}"></div></div>
    <div class="row2"><div><label for="fx">Numérotée (ex. 12/50)</label><input id="fx" data-k="ser" value="${esc(k.ser)}"></div><div><label for="fv">Prix payé</label><input id="fv" data-k="prix" value="${esc(k.prix)}"></div></div>
    <label for="fo">Notes (note PSA, vendeur…)</label><input id="fo" data-k="note" value="${esc(k.note)}">
    <label>Sur eBay</label><div class="acts" style="margin-top:0"><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g]))}" target="_blank" rel="noopener">Annonces et photos</a><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g],1))}" target="_blank" rel="noopener">Prix vendus</a></div>
@@ -251,6 +254,7 @@ document.addEventListener('focusout', e => { if (e.target.matches('h1[contentedi
 document.addEventListener('change', e => {
   const t = e.target, C = col();
   if (t.id==='fimg' && t.files[0] && openId) return addImg(t.files[0], openId);
+  if (t.id==='cab') { cab = t.value; return render(); }
   if (t.dataset.lbl) { S.labels[t.dataset.lbl] = t.value.trim() || S.labels[t.dataset.lbl]; return save(); }
   if (t.dataset.k && openId) { const k = C.cards.find(x=>x.id===openId); k[t.dataset.k] = t.dataset.k==='g' ? +t.value : t.value.trim(); save(); }
 });
