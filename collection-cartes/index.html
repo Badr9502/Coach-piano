@@ -79,6 +79,7 @@ h2{font-size:24px;margin:26px 0 12px;display:flex;gap:10px;align-items:baseline}
 @media(max-width:600px){.lh,.lr{grid-template-columns:10px minmax(0,1fr) repeat(3,44px);gap:6px;padding:0 8px}.lh{font-size:12px}}
 .note{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:light-dark(#fff3ec,#2a1d17);border:1px solid var(--clay);font-size:15px}
 input:disabled,select:disabled{opacity:.7}
+.moved{display:block;margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#d7f12c;color:#151515;text-decoration:none;font-size:16px;line-height:1.4;box-shadow:0 6px 16px -10px rgba(0,0,0,.5)}.moved:hover{filter:brightness(.95)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut)}
 .empty{padding:40px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:12px}
 .panel{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.4);padding:22px;overflow-y:auto;transform:translateX(105%);transition:transform .25s;z-index:5}
@@ -207,6 +208,7 @@ function render(){
       ${shown.length ? (view==='list' ? list(shown,g) : `<div class="grid">${shown.map(k=>tile(k,g)).join('')}</div>`) : `<div class="empty">Aucune carte dans cette section.</div>`}`;
   }).join('') || `<div class="empty">Aucune carte ne correspond.</div>`;
   $('#root').innerHTML = `<div class="band">
+   <a class="moved" href="https://fluffy-biscochitos-f65724.netlify.app" target="_blank" rel="noopener"><b>Le site a déménagé !</b> Nouvelle adresse, avec connexion par courriel et sauvegarde automatique sur tous tes appareils : <u>fluffy-biscochitos-f65724.netlify.app</u> →</a>
    <div class="top"><div><p class="sub cond" style="font-size:18px;margin:0 0 4px">${esc(C.subtitle)}</p><h1>${esc(C.title)}</h1></div>
     <div class="prog"><div class="big">${have} <small>/ ${all.length} cartes · ${pct}%</small></div>
      <div class="bar"><i style="width:${pct}%"></i></div>
