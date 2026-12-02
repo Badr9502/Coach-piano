@@ -148,8 +148,14 @@ const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a
 function blank(){ const s = JSON.parse(JSON.stringify(PAGE)); for (const c of s.collections) for (const k of c.cards) { for (const f of PF) delete k[f]; delete k.img; k.h=0; k.w=0; } if (s.labels && s.labels.w==='Recherchée') s.labels.w='En route'; s.current = S.current; return s; }
 function applyPer(){ S = blank(); for (const c of S.collections) for (const k of c.cards) { const p = PER[k.id]; if (p && typeof p==='object') for (const f of PF) if (p[f]!=null && p[f]!=='') k[f] = f==='h'||f==='w' ? (p[f]?1:0) : String(p[f]); } }
 function extractPer(){ const o = {}; for (const c of S.collections) for (const k of c.cards) { const p = {}; for (const f of PF) if (k[f]) p[f] = k[f]; if (Object.keys(p).length) o[k.id] = p; } return o; }
+const AURL = 'https://claude.ai/artifact/975k6rQhH1QJAaye3ZWxN9';
+function encH(){ const t = []; for (const c of S.collections) for (const k of c.cards) { const v = st(k); if (v!=='m' && /^[A-Za-z0-9]+$/.test(k.id)) t.push(k.id + v); } return 'c' + (t.length ? '-' + t.join('-') : ''); }
+function parseH(){ const h = (location.hash || '').replace(/^#/, ''); if (!/^c(-[A-Za-z0-9]+[hw])*$/.test(h)) return null; const o = {}; for (const t of h.split('-').slice(1)) o[t.slice(0,-1)] = t.slice(-1); return o; }
+function applyH(hp){ for (const c of PAGE.collections) for (const k of c.cards) { const v = hp[k.id], p = PER[k.id] || {}; delete p.h; delete p.w; if (v==='h') p.h = 1; if (v==='w') p.w = 1; if (Object.keys(p).length) PER[k.id] = p; else delete PER[k.id]; } }
+function plink(){ return AURL + '#' + encH(); }
 function savePer(){
   try { localStorage.setItem(LSP, JSON.stringify(PER)); } catch (e) {}
+  try { const h = encH(); if (location.hash.replace(/^#/,'') !== h) location.replace('#' + h); } catch (e) {}
   if (!online) return;
   clearTimeout(ptimer); ptimer = setTimeout(async () => {
     try { await db.collection('data/users/' + uid).doc('collection').set({ cards: JSON.stringify(PER), t: Date.now() }); }
@@ -186,7 +192,8 @@ function render(){
      <div class="bar"><i style="width:${pct}%"></i></div>
      <div class="stats"><span><b>${want}</b> ${esc(L.w.toLowerCase())}</span><span><b>${miss}</b> manquantes</span></div></div></div>
    <nav class="tabs">${S.collections.map(c=>`<button data-col="${esc(c.id)}" class="${c.id===C.id?'on':''}">${esc(c.title)} <span style="opacity:.6">${esc(c.subtitle)}</span></button>`).join('')}${VIS?'':'<button data-act="newcol">+ Nouvelle collection</button>'}</nav>
-   ${VIS?`<p class="note">Ta collection à toi : coche tes cartes, personne d’autre ne voit tes coches. ${online?'Elles sont sauvegardées dans ton compte Claude, sur tous tes appareils.':'Elles sont sauvegardées dans ce navigateur seulement : utilise toujours le même appareil.'}</p>`:''}
+   ${VIS?`<div class="note"><b>Ta collection à toi</b> : personne d’autre ne voit tes coches. ${online?'Elles sont sauvegardées dans ton compte Claude.':'<b>Pour les retrouver : après tes changements, appuie sur « Copier mon lien perso » et ouvre toujours ce lien</b> (mets-le en favori dans Safari ou envoie-le-toi). Tes coches sont dans le lien.'}
+    ${online?'':`<div class="acts" style="margin-top:10px"><button class="btn pri" data-act="plink">Copier mon lien perso</button></div><input id="plinkv" readonly aria-label="Mon lien perso" value="${esc(plink())}" style="margin-top:8px;font-size:13px">`}</div>`:''}
    <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
     ${cabs().length ? `<select id="cab" aria-label="Cartable" style="width:auto;flex:0 1 200px"><option value="">Tous les cartables</option>${cabs().map(c=>`<option value="${esc(c)}" ${c===cab?'selected':''}>Cartable ${esc(c)}</option>`).join('')}</select>` : ''}
     <input id="q" type="search" placeholder="Chercher un parallèle…" value="${esc(q)}">
@@ -266,6 +273,7 @@ document.addEventListener('click', e => {
   if (b.dataset.col) { S.current = b.dataset.col; closeP(); return save(); }
   if (b.dataset.tg) { const k = C.cards.find(x=>x.id===openId), f=b.dataset.tg; setSt(k,f); return save(); }
   const a = b.dataset.act;
+  if (a==='plink') { const t = plink(); const f = () => { const i = $('#plinkv'); if (i) { i.focus(); i.select(); } toast('Sélectionné : fais un appui long puis « Copier ».'); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Lien copié. Mets-le en favori ou envoie-le-toi.'), f); else f(); return; }
   if (a==='pcopy') { const t = JSON.stringify(PER); navigator.clipboard?.writeText(t).then(()=>toast('Copié. Envoie-toi ce texte.'),()=>{ $('#pjson').select(); toast('Sélectionné : copie avec Ctrl+C ou appui long.'); }); return; }
   if (a==='pimport') { try { const n = JSON.parse($('#pjson').value); if (!n || typeof n!=='object' || Array.isArray(n)) throw 0; const o = {}; for (const [id,p] of Object.entries(n)) { if (!p || typeof p!=='object') continue; const q = {}; for (const f of PF) if (typeof p[f]==='string' || typeof p[f]==='number') q[f] = p[f]; if (Object.keys(q).length) o[String(id)] = q; } PER = o; applyPer(); savePer(); render(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } return; }
   if (mode==='visitor' && ['add','del','newcol','delcol','import','noimg'].includes(a)) return;
@@ -325,6 +333,8 @@ if (mode==='wait') (async () => {
       else if (Object.keys(PER).length) { applyPer(); savePer(); }
     } catch (e) { online = false; }
   }
+  const hp = parseH(); if (hp) applyH(hp);
+  window.addEventListener('hashchange', () => { if (mode!=='visitor') return; const h2 = parseH(); if (!h2 || location.hash.replace(/^#/,'') === encH()) return; applyH(h2); applyPer(); try { localStorage.setItem(LSP, JSON.stringify(PER)); } catch (e) {} render(); });
   clearTimeout(T0); applyPer(); render();
 })();
 }
