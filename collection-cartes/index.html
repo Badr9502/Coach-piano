@@ -118,7 +118,10 @@ let api = null, assets = null, timer = null, dirty = false;
 const imgOk = u => typeof u==='string' && (/^\/_blob\/[\w-]+$/.test(u) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
 try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && l.t && (!S.t || l.t > S.t)) S = l; } catch (e) {}
 if (S.labels && S.labels.w==='Recherchée') S.labels.w='En route';
-let filter = 'all', q = '', openId = null, view = 'list', cab = '';
+let filter = 'all', q = '', openId = null, view = 'list', cab = '', kind = 'all';
+const KINDS = [['base','Base'],['par','Parallèles'],['ins','Inserts'],['auto','Autographes'],['relic','Relics']];
+function gkind(g){ const nm = String(g?.name||''), num = String(g?.num||''); if (/AUTO|DUAL/.test(num) || /auto|signature|signed|\bink\b/i.test(nm)) return 'auto'; if (/relic|jewel|knob/i.test(nm)) return 'relic'; if (/^\d+$/.test(num)) return 'base'; return 'ins'; }
+function ktype(k){ const t = gkind(col().groups[k.g]); return t==='base' ? (k.n==='Base' ? 'base' : 'par') : t; }
 try { view = localStorage.getItem('cartes-view') || 'list'; } catch (e) {}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -189,7 +192,7 @@ function render(){
   const on = (k,f) => st(k)===f, LB = {h:L.h, w:L.w, m:'Manquante'};
   const pct = all.length ? Math.round(have*100/all.length) : 0;
   const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&st(k)==='w') || (filter==='m'&&st(k)==='m'))
-    && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
+    && (kind==='all' || ktype(k)===kind || !all.some(x=>ktype(x)===kind)) && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
   const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
     <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([k.ser,loc(k)].filter(Boolean).join(' · '))}</span></button>
     ${['h','w','m'].map(f=>`<button class="ck k${f}${on(k,f)?' on':''}" data-q="${esc(k.id)}:${f}" aria-pressed="${on(k,f)}" aria-label="${esc(LB[f])} : ${esc(k.n)}">${on(k,f)?(f==='m'?'✕':'✓'):''}</button>`).join('')}</div>`;
@@ -199,7 +202,7 @@ function render(){
     <span class="in${imgOk(k.img)?' ph':''}"${imgOk(k.img)?` style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.8)),url('${k.img}')"`:''}><span class="no">${esc(g.num||'')}</span><span><span class="nm">${esc(k.n)}</span><div class="loc">${esc(loc(k))}</div></span></span></button>`;
   const groups = C.groups.map((g,i) => {
     const ks = all.filter(k => k.g===i), shown = ks.filter(ok);
-    if (!shown.length && (filter!=='all'||q)) return '';
+    if (!shown.length && (filter!=='all'||q||kind!=='all'||cab)) return '';
     return `<h2>${esc(g.name)} <span>${ks.filter(k=>k.h).length} / ${ks.length}</span></h2>
       ${shown.length ? (view==='list' ? list(shown,g) : `<div class="grid">${shown.map(k=>tile(k,g)).join('')}</div>`) : `<div class="empty">Aucune carte dans cette section.</div>`}`;
   }).join('') || `<div class="empty">Aucune carte ne correspond.</div>`;
@@ -212,6 +215,7 @@ function render(){
    ${VIS?`<div class="note"><b>Ta collection à toi</b> : personne d’autre ne voit tes coches. ${online?'Elles sont sauvegardées dans ton compte Claude.':'<b>Pour les retrouver : après tes changements, appuie sur « Copier mon lien perso » et ouvre toujours ce lien</b> (mets-le en favori dans Safari ou envoie-le-toi). Tes coches sont dans le lien.'}
     ${online?'':`<div class="acts" style="margin-top:10px"><button class="btn pri" data-act="plink">Copier mon lien perso</button></div><input id="plinkv" readonly aria-label="Mon lien perso" value="${esc(plink())}" style="margin-top:8px;font-size:13px">`}</div>`:''}
    <div class="tools"><div class="seg" role="group" aria-label="Filtre">${[['all','Toutes'],['h',L.h],['w',L.w],['m','Manquantes']].map(([v,t])=>`<button data-f="${v}" class="${filter===v?'on':''}">${esc(t)}</button>`).join('')}</div>
+    ${(()=>{ const cnt = {}; for (const k of all) { const t = ktype(k); cnt[t] = (cnt[t]||0) + 1; } const ks = KINDS.filter(([v]) => cnt[v]); if (kind!=='all' && !cnt[kind]) kind = 'all'; return ks.length > 1 ? `<div class="seg" role="group" aria-label="Sorte"><button data-kind="all" class="${kind==='all'?'on':''}">Toutes sortes</button>${ks.map(([v,t])=>`<button data-kind="${v}" class="${kind===v?'on':''}">${t} <span style="opacity:.6">${cnt[v]}</span></button>`).join('')}</div>` : ''; })()}
     ${cabs().length ? `<select id="cab" aria-label="Cartable" style="width:auto;flex:0 1 200px"><option value="">Tous les cartables</option>${cabs().map(c=>`<option value="${esc(c)}" ${c===cab?'selected':''}>Cartable ${esc(c)}</option>`).join('')}</select>` : ''}
     <input id="q" type="search" placeholder="Chercher un parallèle…" value="${esc(q)}">
     <div class="seg" role="group" aria-label="Affichage">${[['list','Liste'],['grid','Cartes']].map(([v,t])=>`<button data-v="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>
@@ -285,6 +289,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target.id==='scrim') closeP(); return; }
   const C = col();
   if (b.dataset.id) return panel(b.dataset.id);
+  if (b.dataset.kind) { kind = b.dataset.kind; return render(); }
   if (b.dataset.f) { filter = b.dataset.f; return render(); }
   if (b.dataset.v) { view = b.dataset.v; try { localStorage.setItem('cartes-view', view); } catch (x) {} return render(); }
   if (b.dataset.q) { const [id,f] = b.dataset.q.split(':'); const k = C.cards.find(x=>x.id===id); if (k) { setSt(k,f); save(); } return; }
