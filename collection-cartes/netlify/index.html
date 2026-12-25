@@ -81,7 +81,7 @@ h2{font-size:24px;margin:26px 0 12px;display:flex;gap:10px;align-items:baseline}
 input:disabled,select:disabled{opacity:.7}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut)}
 .empty{padding:40px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:12px}
-.panel{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.4);padding:22px;overflow-y:auto;transform:translateX(105%);transition:transform .25s;z-index:5}
+.panel{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 40px -20px rgba(0,0,0,.4);padding:22px 22px 96px;overflow-y:auto;transform:translateX(105%);transition:transform .25s;z-index:5}
 .panel.open{transform:none}
 .panel h3{font:800 28px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 4px}
 .panel label{display:block;font-size:14px;color:var(--mut);margin:14px 0 4px}
@@ -93,7 +93,7 @@ a.lnk{display:inline-flex;align-items:center;text-decoration:none;font:600 15px 
 .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .tg button{min-height:52px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 .tg button.on{border-color:var(--clay);background:var(--clay);color:#fff}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row2{align-items:end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
 .x{position:absolute;top:12px;right:12px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:4;display:none}.scrim.open{display:block}
@@ -112,7 +112,7 @@ textarea{min-height:120px;font-size:13px;font-family:ui-monospace,monospace}
 {
 let S = JSON.parse(document.getElementById('data').textContent);
 let PAGE = JSON.parse(document.getElementById('data').textContent);
-const PF = ['h','w','b','p','s','prix','note','img'], LSP = 'cartes-perso-v1';
+const PF = ['h','w','b','p','s','num','prix','note','img'], LSP = 'cartes-perso-v1';
 let mode = 'wait', me = null, sb = null, db = null, uid = null, PER = {}, online = false, ptimer = null, ctimer = null;
 const LS = 'cartes-collection-v1';
 let api = null, assets = null, timer = null, dirty = false;
@@ -160,6 +160,7 @@ const ebayQ = (k,g) => [(col().subtitle||'2024 Topps Chrome').replace(/\s*Tennis
 const ebay = (k,g,sold) => 'https://www.ebay.ca/sch/i.html?_nkw=' + encodeURIComponent(ebayQ(k,g)) + (sold?'&LH_Sold=1&LH_Complete=1':'');
 const st = k => k.h ? 'h' : k.w ? 'w' : 'm';
 const setSt = (k,f) => { const n = (f==='m' || st(k)===f) ? 'm' : f; k.h = n==='h'?1:0; k.w = n==='w'?1:0; };
+const numTxt = k => { const n = String(k.num||'').trim(), t = String(k.ser||''); if (!n) return t; const m = t.match(/\/\s*(\d+)/); return 'N° ' + (n.includes('/') || !m ? n : n + '/' + m[1]); };
 const loc = k => [k.b && 'Cartable ' + k.b, k.p && 'p.' + k.p, k.s && '#' + k.s].filter(Boolean).join(' · ');
 const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 
@@ -201,7 +202,7 @@ function render(){
   const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&st(k)==='w') || (filter==='m'&&st(k)==='m'))
     && (kind==='all' || ktype(k)===kind || !all.some(x=>ktype(x)===kind)) && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
   const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
-    <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([k.ser,loc(k)].filter(Boolean).join(' · '))}</span></button>
+    <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([numTxt(k),loc(k)].filter(Boolean).join(' · '))}</span></button>
     ${['h','w','m'].map(f=>`<button class="ck k${f}${on(k,f)?' on':''}" data-q="${esc(k.id)}:${f}" aria-pressed="${on(k,f)}" aria-label="${esc(LB[f])} : ${esc(k.n)}">${on(k,f)?(f==='m'?'✕':'✓'):''}</button>`).join('')}</div>`;
   const list = (ks,g) => `<div class="lst"><div class="lh"><span></span><span>Carte</span>${['h','w','m'].map(f=>`<span>${esc(LB[f])}</span>`).join('')}</div>${ks.map(k=>row(k,g)).join('')}</div>`;
   const tile = (k,g) => `<button class="c ${k.h?'':'miss'} ${k.w?'w':''}" style="--f:${foil(k.n)}" data-id="${esc(k.id)}" aria-label="${esc(k.n)}">
@@ -258,7 +259,8 @@ function panel(id){
    <label for="fg">Section</label><select id="fg" data-k="g"${ro}>${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
    <label for="fb">Cartable (ex. 1, Bleu, Tennis…)</label><input id="fb" data-k="b" list="cablist" value="${esc(k.b)}"><datalist id="cablist">${cabs().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
    <div class="row2"><div><label for="fp">Page</label><input id="fp" data-k="p" inputmode="numeric" value="${esc(k.p)}"></div><div><label for="fs">Pochette</label><input id="fs" data-k="s" inputmode="numeric" value="${esc(k.s)}"></div></div>
-   <div class="row2"><div><label for="fx">Numérotée (ex. 12/50)</label><input id="fx" data-k="ser" value="${esc(k.ser)}"${ro}></div><div><label for="fv">Prix payé</label><input id="fv" data-k="prix" value="${esc(k.prix)}"></div></div>
+   <div class="row2"><div><label for="fx">Mon numéro${k.ser?` (${esc(String(k.ser).replace(/\s*\(à vérifier\)/,''))})`:''}</label><input id="fx" data-k="num" placeholder="ex. 12" value="${esc(k.num)}"></div><div><label for="fv">Prix payé</label><input id="fv" data-k="prix" value="${esc(k.prix)}"></div></div>
+   ${VIS?'':`<label for="ft">Tirage de la carte (ex. /50), visible par tous</label><input id="ft" data-k="ser" value="${esc(k.ser)}">`}
    <label for="fo">Notes (note PSA, vendeur…)</label><input id="fo" data-k="note" value="${esc(k.note)}">
    <label>Sur eBay</label><div class="acts" style="margin-top:0"><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g]))}" target="_blank" rel="noopener">Annonces et photos</a><a class="btn lnk" href="${esc(ebay(k,C.groups[k.g],1))}" target="_blank" rel="noopener">Prix vendus</a></div>
    <p class="sub" style="font-size:13px;margin:6px 0 0">Recherche : « ${esc(ebayQ(k,C.groups[k.g]))} »</p>
