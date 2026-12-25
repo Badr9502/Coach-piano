@@ -161,14 +161,17 @@ const foil = n => COL.find(([k]) => n.toLowerCase().includes(k))[1];
 const col = () => S.collections.find(c => c.id === S.current) || S.collections[0];
 const ebayQ = (k,g) => [(col().subtitle||'2024 Topps Chrome').replace(/\s*Tennis$/i,''), g?.q || (t=>t&&!k.n.toLowerCase().includes(t.toLowerCase())?t:'')(({AUTO:'auto',SER:'Served',GMS:'Game Set Match'})[g?.num]), (col().title||'').split(' ').pop(), k.n==='Base'?(/^\d+$/.test(g?.num||'')?'#'+g.num:''):k.n].filter(Boolean).join(' ');
 const ebay = (k,g,sold) => 'https://www.ebay.ca/sch/i.html?_nkw=' + encodeURIComponent(ebayQ(k,g)) + (sold?'&LH_Sold=1&LH_Complete=1':'');
-const st = k => k.h ? 'h' : k.w ? 'w' : 'm';
-const setSt = (k,f) => { const n = (f==='m' || st(k)===f) ? 'm' : f; k.h = n==='h'?1:0; k.w = n==='w'?1:0; };
+// En route implique J'ai : une carte en route compte comme possédée. Décocher En route = elle est arrivée.
+const is = (k,f) => f==='h' ? !!(k.h||k.w) : f==='w' ? !!k.w : !(k.h||k.w);
+const st = k => k.w ? 'w' : k.h ? 'h' : 'm';
+const setSt = (k,f) => { const h = is(k,'h'), w = is(k,'w'); if (f==='m') { k.h = 0; k.w = 0; } else if (f==='w') { k.w = w?0:1; k.h = 1; } else { k.h = h?0:1; k.w = 0; } };
+const norm = x => { for (const c of x.collections) for (const k of c.cards) if (k.w) k.h = 1; return x; };
 const numTxt = k => { const n = String(k.num||'').trim(), t = String(k.ser||''); if (!n) return t; const m = t.match(/\/\s*(\d+)/); return 'N° ' + (n.includes('/') || !m ? n : n + '/' + m[1]); };
 const loc = k => [k.b && 'Cartable ' + k.b, k.p && 'p.' + k.p, k.s && '#' + k.s].filter(Boolean).join(' · ');
 const cabs = () => [...new Set(col().cards.map(k=>k.b).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 
 function blank(){ const s = JSON.parse(JSON.stringify(PAGE)); for (const c of s.collections) for (const k of c.cards) { for (const f of PF) delete k[f]; delete k.img; k.h=0; k.w=0; } if (s.labels && s.labels.w==='Recherchée') s.labels.w='En route'; s.current = S.current; return s; }
-function applyPer(){ S = blank(); for (const c of S.collections) for (const k of c.cards) { const p = PER[k.id]; if (p && typeof p==='object') for (const f of PF) if (p[f]!=null && p[f]!=='') k[f] = f==='h'||f==='w' ? (p[f]?1:0) : String(p[f]); } }
+function applyPer(){ S = blank(); for (const c of S.collections) for (const k of c.cards) { const p = PER[k.id]; if (p && typeof p==='object') for (const f of PF) if (p[f]!=null && p[f]!=='') k[f] = f==='h'||f==='w' ? (p[f]?1:0) : String(p[f]); } norm(S); }
 function extractPer(){ const o = {}; for (const c of S.collections) for (const k of c.cards) { const p = {}; for (const f of PF) if (k[f]) p[f] = k[f]; if (Object.keys(p).length) o[k.id] = p; } return o; }
 const AURL = 'https://claude.ai/artifact/975k6rQhH1QJAaye3ZWxN9';
 const B32 = '0123456789ABCDEFGHIJKLMNOPQRSTUV', XF = ['b','p','s','prix','note'];
@@ -199,10 +202,10 @@ function render(){
   if (mode==='wait') { $('#root').innerHTML = '<div class="band"><h1>Ma collection de cartes</h1><p class="sub">Chargement…</p></div>'; return; }
   const VIS = mode==='visitor';
   const C = col(), L = S.labels;
-  const all = C.cards, have = all.filter(k=>k.h).length, want = all.filter(k=>st(k)==='w').length, miss = all.filter(k=>st(k)==='m').length;
-  const on = (k,f) => st(k)===f, LB = {h:L.h, w:L.w, m:'Manquante'};
+  const all = C.cards, have = all.filter(k=>k.h).length, want = all.filter(k=>is(k,'w')).length, miss = all.filter(k=>is(k,'m')).length;
+  const on = is, LB = {h:L.h, w:L.w, m:'Manquante'};
   const pct = all.length ? Math.round(have*100/all.length) : 0;
-  const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&st(k)==='w') || (filter==='m'&&st(k)==='m'))
+  const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&is(k,'w')) || (filter==='m'&&is(k,'m')))
     && (kind==='all' || ktype(k)===kind || !all.some(x=>ktype(x)===kind)) && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
   const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
     <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([numTxt(k),loc(k),imgOk(k.img)&&'📷'].filter(Boolean).join(' · '))}</span></button>
@@ -230,7 +233,7 @@ function render(){
     <input id="q" type="search" placeholder="Chercher un parallèle…" value="${esc(q)}">
     <div class="seg" role="group" aria-label="Affichage">${[['list','Liste'],['grid','Cartes']].map(([v,t])=>`<button data-v="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>
     ${VIS?'':'<button class="btn pri" data-act="add">+ Ajouter une carte</button>'}</div>
-   <div class="legend"><span>Touchez une carte pour la modifier.</span><span>${view==='list'?'Coche directement les cases. Ligne colorée = je l’ai.':'Pâle = manquante · Pochette dorée = ${esc(L.w.toLowerCase())}'}</span></div>
+   <div class="legend"><span>Touchez une carte pour la modifier.</span><span>${view==='list'?'Coche directement les cases. « En route » coche aussi « J’ai » : décoche « En route » quand la carte arrive.':'Pâle = manquante · Pochette dorée = ${esc(L.w.toLowerCase())}'}</span></div>
    ${groups}
    ${VIS?`<details><summary>Utiliser ma collection sur un autre appareil</summary>
     <p class="sub">1. Ici, appuie sur « Copier ». 2. Envoie-toi le texte (courriel, message…). 3. Sur l’autre appareil, ouvre le même lien, colle le texte ci-dessous et appuie sur « Restaurer ».</p>
@@ -257,7 +260,7 @@ function panel(id){
    ${imgOk(k.img)?`<div class="prev ph" style="--f:${foil(k.n)}"><img src="${imgSrc(k.img)}" alt="Photo de la carte"></div>`:`<div class="prev" style="--f:${foil(k.n)}"><div></div></div>`}
    ${!me?'':`<div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>`}
    <h3>${esc(k.n)}</h3><p class="sub" style="margin:0">${esc(C.subtitle)} · ${esc(C.groups[k.g]?.name||'')}</p>
-   <div class="tg">${['h','w','m'].map(f=>{const v=st(k)===f;return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
+   <div class="tg">${['h','w','m'].map(f=>{const v=is(k,f);return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
    <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}"${ro}>
    <label for="fg">Section</label><select id="fg" data-k="g"${ro}>${C.groups.map((g,i)=>`<option value="${i}" ${i===k.g?'selected':''}>${esc(g.name)}</option>`).join('')}</select>
    <label for="fb">Cartable (ex. 1, Bleu, Tennis…)</label><input id="fb" data-k="b" list="cablist" value="${esc(k.b)}"><datalist id="cablist">${cabs().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
@@ -318,7 +321,7 @@ document.addEventListener('click', e => {
   if (a==='newcol') { const id='col'+Date.now().toString(36); S.collections.push({id,title:'Nouvelle joueuse',subtitle:'Année · Marque',groups:[{name:'Base',num:'#'}],cards:[]}); S.current=id; save(); toast('Collection créée : renomme-la dans le titre.'); editTitle(); }
   if (a==='delcol') { if (b.dataset.sure) { S.collections = S.collections.filter(c=>c.id!==C.id); S.current=S.collections[0].id; save(); } else { b.dataset.sure=1; b.textContent='Confirmer : supprimer « '+C.title+' »'; } }
   if (a==='copy') { navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>toast('Copié.'),()=>{ $('#json').select(); toast('Sélectionné : copie avec Ctrl+C.'); }); }
-  if (a==='import') { try { const n = JSON.parse($('#json').value); if (!n.collections) throw 0; S = n; save(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } }
+  if (a==='import') { try { const n = JSON.parse($('#json').value); if (!n.collections) throw 0; S = norm(n); save(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } }
 });
 function editTitle(){ const C=col(); const h=$('h1'); h.contentEditable='true'; h.focus(); }
 document.addEventListener('dblclick', e => { if (mode==='owner' && e.target.closest('h1')) editTitle(); });
