@@ -208,7 +208,7 @@ function render(){
       ${shown.length ? (view==='list' ? list(shown,g) : `<div class="grid">${shown.map(k=>tile(k,g)).join('')}</div>`) : `<div class="empty">Aucune carte dans cette section.</div>`}`;
   }).join('') || `<div class="empty">Aucune carte ne correspond.</div>`;
   $('#root').innerHTML = `<div class="band">
-   <a class="moved" href="https://fluffy-biscochitos-f65724.netlify.app" target="_blank" rel="noopener"><b>Le site a déménagé !</b> Nouvelle adresse, avec connexion par courriel et sauvegarde automatique sur tous tes appareils : <u>fluffy-biscochitos-f65724.netlify.app</u> →</a>
+   <a class="moved" href="https://ma-collection-de-carte.netlify.app" target="_blank" rel="noopener"><b>Le site a déménagé !</b> Nouvelle adresse, avec connexion par courriel et sauvegarde automatique sur tous tes appareils : <u>ma-collection-de-carte.netlify.app</u> →</a>
    <div class="top"><div><p class="sub cond" style="font-size:18px;margin:0 0 4px">${esc(C.subtitle)}</p><h1>${esc(C.title)}</h1></div>
     <div class="prog"><div class="big">${have} <small>/ ${all.length} cartes · ${pct}%</small></div>
      <div class="bar"><i style="width:${pct}%"></i></div>
