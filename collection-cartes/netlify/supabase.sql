@@ -38,5 +38,10 @@ create policy "perso lecture" on public.perso for select using (auth.uid() = use
 create policy "perso ajout" on public.perso for insert with check (auth.uid() = user_id);
 create policy "perso modif" on public.perso for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- Droits d'accès (les règles ci-dessus limitent chaque personne à ses propres lignes)
+grant select on public.catalog to anon, authenticated;
+grant insert, update on public.catalog to authenticated;
+grant select, insert, update on public.perso to authenticated;
+
 -- Recharge le schéma pour que le site voie tout de suite les nouvelles tables
 notify pgrst, 'reload schema';
