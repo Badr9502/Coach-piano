@@ -116,7 +116,10 @@ const PF = ['h','w','b','p','s','num','prix','note','img'], LSP = 'cartes-perso-
 let mode = 'wait', me = null, sb = null, db = null, uid = null, PER = {}, online = false, ptimer = null, ctimer = null;
 const LS = 'cartes-collection-v1';
 let api = null, assets = null, timer = null, dirty = false;
-const imgOk = u => typeof u==='string' && (/^\/_blob\/[\w-]+$/.test(u) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
+const SB_URL = 'https://dhyzdjywyccawaqbcsza.supabase.co', SB_KEY = 'sb_publishable_X6D57QbNNPI52DVrNj3VXg_dn-vdUQh';
+const BUCKET = 'photos-cartes', isPath = u => typeof u==='string' && /^[0-9a-f-]{36}\/[A-Za-z0-9]+-\d+\.jpg$/.test(u);
+const imgOk = u => isPath(u) || (typeof u==='string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u));
+const imgSrc = u => isPath(u) ? SB_URL + '/storage/v1/object/public/' + BUCKET + '/' + u : u;
 try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && l.t && (!S.t || l.t > S.t)) S = l; } catch (e) {}
 if (S.labels && S.labels.w==='Recherchée') S.labels.w='En route';
 let filter = 'all', q = '', openId = null, view = 'list', cab = '', kind = 'all';
@@ -202,12 +205,12 @@ function render(){
   const ok = k => (filter==='all' || (filter==='h'&&k.h) || (filter==='w'&&st(k)==='w') || (filter==='m'&&st(k)==='m'))
     && (kind==='all' || ktype(k)===kind || !all.some(x=>ktype(x)===kind)) && (!cab || k.b===cab) && (!q || (k.n+' '+(k.note||'')+' '+(k.b||'')).toLowerCase().includes(q));
   const row = (k,g) => `<div class="lr ${k.h?'own':''}"><span class="sw" style="--f:${foil(k.n)}"></span>
-    <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([numTxt(k),loc(k)].filter(Boolean).join(' · '))}</span></button>
+    <button class="ln" data-id="${esc(k.id)}"><span class="lt">${k.h?'✓ ':''}${esc(k.n)}</span><span class="ls">${esc([numTxt(k),loc(k),imgOk(k.img)&&'📷'].filter(Boolean).join(' · '))}</span></button>
     ${['h','w','m'].map(f=>`<button class="ck k${f}${on(k,f)?' on':''}" data-q="${esc(k.id)}:${f}" aria-pressed="${on(k,f)}" aria-label="${esc(LB[f])} : ${esc(k.n)}">${on(k,f)?(f==='m'?'✕':'✓'):''}</button>`).join('')}</div>`;
   const list = (ks,g) => `<div class="lst"><div class="lh"><span></span><span>Carte</span>${['h','w','m'].map(f=>`<span>${esc(LB[f])}</span>`).join('')}</div>${ks.map(k=>row(k,g)).join('')}</div>`;
   const tile = (k,g) => `<button class="c ${k.h?'':'miss'} ${k.w?'w':''}" style="--f:${foil(k.n)}" data-id="${esc(k.id)}" aria-label="${esc(k.n)}">
     <span class="bd">${k.h?`<b>${esc(L.h)}</b>`:''}${k.w?`<b class="w">${esc(L.w)}</b>`:''}</span>
-    <span class="in${imgOk(k.img)?' ph':''}"${imgOk(k.img)?` style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.8)),url('${k.img}')"`:''}><span class="no">${esc(g.num||'')}</span><span><span class="nm">${esc(k.n)}</span><div class="loc">${esc(loc(k))}</div></span></span></button>`;
+    <span class="in${imgOk(k.img)?' ph':''}"${imgOk(k.img)?` style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.8)),url('${imgSrc(k.img)}')"`:''}><span class="no">${esc(g.num||'')}</span><span><span class="nm">${esc(k.n)}</span><div class="loc">${esc(loc(k))}</div></span></span></button>`;
   const groups = C.groups.map((g,i) => {
     const ks = all.filter(k => k.g===i), shown = ks.filter(ok);
     if (!shown.length && (filter!=='all'||q||kind!=='all'||cab)) return '';
@@ -251,8 +254,8 @@ function panel(id){
   if (!k) return closeP();
   openId = id;
   $('#panel').innerHTML = `<button class="btn x" data-act="close" aria-label="Fermer">✕</button>
-   ${imgOk(k.img)?`<div class="prev ph" style="--f:${foil(k.n)}"><img src="${k.img}" alt="Photo de la carte"></div>`:`<div class="prev" style="--f:${foil(k.n)}"><div></div></div>`}
-   ${VIS?'':`<div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>`}
+   ${imgOk(k.img)?`<div class="prev ph" style="--f:${foil(k.n)}"><img src="${imgSrc(k.img)}" alt="Photo de la carte"></div>`:`<div class="prev" style="--f:${foil(k.n)}"><div></div></div>`}
+   ${!me?'':`<div class="acts"><label class="btn pri">${k.img?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fimg" class="sr"></label>${k.img?'<button class="btn" data-act="noimg">Retirer la photo</button>':''}</div>`}
    <h3>${esc(k.n)}</h3><p class="sub" style="margin:0">${esc(C.subtitle)} · ${esc(C.groups[k.g]?.name||'')}</p>
    <div class="tg">${['h','w','m'].map(f=>{const v=st(k)===f;return `<button data-tg="${f}" class="${v?'on':''}" aria-pressed="${v}">${esc(f==='m'?'Manquante':L[f])}</button>`}).join('')}</div>
    <label for="fn">Nom du parallèle</label><input id="fn" data-k="n" value="${esc(k.n)}"${ro}>
@@ -307,9 +310,9 @@ document.addEventListener('click', e => {
   if (a==='plink') { const t = plink(); const f = () => { const i = $('#plinkv'); if (i) { i.focus(); i.select(); } toast('Sélectionné : fais un appui long puis « Copier ».'); }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Lien copié. Mets-le en favori ou envoie-le-toi.'), f); else f(); return; }
   if (a==='pcopy') { const t = JSON.stringify(PER); navigator.clipboard?.writeText(t).then(()=>toast('Copié. Envoie-toi ce texte.'),()=>{ $('#pjson').select(); toast('Sélectionné : copie avec Ctrl+C ou appui long.'); }); return; }
   if (a==='pimport') { try { const n = JSON.parse($('#pjson').value); if (!n || typeof n!=='object' || Array.isArray(n)) throw 0; const o = {}; for (const [id,p] of Object.entries(n)) { if (!p || typeof p!=='object') continue; const q = {}; for (const f of PF) if (typeof p[f]==='string' || typeof p[f]==='number') q[f] = p[f]; if (Object.keys(q).length) o[String(id)] = q; } PER = o; applyPer(); savePer(); render(); toast('Collection restaurée.'); } catch (x) { toast('Texte invalide.'); } return; }
-  if (mode==='visitor' && ['add','del','newcol','delcol','import','noimg'].includes(a)) return;
+  if (mode==='visitor' && ['add','del','newcol','delcol','import'].includes(a)) return;
   if (a==='close') closeP();
-  if (a==='noimg') { const k=C.cards.find(x=>x.id===openId); delete k.img; save(); }
+  if (a==='noimg') { const k=C.cards.find(x=>x.id===openId); const old=k.img; delete k.img; save(); dropImg(old); toast('Photo retirée.'); }
   if (a==='add') { const id='k'+Date.now().toString(36); C.cards.push({id,g:0,n:'Nouveau parallèle',h:0,w:0,c:0,p:'',s:''}); openId=id; save(); setTimeout(()=>{$('#fn').focus();$('#fn').select()},50); }
   if (a==='del') { if (b.dataset.sure) { C.cards = C.cards.filter(x=>x.id!==openId); closeP(); save(); toast('Carte supprimée.'); } else { b.dataset.sure=1; b.textContent='Confirmer la suppression'; } }
   if (a==='newcol') { const id='col'+Date.now().toString(36); S.collections.push({id,title:'Nouvelle joueuse',subtitle:'Année · Marque',groups:[{name:'Base',num:'#'}],cards:[]}); S.current=id; save(); toast('Collection créée : renomme-la dans le titre.'); editTitle(); }
@@ -331,20 +334,23 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => { if (e.key==='Escape') closeP(); if (e.key==='Enter' && e.target.matches('h1[contenteditable]')) { e.preventDefault(); e.target.blur(); } });
 window.addEventListener('pagehide', flush);
 function shrink(file, max, q){ return new Promise((ok,ko)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ const f=Math.min(1,max/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*f); cv.height=Math.round(im.height*f); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u); cv.toBlob(b=>b?ok({b,cv}):ko(),'image/jpeg',q); }; im.onerror=()=>{URL.revokeObjectURL(u);ko();}; im.src=u; }); }
+function dropImg(u){ if (isPath(u) && sb) sb.storage.from(BUCKET).remove([u]).catch(()=>{}); }
 async function addImg(file, id){
+  if (!me || !sb) return toast('Connecte-toi d’abord (en haut de la page).');
   toast('Envoi de la photo…');
+  let b;
+  try { b = (await shrink(file,1200,.82)).b; } catch (e) { return toast('Cette photo ne peut pas être lue. Essaie avec une autre.'); }
   try {
-    let url = null;
-    if (assets) { const {b}=await shrink(file,1000,.85); const r=await assets.upload(b); url='/_blob/'+r.id; }
-    else { const {cv}=await shrink(file,500,.8); url=cv.toDataURL('image/jpeg',.8); }
-    const k=col().cards.find(x=>x.id===id); if (!k || !imgOk(url)) throw 0;
-    k.img=url; save(); toast('Photo ajoutée.');
-  } catch(e){ toast('Impossible d\'ajouter cette photo.'); }
+    const path = me.id + '/' + id + '-' + Date.now() + '.jpg';
+    const { error } = await sb.storage.from(BUCKET).upload(path, b, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (error) throw error;
+    const k = S.collections.flatMap(c => c.cards).find(x => x.id===id); if (!k) return dropImg(path);
+    const old = k.img; k.img = path; save(); dropImg(old); toast('Photo ajoutée.');
+  } catch(e){ toast('Photo non envoyée : ' + (e && e.message || 'réessaie plus tard')); }
 }
 
 document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="scrim"></div><aside class="panel" id="panel" aria-label="Détail de la carte"></aside><div class="toast" id="toast" role="status"></div>');
 render();
-const SB_URL = 'https://dhyzdjywyccawaqbcsza.supabase.co', SB_KEY = 'sb_publishable_X6D57QbNNPI52DVrNj3VXg_dn-vdUQh';
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'login') return; e.preventDefault();
   const em = $('#email').value.trim(); if (!em || !sb) return;
