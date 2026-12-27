@@ -190,6 +190,21 @@ Bouton « Lire les notes » sur l'écran titre. Aucun chronomètre, aucune défa
 
 **Deux clés :** la grande portée du piano, clé de sol en haut et clé de fa en bas. Mêmes paliers, avec les notes des deux clés (16, 20, 28 questions, puis 6 phrases où les mains alternent). Chaque réponse compte dans les progrès de sa clé ; les meilleurs résultats sont gardés à part.
 
+**Dièses et bémols :** bouton sur le même écran, pour les trois choix de clé.
+
+| Exercice | Notes | Questions |
+|---|---|---|
+| Les dièses | Do♯ Ré♯ Fa♯ Sol♯ La♯ et leurs notes naturelles | 18 |
+| Les bémols | Ré♭ Mi♭ Sol♭ La♭ Si♭ et leurs notes naturelles | 18 |
+| Dièses et bémols | les dix-sept notes | 26 |
+| Phrases en couleurs | les dix-sept notes | 6 suites de 4 |
+
+- Les cinq touches noires s'affichent au-dessus des blanches, avec leurs deux noms. Do♯ et Ré♭ sont la même touche.
+- Dans une phrase, une même note de base ne sert qu'une fois : aucun bécarre n'est nécessaire.
+- Mi♯, Si♯, Fa♭ et Do♭ ne sont pas demandés.
+- Le micro ne reconnaît les touches noires que pendant ces exercices. L'aventure reste sur les touches blanches.
+- Clavier : Majuscule et le chiffre. Manette : bouton haut gauche et la note.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.

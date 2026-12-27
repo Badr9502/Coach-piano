@@ -1,4 +1,5 @@
 // Tempo, musique originale jouée par couches, notes de Lior et effets.
+import { nat, demi } from './lecture.js';
 export const FREQ = { Do: 261.63, Ré: 293.66, Mi: 329.63, Fa: 349.23, Sol: 392, La: 440, Si: 493.88 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // un thème par mouvement : cordes en la mineur, puis vents en mode de ré
@@ -63,7 +64,7 @@ export class Son {
   }
   #tambour(t, v) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .16); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(g).connect(this.musique); o.start(t); o.stop(t + .3); }
   #souffle(t, v, f, dur, dest = this.musique) { const c = this.ctx, s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.bruit; l.type = 'bandpass'; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur); s.connect(l).connect(g).connect(dest); s.start(t, Math.random() * .5, dur + .05); }
-  note(n, dans = 0, v = .34, octave = 1) { if (!this.ctx) return; const t = this.temps() + dans; this.dernierSon = Math.max(this.dernierSon, t); this.#corde(FREQ[n] * octave, t, v, this.maitre); }
+  note(n, dans = 0, v = .34, octave = 1) { if (!this.ctx) return; const t = this.temps() + dans; this.dernierSon = Math.max(this.dernierSon, t); this.#corde(FREQ[nat(n)] * 2 ** ((demi(n) - demi(nat(n))) / 12) * octave, t, v, this.maitre); }
   grelot() { if (this.ctx) [88, 93, 91].forEach((m, i) => this.#corde(hz(m + Math.floor(Math.random() * 3)), this.temps() + i * .07, .035, this.maitre)); }
   motif(notes, pas = .42) { notes.forEach((n, i) => this.note(n, i * pas, .26)); }
   effet(nom) {

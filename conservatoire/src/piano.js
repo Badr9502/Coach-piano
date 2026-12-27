@@ -1,5 +1,5 @@
 // Mode piano : reconnaît, une par une, les notes jouées devant le micro.
-const CLASSES = { 0: 'Do', 2: 'Ré', 4: 'Mi', 5: 'Fa', 7: 'Sol', 9: 'La', 11: 'Si' };
+const CLASSES = { 0: 'Do', 2: 'Ré', 4: 'Mi', 5: 'Fa', 7: 'Sol', 9: 'La', 11: 'Si' }, NOIRES = { 1: 'Do♯', 3: 'Ré♯', 6: 'Fa♯', 8: 'Sol♯', 10: 'La♯' };
 export function hauteur(buf, sr, seuil = .15) { // méthode YIN
   const max = Math.min(buf.length >> 1, Math.floor(sr / 60)), min = Math.floor(sr / 2100), w = buf.length - max, d = new Float32Array(max); let cumul = 0; d[0] = 1;
   for (let k = 1; k < max; k++) { let s = 0; for (let i = 0; i < w; i += 2) { const x = buf[i] - buf[i + k]; s += x * x; } cumul += s; d[k] = cumul ? s * k / cumul : 1; }
@@ -9,9 +9,9 @@ export function hauteur(buf, sr, seuil = .15) { // méthode YIN
   }
   return 0;
 }
-export function nomNote(f) { if (!f) return null; const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m); return Math.abs(m - r) < .4 ? CLASSES[((r % 12) + 12) % 12] ?? null : null; }
+export function nomNote(f, noires = false) { if (!f) return null; const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m); return Math.abs(m - r) < .4 ? CLASSES[((r % 12) + 12) % 12] ?? (noires ? NOIRES[((r % 12) + 12) % 12] : null) : null; }
 export class Piano {
-  constructor(son, surNote) { this.son = son; this.surNote = surNote; this.retard = .12; this.actif = false; }
+  constructor(son, surNote) { this.son = son; this.surNote = surNote; this.retard = .12; this.actif = false; this.noires = false; }
   async activer() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('micro indisponible');
     this.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -24,7 +24,7 @@ export class Piano {
     if (this.reglage || this.son.ctx.state !== 'running') return;
     const n = this.#niveau(), t = this.son.temps();
     if (t - this.son.dernierSon < .35) { this.debut = null; return; } // ne pas entendre les sons du jeu
-    if (this.debut) { if (t - this.debut > .07) { const x = nomNote(hauteur(this.buf, this.son.ctx.sampleRate)); if (x) { this.surNote(x, this.debut - this.retard); this.debut = null; } else if (t - this.debut > .2) this.debut = null; } }
+    if (this.debut) { if (t - this.debut > .07) { const x = nomNote(hauteur(this.buf, this.son.ctx.sampleRate), this.noires); if (x) { this.surNote(x, this.debut - this.retard); this.debut = null; } else if (t - this.debut > .2) this.debut = null; } }
     else if (this.arme && n > Math.max(.012, this.fond * 3)) { this.debut = t; this.arme = false; this.pic = n; }
     if (!this.arme) { this.pic = Math.max(this.pic * .97, n * .9); if (n < this.pic * .7) this.arme = true; } else this.fond = this.fond * .98 + n * .02;
   }

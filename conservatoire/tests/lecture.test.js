@@ -19,3 +19,8 @@ test('grande portée : chaque note sur sa portée, réponse donnée pour une seu
   const s = L.svgGrande(['Do', 'Do'], ['sol', 'fa'], COULEURS); assert.doesNotMatch(s, /<text|ff7a4d/); assert.match(s, /clé de sol, sous la portée.* ; clé de fa, dans le deuxième interligne/); assert.equal(s.match(/<ellipse/g).length, 2); assert.equal(L.svgGrande(['Do', 'Do'], ['sol', 'fa'], COULEURS, 1).match(/<text/g).length, 1);
   assert.equal(L.svgLecture(['Ré', 'Fa', 'Ré'], {}, 'toujours', COULEURS, false, 0, 'fa', 0).match(/<text/g).length, 1); assert.doesNotMatch(L.svgLecture(['Ré'], {}, 'toujours', COULEURS, false, 0, 'fa', -1), /<text|aria-label="Ré/);
 });
+test('altérations : même touche, noms, place sur la portée et signe dessiné', () => {
+  assert.deepEqual(L.BEMOLS.map(L.touche), ['Do♯', 'Ré♯', 'Fa♯', 'Sol♯', 'La♯']); assert.deepEqual(NOTES.map(L.demi), [0, 2, 4, 5, 7, 9, 11]); assert.equal(L.demi('Do♯'), 1); assert.equal(L.demi('Ré♭'), 1); assert.equal(L.autreNom('Si♭'), 'La♯'); assert.equal(L.dire('Mi♭'), 'Mi bémol'); assert.equal(L.touche('Mi'), 'Mi');
+  assert.equal(L.yNote('Sol♯'), L.yNote('Sol')); assert.equal(L.yNote('Si♭', 'fa'), L.yNote('Si', 'fa')); assert.match(L.situer('Fa♯', 'sol'), /droite du Fa/); assert.match(L.situer('Si♭', 'sol'), /gauche du Si/);
+  const s = L.svgLecture(['Fa♯', 'Sol'], {}, 'toujours', COULEURS, false, 0, 'sol', -1); assert.equal(s.match(/class="alt"/g).length, 1); assert.match(s, /avec un dièse/); assert.doesNotMatch(s, /<text|undefined|NaN/); assert.doesNotMatch(L.svgGrande(['Mi♭', 'Do'], ['fa', 'sol'], COULEURS, 0), /undefined|NaN/); assert.deepEqual(L.sues({ ...L.neuve(), 'Do♯': 8, Do: 8 }), ['Do']);
+});

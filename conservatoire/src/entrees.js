@@ -8,7 +8,7 @@ export class Entrees {
       if (e.target.matches?.('input,select')) return;
       if (AXES[e.code]) { this.bas.add(e.code); e.preventDefault(); return; }
       if (e.repeat) return;
-      const ch = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); if (ch) o.touche(+ch[1] - 1);
+      const ch = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); if (ch) o.touche(+ch[1] - 1, e.shiftKey);
       else if (e.code === 'Escape' || e.code === 'KeyP') o.pause();
       else if (e.code === 'Tab' && o.cible()) e.preventDefault();
       else if (['Space', 'Enter', 'KeyE'].includes(e.code) && !(e.target.matches?.('button') && e.target.offsetParent && !e.target.dataset.jeu)) { e.preventDefault(); o.action(); }
@@ -24,7 +24,7 @@ export class Entrees {
     const g = navigator.getGamepads?.().find?.(Boolean);
     if (g) {
       if (Math.hypot(g.axes[0], g.axes[1]) > .2) { x += g.axes[0]; z += g.axes[1]; }
-      const f = { 0: () => this.o.note('Do'), 1: () => this.o.note('Mi'), 2: () => this.o.note('Sol'), 3: () => this.o.note('La'), 5: () => this.o.action(), 4: () => this.o.cible(), 9: () => this.o.pause(), 14: () => this.o.note('Ré'), 12: () => this.o.note('Fa'), 15: () => this.o.note('Si') };
+      const haut = !!g.buttons[4]?.pressed, f = { 0: () => this.o.note('Do', haut), 1: () => this.o.note('Mi', haut), 2: () => this.o.note('Sol', haut), 3: () => this.o.note('La', haut), 5: () => this.o.action(), 4: () => this.o.cible(), 9: () => this.o.pause(), 14: () => this.o.note('Ré', haut), 12: () => this.o.note('Fa', haut), 15: () => this.o.note('Si', haut) };
       g.buttons.forEach((b, i) => { if (b.pressed && !this.pad[i]) f[i]?.(); this.pad[i] = b.pressed; });
     }
     const l = Math.hypot(x, z); return l > 1 ? [x / l, z / l] : [x, z];
