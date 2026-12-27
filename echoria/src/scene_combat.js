@@ -1,0 +1,186 @@
+// Le combat vu et joué : caméra, gestes sur le tempo, commandes. Les règles sont dans combat.js.
+import { T, lisse } from './formes.js';
+import { U } from './decor.js';
+import { creerCombat, agirLior, agirEcho, actionsPossibles, preparerEnnemis, subir, finTour, issue, ECHOS as REGLES, ETATS } from './combat.js';
+import { sort, RECETTES, ELEMENTS } from './grimoire.js';
+import { PORTEE } from './lecture.js';
+import { el, poser, ui, icone, icElement, ELEMENT, COULEURS, clavier, portee, ecouter, attendre, reglage, dire, toast, net } from './interface.js';
+import { creerActeur } from './acteurs.js';
+const { sin, cos, PI, max, min, abs } = Math, V = (x, y, z) => new T.Vector3(x, y, z), MAL = ['brulure', 'etourdi', 'ralenti', 'aveugle', 'affaibli'];
+const pastilles = notes => `<span class="past">${notes.map(n => `<i style="--c:${COULEURS[n]}"></i>`).join('')}</span>`;
+
+// jeu : { rendu, effets, son, s (partie), lior, echos:[acteurs], decor }   o : { centre, ennemis, rang, boss, duel, phases, surPhase, rival, bonus }
+export class SceneCombat {
+  constructor(jeu, o) { Object.assign(this, { j: jeu, o, fini: false }); this.cam = { p: V(0, 0, 0), v: V(0, 0, 0), k: 3 }; this.sec = 0; this.E = []; this.lachers = []; }
+  get cx() { return this.o.centre[0]; } get cz() { return this.o.centre[1]; }
+  sol(x, z) { return this.j.decor.sol(x, z); }
+  pose(a, x, z, vers) { a.base = V(x, this.sol(x, z), z); a.g.position.copy(a.base); a.cap = Math.atan2(vers[0] - x, vers[1] - z); a.g.rotation.y = a.cap; }
+  async jouer() {
+    const { j, o } = this, s = j.s, grand = o.boss;
+    this.c = creerCombat({ equipe: s.equipe.filter(i => s.echos[i]).map(id => ({ id, stade: s.echos[id].stade, lien: s.echos[id].lien })), ennemis: o.ennemis, notes: s.notes.length ? s.notes : undefined, niveau: s.reglages.niveau, rang: o.rang, defaites: s.defaites, instruments: s.instruments, duel: o.duel, harmonie: o.bonus?.harmonie ?? 0, grimoire: s.grimoire.decouverts, hasard: o.hasard });
+    if (o.bonus?.pv) { this.c.lior.pvMax += o.bonus.pv; this.c.lior.pv += o.bonus.pv; }
+    this.sansSort = !s.notes.length;
+    this.A = await Promise.all(o.ennemis.map(id => creerActeur(id))); const n = this.A.length, ec = grand ? 0 : 3.1;
+    this.A.forEach((a, i) => { this.pose(a, this.cx + (i - (n - 1) / 2) * ec, this.cz - (grand ? 4.4 : 2.7) - (n === 3 && i === 1 ? .9 : 0), [this.cx, this.cz + 3]); j.scene.add(a.g); });
+    if (o.rival) { this.rival = await creerActeur(o.rival); this.pose(this.rival, this.cx + 5, this.cz - 4.6, [this.cx, this.cz + 3]); j.scene.add(this.rival.g); }
+    this.pose(j.lior, this.cx - .1, this.cz + 3, [this.cx, this.cz - 3]); this.F = j.echos; const P = [[-2.7, 3.5], [2.5, 3.9], [-4.4, 2.1]]; this.F.forEach((a, k) => { this.pose(a, this.cx + P[k][0], this.cz + P[k][1], [this.cx, this.cz - 3]); a.g.visible = true; a.jouer('repos'); }); j.lior.jouer('repos');
+    this.vue('large', true); this.#hud(); j.son.mode(grand ? 'boss' : 'combat'); j.son.effet('eveil');
+    await attendre(500); let i; let tuto = !s.regions.sylvaria.faits.includes('zone0');
+    if (tuto) await dire([['', 'Lior agit d’abord, puis tes Échos, puis les ennemis. Un cercle se resserre au rythme de la musique : appuie quand il touche l’anneau doré.']], { son: j.son });
+    while (!(i = issue(this.c))) {
+      await this.#tourEquipe(); if ((i = issue(this.c))) break;
+      await this.#tourEnnemis(tuto); tuto = false; if ((i = issue(this.c))) break;
+      await this.#montrer(finTour(this.c)); this.#rafraichir();
+    }
+    return this.#fin(i);
+  }
+  // ---- caméra
+  vue(n, sec) {
+    const { cx, cz } = this, b = this.o.boss, y = this.sol(cx, cz), large = innerWidth / innerHeight, r = large < 1 ? 1.45 : large < 1.4 ? 1.15 : 1, V_ = { large: [[b ? 4.8 : 3.4, b ? 3.6 : 3.1, b ? 10.4 : 9.2], [0, b ? 2.7 : 1.3, -2.6]], equipe: [[3.9, 2.1, 7.6], [-1, 1.5, 1.6]], lior: [[2.2, 1.9, 6.6], [-.3, 1.75, 1.8]], face: [[-1.7, 2, -.4], [-.2, 1.7, 3]], ennemis: [[b ? 1.5 : 1, b ? 2.6 : 2.4, b ? 5 : 3.6], [0, b ? 3 : 1.35, -3.6]], garde: [[-3.4, 2.7, 8.3], [.4, b ? 2.4 : 1.4, -2]] }[n];
+    this.cam.p.set(cx + V_[0][0] * r, y + V_[0][1] * (r > 1 ? 1.12 : 1), cz + V_[0][2] * r); this.cam.v.set(cx + V_[1][0], y + V_[1][1], cz + V_[1][2]); if (sec) { this.j.cam.position.copy(this.cam.p); this.regard = this.cam.v.clone(); }
+  }
+  secouer(f) { if (this.j.s.reglages.secousses) this.sec = max(this.sec, f); }
+  maj(dt, t) {
+    const k = 1 - Math.exp(-dt * this.cam.k), c = this.j.cam; c.position.lerp(this.cam.p, k); (this.regard ??= this.cam.v.clone()).lerp(this.cam.v, k); this.sec = max(0, this.sec - dt * 1.6); const e = this.sec * .22; c.lookAt(this.regard.x + sin(t * 61) * e, this.regard.y + sin(t * 73) * e + sin(t * .7) * .03, this.regard.z);
+    for (const a of [...(this.A ?? []), ...(this.rival ? [this.rival] : [])]) { a.maj(dt, t); this.#bouge(a, dt); } for (const a of [this.j.lior, ...(this.F ?? [])]) if (a.base) this.#bouge(a, dt); this.#places();
+  }
+  #bouge(a, dt) { if (a.elan) { a.elan.t += dt; const k = a.elan.t / a.elan.d; if (k >= 1) { a.g.position.copy(a.base); a.elan = null; } else { const e = sin(min(1, k) * PI); a.g.position.lerpVectors(a.base, a.elan.vers, e * a.elan.f); a.g.position.y = a.base.y + sin(min(1, k * 2) * PI) * a.elan.h * (k < .5 ? 1 : 0); } } }
+  bond(a, vers, f = .6, h = .5, d = .9) { a.elan = { vers, f, h, d, t: 0 }; a.jouer('attaque'); }
+  ecran(p) { const q = p.clone().project(this.j.cam); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight, q.z < 1]; }
+  tete(a, k = .62) { return a.g.position.clone().add(V(0, a.haut * k, 0)); }
+  qui(sur, i) { return sur === 'e' ? this.A[i] : sur === 'l' ? this.j.lior : this.F[i]; }
+  // ---- affichage
+  #hud() {
+    const c = this.c; this.h = { eq: poser(el('div.equipe.passe')), fo: poser(el('div.forces.passe')) }; const barre = () => el('i');
+    this.M = [c.lior, ...c.echos].map((q, i) => { const b = barre(), n = el('span'), et = el('div.etats'), d = el('div.membre', {}, el('div', {}, el('span', {}, i ? q.nom : 'Lior'), n), el('div.jauge', {}, b), et); this.h.eq.append(d); return { d, b, n, et, q }; });
+    this.S = [0, 1, 2].map(() => el('i')); this.harm = el('i'); this.harmB = el('div.jauge', {}, this.harm); this.h.fo.append(el('span', {}, 'Souffle'), el('div.souffle', {}, this.S), el('span', {}, 'Harmonie'), this.harmB);
+    this.N = c.ennemis.map(q => { const b = barre(), et = el('div.etats'), d = poser(el('div.ennemi.passe' + (q.boss ? '.boss' : ''), {}, el('span', {}, q.nom), el('div.jauge', {}, b), et)); return { d, b, et, q }; }); this.#rafraichir();
+  }
+  #rafraichir() {
+    const c = this.c, et = q => Object.keys(q.etats).map(k => el('span' + (MAL.includes(k) ? '.mal' : ''), {}, ETATS[k] ?? k));
+    for (const m of this.M) { const k = m.q.pv / m.q.pvMax; m.b.style.width = `${k * 100}%`; m.b.classList.toggle('bas', k < .3); m.n.textContent = `${max(0, m.q.pv)}`; m.d.classList.toggle('ko', m.q.ko || m.q.pv <= 0); m.et.replaceChildren(...et(m.q), ...(m.q.charge ? [el('span', {}, 'Résonance')] : []), ...(m.q.garde ? [el('span', {}, 'Garde')] : [])); }
+    this.S.forEach((n, i) => n.classList.toggle('plein', i < c.souffle)); this.harm.style.width = `${c.harmonie}%`; this.harmB.classList.toggle('pleine', c.harmonie >= 100);
+    for (const n of this.N) { n.b.style.width = `${n.q.pv / n.q.pvMax * 100}%`; n.d.style.display = n.q.vaincu ? 'none' : ''; n.et.replaceChildren(...et(n.q), ...(n.q.menace ? [el('span.mal', {}, 'Gros coup !')] : [])); }
+  }
+  #places() { this.N?.forEach((n, i) => { if (n.q.boss || !this.A[i]) return; const [x, y] = this.ecran(this.A[i].g.position.clone().add(V(0, this.A[i].haut + .35, 0))); n.d.style.transform = `translate(${min(innerWidth - 78, max(78, x))}px,${max(4, y - 44)}px)`; }); this.V?.forEach(([n, a]) => { const [x, y] = this.ecran(this.tete(a, .5)); n.style.transform = `translate(${x}px,${y}px)`; }); if (this.rond) { const [x, y] = this.ecran(this.tete(this.rond.a, .55)); this.rond.n.style.transform = `translate(${x}px,${y}px)`; } }
+  chiffre(a, t, cl = '') { const [x, y] = this.ecran(this.tete(a, .85)), n = poser(el('div.chiffre.passe', {}, el('span' , {}, t))); if (cl) n.className += ' ' + cl; n.style.left = `${min(innerWidth - 40, max(40, x + (Math.random() - .5) * 46))}px`; n.style.top = `${max(50, y)}px`; setTimeout(() => n.remove(), 1200); }
+  bandeau(t) { document.querySelector('.bandeau')?.remove(); const n = poser(el('div.bandeau.passe', {}, t)); setTimeout(() => n.remove(), 1700); }
+  eclat(c) { if (!this.j.s.reglages.secousses) return; const n = poser(el('div.eclat', { style: { '--c': c } })); setTimeout(() => n.remove(), 500); }
+  tour(i) { this.M.forEach((m, k) => m.d.classList.toggle('tour', k === i)); }
+  // ---- évènements → images
+  async #montrer(ev) {
+    const fx = this.j.effets, son = this.j.son; let mort = 0;
+    for (const e of ev) {
+      const a = e.sur && this.qui(e.sur, e.i);
+      if (e.type === 'degats') { if (!a) continue; const p = this.tete(a, .5); this.chiffre(a, `${e.valeur}`, e.sur !== 'e' ? 'mal' : e.faible || e.parfait ? 'fort' : ''); if (e.faible) this.chiffre(a, 'Point faible !', 'petit'); if (e.resiste) this.chiffre(a, 'Résiste', 'petit'); fx.choc(p, e.element ? ELEMENT[e.element][1] : '#fff0c0', e.parfait || e.faible ? 1.6 : 1.1, this.j.cam); a.jouer('touche'); this.secouer(e.sur === 'e' ? .25 : .5); if (e.sur !== 'e') son.effet('touche'); await attendre(ev.length > 6 ? 40 : 90); }
+      else if (e.type === 'soin' && a) { this.chiffre(a, `+${e.valeur}`, 'soin'); fx.grains(this.tete(a, .3), 14, '#a8f0a0', { v: .8, haut: 1.6, g: 0, d: 1, r: .5 }); son.effet('soin'); }
+      else if (e.type === 'etat' && a) { if (e.libelle || ETATS[e.nom]) this.chiffre(a, e.libelle ?? ETATS[e.nom], 'petit'); if (e.nom === 'bouclier') fx.onde(a.g.position.clone().add(V(0, .1, 0)), '#ffe9a0', 1.3); }
+      else if (e.type === 'renvoi' && a) { this.bandeau('Vibrations renvoyées !'); await fx.note(this.tete(this.j.lior), this.tete(a), '#ffe07a', .3); }
+      else if (e.type === 'vaincu') { if (a && e.sur === 'e') { a.jouer('vaincu'); mort++; son.effet('vaincu'); fx.grains(this.tete(a, .4), 40, '#fff0c0', { v: 2, haut: 2.5, g: 0, d: 1.5 }); const x = a; setTimeout(() => { fx.objet(x.g, .9, (o, k) => { o.scale.setScalar(1 - k * .98); }); }, 1300 * reglage.pas); } else a?.jouer('vaincu'); }
+      else if (e.type === 'rappel' || e.type === 'ranime') a?.jouer('repos');
+      else if (e.type === 'phase') await this.#phase(e);
+      else if (e.type === 'decouverte') { son.effet('note_gagnee'); toast(`Nouveau sort : <b>${net(e.nom)}</b> ${pastilles(e.notes)}`); this.o.surSort?.(e.notes); }
+      else if (e.type === 'duel') { this.bandeau(e.reussi ? 'Réponse juste !' : 'Presque ! La phrase reviendra.'); son.effet(e.reussi ? 'attaque_parfaite' : 'refus'); if (e.reussi) this.eclat('#ffe9a0'); }
+      else if (e.type === 'rate') this.chiffre(this.A[e.de], 'Raté !', 'petit');
+      else if (e.type === 'texte' && e.texte && !e.refus) { if (!/rejoint ton grimoire/.test(e.texte)) this.bandeau(e.texte); await attendre(350); }
+      this.#rafraichir();
+    }
+    this.F.forEach((a, k) => { if (!this.c.echos[k].ko && a.etat === 'vaincu') { a.etat = 'repos'; a.te = 0; } });
+    if (mort) await attendre(850);
+  }
+  async #phase(e) { const a = this.A[e.i], j = this.j; j.son.phase(e.phase); this.vue('ennemis'); this.eclat('#fff'); this.secouer(1); a.phase(e.phase); a.jouer('charge'); j.son.effet('charge'); j.effets.onde(a.g.position.clone().add(V(0, .2, 0)), '#ff8a5a', 8, 1); await attendre(700); this.#cacher(true); await this.o.surPhase?.(e.phase, a); this.#cacher(false); this.bandeau(e.phase === 2 ? 'Phase Orchestre' : 'Phase Duel'); a.jouer('repos'); await attendre(900); this.vue('large'); }
+  #cacher(v) { for (const n of [this.h.eq, this.h.fo, ...this.N.map(x => x.d)]) n.style.visibility = v ? 'hidden' : ''; }
+  // ---- gestes sur le tempo. Renvoie 'parfait' | 'bien' | null. boutons : [[id, texte, icône, touches]], juste : bouton attendu
+  geste(a, boutons, juste, { min: mini = .85, aide = false } = {}) {
+    return new Promise(fin => {
+      const son = this.j.son, d = son.duree1, t0 = son.temps(), doux = this.j.s.reglages.niveau === 'douce', large = (this.j.s.reglages.rythme === false ? 2.4 : 1) * (doux ? 1.35 : 1), PARF = .085 * large, BIEN = .19 * large; let but = son.prochain(t0 + mini); if (but < t0 + mini) but += d; const duree = but - t0; let clos = false;
+      const n = poser(el('div.anneau.passe', {}, { html: '<svg viewBox="-75 -75 150 150"><circle r="34" fill="rgba(255,215,122,.16)" stroke="#ffd77a" stroke-width="7"/><circle class="m" r="34" fill="none" stroke="#fff" stroke-width="5"/></svg>' })), m = n.querySelector('.m'); this.rond = { n, a };
+      const barre = poser(el('div.reflexe', {}, boutons.map(([id, t, ic]) => el('button.b' + (aide && id === juste ? '.bon' : ''), { onpointerdown: e => { e.preventDefault(); taper(id); }, onclick: e => { if (!e.detail) taper(id); } }, { html: icone(ic) }, t))));
+      const taper = id => { if (clos) return; const e = abs(son.temps() - (son.latence ?? 0) - but); if (son.temps() < but - max(.42, BIEN * 1.6)) return; finir(id !== juste ? null : e <= PARF ? 'parfait' : e <= BIEN ? 'bien' : null, true); }, lache = ecouter(e => { if (e.repeat) return true; const b = boutons.find(x => x[3].includes(e.key.toLowerCase())); if (b) { taper(b[0]); return true; } });
+      const finir = (g, tape) => { clos = true; lache(); barre.remove(); m.setAttribute('stroke', g === 'parfait' ? '#ffd77a' : g ? '#a8f0a0' : '#ff9a86'); if (tape || g) this.chiffre(a, g === 'parfait' ? 'Parfait !' : g ? 'Bien' : 'À côté', g === 'parfait' ? 'fort' : 'petit'); setTimeout(() => { n.remove(); if (this.rond?.n === n) this.rond = null; }, 160); fin(g); };
+      const pas = () => { if (clos) return; const x = (but - son.temps() + (son.latence ?? 0)) / duree; if (reglage.auto && x <= .02) return finir(reglage.auto(juste), true); m.setAttribute('r', 34 + max(-10, x * 78)); m.setAttribute('stroke', abs(x * duree) < BIEN ? '#ffd77a' : '#fff'); if (x * duree < -BIEN - .04) return finir(null, false); requestAnimationFrame(pas); }; if (!reglage.pas) return finir(reglage.auto?.(juste) ?? null, true); pas();
+    });
+  }
+  // ---- choisir une cible
+  cible() { const L = actionsPossibles(this.c).cibles; if (L.length < 2 || reglage.auto) return Promise.resolve(L[0]); return new Promise(fin => { const clore = i => { lache(); this.V.forEach(v => v[0].remove()); b.remove(); this.V = null; fin(i); }; this.V = L.map(i => { const n = poser(el('button.vise', { 'aria-label': `Viser ${this.c.ennemis[i].nom}`, onclick: () => clore(i) })); return [n, this.A[i]]; }); const b = poser(el('div.commandes', {}, el('h3', {}, 'Qui viser ?'), L.map(i => el('button.b', { onclick: () => clore(i) }, this.c.ennemis[i].nom)), el('button.b', { onclick: () => clore(null) }, 'Retour'))); const lache = ecouter(e => { const k = +e.key - 1; if (L[k] !== undefined) { clore(L[k]); return true; } if (e.key === 'Escape') { clore(null); return true; } }); }); }
+  // ---- commandes : [[id, titre, sous-titre, actif, icône, fort]]
+  menu(titre, B) { return new Promise(fin => { if (reglage.auto) return fin(reglage.ia(titre, B, this)); const clore = id => { lache(); n.remove(); this.j.son.effet('menu'); fin(id); }, ok = B.filter(b => b[3]), lache = ecouter(e => { const k = ok[+e.key - 1]; if (k) { clore(k[0]); return true; } }), n = poser(el('div.commandes', {}, el('h3', {}, titre), B.map(([id, t, sous, on, ic, fort]) => el('button.b' + (fort ? '.fort' : ''), { disabled: !on, onclick: () => clore(id) }, el('span', { style: { display: 'flex', gap: '7px', 'align-items': 'center' } }, ic && { html: ic }, t), sous && el('small', {}, sous))))); n.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); }); }
+  async #tourEquipe() {
+    const c = this.c, j = this.j;
+    while (!issue(c)) {
+      const P = actionsPossibles(c); if (!P.actions) break; this.tour(0); this.vue('equipe'); const cout = 'Trois notes';
+      const id = await this.menu(P.actions > 1 ? `Lior joue ${P.actions} fois` : 'À Lior de jouer', [['attaque', c.lior.charge ? 'Onde de choc' : 'Attaquer', c.lior.charge ? 'Touche tous les ennemis' : 'Sur le tempo : +50 %', P.lior.attaque, icone('etoile'), true], !this.sansSort && ['sort', 'Jouer un sort', P.lior.sort ? cout : 'Plus de souffle', P.lior.sort, icone('note')], ['charge', 'Résonner', 'Frappe bien plus fort ensuite', P.lior.charge, icone('foudre')], ['garde', 'Se protéger', '+1 souffle', P.lior.garde, icone('parade')], P.lior.ultime && ['ultime', 'Symphonie', 'Tous ensemble !', true, icone('lumiere'), true]].filter(Boolean));
+      if (id === 'attaque') { const i = await this.cible(); if (i === null || i === undefined) continue; this.vue('large'); const g = await this.geste(this.A[i], [['x', 'Frapper !', 'etoile', [' ', 'enter']]], 'x'); const charge = c.lior.charge; this.bond(j.lior, this.A[i].base, .55, .5); await attendre(430); j.son.effet(g === 'parfait' ? 'attaque_parfaite' : 'attaque'); if (charge) { for (let k = 0; k < 3; k++) j.effets.onde(j.lior.base.clone().add(V(0, .3 + k * .5, 0)), '#ffe07a', 7 + k, .6 + k * .12); this.secouer(1); } await this.#montrer(agirLior(c, { type: 'attaque', cible: i }, g)); await attendre(330); }
+      else if (id === 'sort') { const r = await this.#atelier(); if (!r) continue; const s = sort(r.notes); let i = actionsPossibles(c).cibles[0]; if (s.cible === 'un') { i = await this.cible(); if (i === null || i === undefined) continue; } await this.#lancer(r, s, i); }
+      else if (id === 'charge') { this.vue('lior'); j.lior.jouer('charge'); j.son.effet('charge'); j.effets.grains(this.tete(j.lior), 40, '#ffe07a', { v: 2, g: 0, haut: 1, d: 1.1, r: 1 }); j.effets.onde(j.lior.base.clone().add(V(0, .1, 0)), '#ffe07a', 2.4, .9); await this.#montrer(agirLior(c, { type: 'charge' })); await attendre(650); }
+      else if (id === 'garde') { j.son.effet('parade'); j.effets.onde(j.lior.base.clone().add(V(0, .1, 0)), '#8fd0ff', 1.8, .8); await this.#montrer(agirLior(c, { type: 'garde' })); await attendre(450); }
+      else if (id === 'ultime') await this.#ultime();
+    }
+    for (let k = 0; k < c.echos.length && !issue(c); k++) {
+      const q = c.echos[k]; if (q.ko || q.joue) continue; const a = this.F[k], R = REGLES[q.id]; this.tour(k + 1); this.vue('equipe');
+      for (;;) {
+        const P = actionsPossibles(c).echos[k], id = await this.menu(`À ${q.nom}`, [['pouvoir', P.nomPouvoir, P.pouvoir ? P.effet : `Revient dans ${P.attente} tour${P.attente > 1 ? 's' : ''}`, P.pouvoir, icElement(R.element), true], ['attaque', P.nomAttaque, 'Attaque simple', P.attaque, icone('etoile')]]);
+        let i = actionsPossibles(c).cibles[0]; if (id === 'attaque' || !P.soutien) { i = await this.cible(); if (i === null || i === undefined) continue; }
+        await this.#echo(k, a, q, R, id, i); break;
+      }
+    }
+    this.tour(-1);
+  }
+  async #echo(k, a, q, R, id, i) {
+    const j = this.j, co = ELEMENT[R.element][1], ev = agirEcho(this.c, k, { type: id, cible: i }); this.vue('large'); a.jouer('attaque'); j.son.note(['Do', 'Mi', 'Sol'][k % 3], { instrument: q.id, volume: .5 });
+    if (id === 'attaque') { a.elan = { vers: a.base, f: 0, h: .5, d: .9, t: 0 }; await attendre(380); await j.effets.note(this.tete(a), this.tete(this.A[i]), co); j.son.effet('attaque'); await this.#montrer(ev); }
+    else { this.bandeau(R.pouvoir); j.son.effet(`sort_${R.element}`); await attendre(420); const pts = this.#cibles(ev, i), V_ = { lyrea: 'soin', sylpheo: 'vent', drakhor: 'eclairs', astreon: 'vague', tambora: 'seisme', gravorn: 'ombre', violyn: 'ombre' }[q.id]; let mont; await j.effets.sort(V_, R.element, pts, this.#equipe(), (x, z) => this.sol(x, z), { coup: () => { mont = this.#montrer(ev); } }); await mont; }
+    await attendre(260);
+  }
+  #cibles(ev, i) { const L = [...new Set(ev.filter(e => e.sur === 'e' && ['degats', 'etat'].includes(e.type)).map(e => e.i))]; return (L.length ? L : [i ?? 0]).map(k => this.A[k].base.clone()); }
+  #equipe() { return [this.j.lior, ...this.F].map(a => a.base.clone()); }
+  // ---- composer un sort : les trois notes se jouent, une à une. Lire un sort du grimoire sans se tromper le rend plus fort.
+  #atelier() {
+    const c = this.c, j = this.j, P = actionsPossibles(c); if (reglage.auto) return Promise.resolve(reglage.sort(this));
+    return new Promise(fin => {
+      let lu = null, joue = [], faute = false; const por = el('div.por'), h = el('h3'), p = el('p'), rec = el('div.recettes', { 'aria-label': 'Sorts de ton grimoire' }), K = clavier(P.notes, x => jouer(x)), go = el('button.b.fort', { disabled: true, onclick: () => clore({ notes: joue, lecture: lu && !faute ? 'parfaite' : null }) }, 'Lancer');
+      const connus = [...new Set([...j.s.grimoire.favoris, ...c.grimoire])].map(k => sort(k.split(' '))).filter(s => s && s.notes.every(n => P.notes.includes(n)));
+      const maj = () => { const s = joue.length === 3 ? sort(joue) : lu && sort(lu), v = lu ?? joue; por.replaceChildren(document.createRange().createContextualFragment(v.length ? portee(v, { faites: lu ? joue.length : 0 }).html : portee(['Soupir', 'Soupir', 'Soupir']).html)); por.querySelectorAll('text').forEach(t => { if (t.textContent === 'chut') t.remove(); }); h.textContent = s ? s.nom : lu ? '' : 'Compose trois notes'; p.innerHTML = s ? `${net(s.effet)} <b>${s.cout} souffle${s.cout > 1 ? 's' : ''}</b>${lu && !faute ? ' · lu sans erreur : +25 %' : ''}` : 'Chaque note est un élément. Essaie des mélanges, ou choisis un sort et lis-le sur la portée.'; go.disabled = joue.length < 3 || !s || s.cout > c.souffle; go.textContent = s && s.cout > c.souffle ? 'Pas assez de souffle' : 'Lancer'; rec.replaceChildren(...connus.map(s => el('button', { 'aria-pressed': lu === s.notes, onclick: () => { lu = lu === s.notes ? null : s.notes; joue = []; faute = false; maj(); } }, { html: icElement(s.element).replace('<svg', '<svg width="20" height="20"') }, s.nom))); rec.style.display = connus.length ? '' : 'none'; };
+      const jouer = x => { j.son.note(x); if (joue.length >= 3) { joue = []; faute = false; } if (lu) { const attendu = lu[joue.length], juste = x === attendu; j.apprendre(attendu, juste); if (!juste) { faute = true; j.son.effet('refus'); p.innerHTML = `C’est un <b>${attendu}</b>, ${PORTEE[attendu].ou}.`; return; } } joue = [...joue, x]; maj(); };
+      const clore = r => { lache(); n.remove(); fin(r); }, lache = ecouter(e => { if (K.touche(e)) return true; if (e.key === 'Enter' && !go.disabled) { go.click(); return true; } if (e.key === 'Backspace') { joue = joue.slice(0, -1); maj(); return true; } if (e.key === 'Escape') { clore(null); return true; } });
+      const n = poser(el('div.atelier', { role: 'dialog', 'aria-label': 'Composer un sort' }, el('div.haut', {}, por, el('div.desc', {}, h, p)), rec, K.n, el('div', { style: { display: 'flex', gap: '12px', 'justify-content': 'center', 'flex-wrap': 'wrap' } }, el('button.b', { onclick: () => clore(null) }, 'Retour'), el('button.b', { onclick: () => { joue = []; faute = false; lu = null; maj(); } }, 'Effacer'), go))); maj();
+    });
+  }
+  async #lancer(r, s, i) {
+    const j = this.j, c = this.c, ev = agirLior(c, { type: 'sort', notes: r.notes, cible: i, lecture: r.lecture }), pts = this.#cibles(ev, i), a = this.tete(j.lior), m = s.cible === 'equipe' ? a.clone().add(V(0, 1.5, -1.5)) : pts[0].clone().add(V(0, 1.6, 0));
+    this.vue('lior'); j.lior.jouer('attaque'); this.bandeau(s.nom); j.son.motif(r.notes, .17); this.F.find((_, k) => this.c.echos[k].id === 'lyrea')?.jouer('attaque'); j.effets.portee(a.clone().add(V(.3, .3, -.4)), m, r.notes.map((n, k) => [.3 + k * .2, PORTEE[n].h, COULEURS[n]])); await attendre(620); this.vue('large'); j.son.effet(`sort_${s.element}`); await attendre(180);
+    let mont; await j.effets.sort(s.visuel, s.element, pts, this.#equipe(), (x, z) => this.sol(x, z), { coup: () => { this.secouer(.8); mont = this.#montrer(ev); } }); await mont; await attendre(200);
+  }
+  async #ultime() {
+    const j = this.j; this.#cacher(true); const b = poser(el('div.bandes')); this.vue('face'); j.lior.mine('chant', 2.4); j.lior.jouer('charge'); j.son.effet('ultime'); this.bandeau('Symphonie !'); j.effets.grains(this.tete(j.lior, .3), 90, '#ffe07a', { v: 3, g: 0, haut: 2.4, d: 1.6, r: 1.6, t: .3 }); await attendre(1150);
+    for (const [k, a] of this.F.entries()) if (!this.c.echos[k].ko) { a.jouer('attaque'); j.effets.onde(a.base.clone().add(V(0, .1, 0)), ELEMENT[REGLES[a.id].element][1], 3, .8); await attendre(230); } this.vue('large'); const ev = agirLior(this.c, { type: 'ultime' }), C = this.#cibles(ev, 0);
+    for (let k = 0; k < 14; k++) { const s = [j.lior, ...this.F][k % (1 + this.F.length)], d = C[k % C.length].clone().add(V(0, 1.2, 0)); j.effets.note(this.tete(s), d, Object.values(COULEURS)[k % 7], .55); await attendre(65); } await attendre(330); this.eclat('#fff6d8'); this.secouer(1.4); C.forEach(p => { j.effets.onde(p.clone().add(V(0, .2, 0)), '#ffe07a', 6, .9); j.effets.grains(p.clone().add(V(0, 1.2, 0)), 80, '#ffe9a0', { v: 7, t: .4, d: 1.1 }); }); b.remove(); this.#cacher(false); await this.#montrer(ev); await attendre(500);
+  }
+  // ---- les ennemis
+  async #tourEnnemis(tuto) {
+    const c = this.c, j = this.j; this.vue('garde'); await attendre(350);
+    for (const at of preparerEnnemis(c)) {
+      if (issue(c)) break; const a = this.A[at.de]; if (c.ennemis[at.de].vaincu) continue; if (at.notes) { await this.#duel(at, a); continue; }
+      const L = at.cible === 'lior' || c.echos[at.cible].ko ? j.lior : this.F[at.cible]; this.bandeau(`${c.ennemis[at.de].nom} : ${at.nom}`); a.jouer('charge'); if (at.grand) { j.son.effet('charge'); j.effets.onde(a.base.clone().add(V(0, .1, 0)), '#ff7a5a', 4, 1); } await attendre(at.grand ? 700 : 420);
+      if (tuto) { await dire([['', at.geste === 'parade' ? 'Ce coup se pare : appuie sur « Parer » quand le cercle touche l’anneau. Pile au bon moment, tu renvoies les vibrations !' : 'Ce coup s’esquive : appuie sur « Esquiver » quand le cercle touche l’anneau. Pile au bon moment, tu gagnes une action de plus.']], { son: j.son }); tuto = false; }
+      const g = await this.geste(L, [['parade', 'Parer', 'parade', [' ', 'enter', 'p', 'arrowleft']], ['esquive', 'Esquiver', 'esquive', ['shift', 'e', 'arrowright']]], at.geste, { aide: true, min: at.grand ? 1.15 : .9 });
+      this.bond(a, L.base, this.o.boss ? .4 : .7, .6); await attendre(g ? 200 : 380); if (g === 'parfait') { j.son.effet(at.geste); j.effets.choc(this.tete(L), at.geste === 'parade' ? '#8fd0ff' : '#c8ffe0', 1.5, j.cam); this.eclat(at.geste === 'parade' ? '#bfe4ff' : '#d8ffe8'); if (L === j.lior) L.mine('joie', 1); if (at.geste === 'esquive') { L.elan = { vers: L.base.clone().add(V(1.5, 0, .7)), f: 1, h: .4, d: .55, t: 0 }; this.j.ralenti = .45; } } else if (g === 'bien') j.son.effet(at.geste);
+      await this.#montrer(subir(c, at, g)); await attendre(420);
+    }
+    j.lior.jouer(c.lior.pv > 0 ? 'repos' : 'vaincu'); this.vue('large');
+  }
+  // ---- duel : la phrase s'écrit et s'entend, le joueur la rejoue
+  async #duel(at, a) {
+    const j = this.j; this.vue('ennemis'); a.jouer('attaque'); this.bandeau('Réponds à sa mélodie'); await attendre(500);
+    at.notes.forEach((n, k) => setTimeout(() => { j.son.note(n, { volume: .7 }); j.effets.note(this.tete(a, .75), this.tete(j.lior), COULEURS[n], .9); }, k * 480 * reglage.pas)); await attendre(1500); this.vue('garde');
+    const rep = reglage.auto ? (reglage.auto('duel') ? at.notes : ['Do', 'Do', 'Do']) : await new Promise(fin => { let L = []; const por = el('div.por', {}, portee(at.notes)), K = clavier(this.j.s.notes, x => { j.son.note(x); j.apprendre(at.notes[L.length], x === at.notes[L.length]); L.push(x); por.replaceChildren(document.createRange().createContextualFragment(portee(at.notes, { faites: L.length }).html)); if (L.length === 3) { lache(); setTimeout(() => { n.remove(); fin(L); }, 260); } }), re = el('button.b', { onclick: () => j.son.motif(at.notes, .42) }, { html: icone('note') }, 'Réécouter'), lache = ecouter(e => K.touche(e)), n = poser(el('div.atelier', { role: 'dialog', 'aria-label': 'Duel musical' }, el('div.haut', {}, por, el('div.desc', {}, el('h3', {}, 'Duel'), el('p', {}, 'Rejoue ces trois notes, dans l’ordre. Prends ton temps.')), re), K.n)); });
+    const ev = subir(this.c, at, rep); if (ev.some(e => e.type === 'duel' && e.reussi)) { j.lior.jouer('attaque'); for (const n of rep) j.effets.note(this.tete(j.lior), this.tete(a), COULEURS[n], .5); await attendre(480); } await this.#montrer(ev); await attendre(400);
+  }
+  async #fin(i) {
+    const j = this.j; this.tour(-1);
+    if (i === 'victoire') { this.vue('face'); j.lior.mine('rire', 3); j.son.effet('victoire'); this.F.forEach((a, k) => { if (!this.c.echos[k].ko) a.jouer('attaque'); }); for (let k = 0; k < 3; k++) j.effets.grains(this.tete(j.lior, .8), 34, Object.values(COULEURS)[k * 2], { v: 3, haut: 3, g: -2.5, d: 1.8, r: 1.2 }); this.bandeau(this.o.boss ? 'La mélodie est libre' : 'Victoire'); await attendre(1900); }
+    else { j.lior.jouer('vaincu'); j.son.effet('defaite'); this.bandeau('Le silence retombe…'); await attendre(2200); }
+    return i;
+  }
+  liberer() { for (const n of [this.h?.eq, this.h?.fo, ...(this.N ?? []).map(x => x.d), ...(this.V ?? []).map(v => v[0])]) n?.remove(); document.querySelectorAll('.bandeau,.anneau,.reflexe,.atelier,.commandes,.bandes').forEach(n => n.remove()); this.A?.forEach(a => a.liberer()); this.rival?.liberer(); for (const a of [this.j.lior, ...(this.F ?? [])]) { a.base = a.elan = null; a.etat = 'x'; a.jouer('repos'); a.g.scale.setScalar(1); } }
+}
