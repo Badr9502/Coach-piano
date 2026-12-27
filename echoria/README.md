@@ -15,7 +15,7 @@ Puis ouvrir `http://localhost:8131/index.html`.
 | | Clavier et souris | Téléphone |
 |---|---|---|
 | Se déplacer | flèches ou ZQSD | glisser à gauche de l'écran |
-| Tourner la caméra | glisser avec la souris | glisser à droite |
+| Tourner la caméra | glisser avec la souris | glisser partout ailleurs, deux appuis brefs pour recentrer |
 | Agir, parler | E, Entrée ou Espace | bouton doré |
 | Carte, sac | M, Échap | boutons en haut à droite |
 | Notes | 1 à 7 ou Q S D F G H J | toucher les notes |
