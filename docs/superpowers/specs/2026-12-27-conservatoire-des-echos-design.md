@@ -111,6 +111,14 @@ En les attendant, le jeu utilise des modèles provisoires : le travail n'est jam
   l'attaque qui laisserait Lior à 8 points de vie ou moins.
 - **Sourdine, Cloche et Tacet** : modèles refaits en drapés pour s'accorder au style de Lior.
 
+### Apprendre à lire les notes
+Demande de l'auteur du projet : le jeu apprend aussi à lire une partition.
+- Les touches forment une vraie portée en clé de sol : Do sous la portée, Mi sur la première ligne,
+  Sol sur la deuxième, La dans le deuxième interligne.
+- Portes, parades et mélodies fredonnées se lisent sur la portée. Le nom s'efface après 3 bonnes
+  lectures, la couleur après 6 ; une erreur retire 2 points. La progression reste d'une partie à l'autre.
+- Lire et jouer en rythme sont jugés à part : une bonne note jouée trop tôt compte comme bien lue.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.

@@ -1,0 +1,23 @@
+// Lecture sur la portée en clé de sol : dessin des notes et progrès du joueur.
+export const PORTEE = { // hauteur : 0 = ligne supplémentaire du Do, +1 par ligne ou interligne
+  Do: { h: 0, ou: 'sous la portée, sur sa petite ligne' }, Mi: { h: 2, ou: 'sur la première ligne' }, Sol: { h: 4, ou: 'sur la deuxième ligne' }, La: { h: 5, ou: 'dans le deuxième interligne' } };
+export const SANS_NOM = 3, SANS_COULEUR = 6, MAX = 8;
+export const neuve = () => ({ Do: 0, Mi: 0, Sol: 0, La: 0 });
+export const valider = l => Object.fromEntries(Object.keys(PORTEE).map(n => [n, Number.isFinite(l?.[n]) ? Math.max(0, Math.min(MAX, Math.round(l[n]))) : 0]));
+export function apprendre(l, note, juste) { l[note] = Math.max(0, Math.min(MAX, l[note] + (juste ? 1 : -2))); }
+// mode : 'progres', 'toujours' ou 'jamais'
+export const montreNom = (l, note, mode) => mode === 'toujours' || (mode !== 'jamais' && l[note] < SANS_NOM);
+export const montreCouleur = (l, note, mode) => mode === 'toujours' || (mode !== 'jamais' && l[note] < SANS_COULEUR);
+export const sues = l => Object.keys(PORTEE).filter(n => l[n] >= SANS_NOM);
+export const yNote = n => 50 - PORTEE[n].h * 5;
+const lignes = L => [0, 10, 20, 30, 40].map(y => `<path d="M0 ${y}H${L}" stroke="#d9b26a" stroke-opacity=".75" stroke-width="1"/>`).join('');
+const cle = '<path d="M14 32C9 32 9 25 14 24C21 23 24 30 21 35C17 42 5 41 4 31C3 22 11 17 15 10C18 4 17 -6 14 -9C10 -6 9 2 10 8L16 45C17 52 9 53 8 47" fill="none" stroke="#fbf1dc" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="47" r="2.6" fill="#fbf1dc"/>';
+const tete = (n, x, c) => { const y = yNote(n); return `${n === 'Do' ? `<path d="M${x - 11} 50H${x + 11}" stroke="#d9b26a" stroke-width="1.4"/>` : ''}<ellipse cx="${x}" cy="${y}" rx="6.6" ry="4.7" transform="rotate(-20 ${x} ${y})" fill="${c}"/><path d="M${x + 6} ${y - 1}V${y - 29}" stroke="${c}" stroke-width="1.8"/>`; };
+export const svgCle = () => `<svg class="cle" viewBox="0 -12 26 70" aria-hidden="true">${lignes(26)}${cle}</svg>`;
+export const svgTouche = (n, c) => `<svg viewBox="0 -12 56 70" aria-hidden="true">${lignes(56)}${tete(n, 28, c)}</svg>`;
+// Consigne à lire : une ou plusieurs notes, avec ou sans nom et couleur selon les progrès.
+export function svgLecture(notes, l, mode, couleurs) {
+  const L = 28 + notes.length * 30, noms = notes.map(n => montreNom(l, n, mode)), bas = noms.some(Boolean) ? 88 : 70;
+  const etiquette = notes.map((n, i) => noms[i] ? n : PORTEE[n].ou).join(', ');
+  return `<svg class="lecture" viewBox="0 -12 ${L} ${bas}" style="--l:${L};--h:${bas}" role="img" aria-label="${etiquette}">${lignes(L)}${cle}${notes.map((n, i) => { const x = 42 + i * 30, c = montreCouleur(l, n, mode) ? couleurs[n] : '#fbf1dc'; return tete(n, x, c) + (noms[i] ? `<text x="${x}" y="71" text-anchor="middle" fill="${c}" font-size="14" font-weight="700">${n}</text>` : ''); }).join('')}</svg>`;
+}

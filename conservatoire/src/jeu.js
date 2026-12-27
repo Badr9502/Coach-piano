@@ -1,14 +1,15 @@
 import * as T from 'three';
 import { Monde } from './monde.js'; import { Son } from './son.js'; import { Entrees } from './entrees.js'; import { Piano } from './piano.js';
 import { creerActeur, precharger } from './modeles.js'; import { SALLES, DIALOGUES, ECHOS } from './histoire.js'; import { lire, ecrire, neuf } from './sauvegarde.js';
-import * as R from './regles.js';
+import * as R from './regles.js'; import * as Lec from './lecture.js';
 const $ = id => document.getElementById(id), D = document.body.dataset;
 const sauv = lire(), reg = sauv.reglages; let partie = neuf();
 const monde = new Monde($('scene')), son = new Son; let lior, fam, famVisible = false, foes = [], objets = [], salle = SALLES[0], combat = null, enPause = false, session = 0;
 let suite = [], echecs = 0, ouverte = false, attentes = [], dial = null, tour = null, parade = null, derniereAnim = 0;
 const pos = new T.Vector3; let cap = Math.PI;
 const attendre = s => new Promise(ok => attentes.push({ s, ok }));
-const garder = () => ecrire({ reglages: reg, partie: sauv.partie });
+const garder = () => ecrire({ reglages: reg, partie: sauv.partie, lecture: sauv.lecture });
+const lire1 = notes => Lec.svgLecture(notes, sauv.lecture, reg.noms, R.COULEURS), lu = (notes, juste = true) => { notes.forEach(n => Lec.apprendre(sauv.lecture, n, juste)); garder(); };
 const etat = e => { D.etat = e; };
 let ta; function annoncer(t, d = 1.6) { $('annonce').textContent = t; $('annonce').classList.add('on'); clearTimeout(ta); ta = setTimeout(() => $('annonce').classList.remove('on'), d * 1000); }
 function flotter(p, t, c = '#fff') { const [x, y] = monde.ecran(p), e = document.createElement('div'); e.className = 'flot'; e.textContent = t; e.style.cssText = `left:${Math.max(50, Math.min(innerWidth - 50, x))}px;top:${y}px;color:${c}`; $('flottants').append(e); setTimeout(() => e.remove(), 1600); }
@@ -16,18 +17,18 @@ async function fondu(f) { $('voile').classList.add('on'); await attendre(.38); a
 // ---------------------------------------------------------------- dialogue
 async function parler(lignes) {
   const s = session, avant = D.etat === 'combat' ? 'combat' : 'explore'; lior?.jouer('repos'); etat('dialogue');
-  for (const [qui, texte] of lignes) { $('annonce').classList.remove('on'); $('dialogue').children[0].textContent = qui; if (qui === 'Vibrisse') son.grelot(); $('dialogue').children[1].textContent = texte; await new Promise(ok => { const t = performance.now(); dial = () => { if (performance.now() - t < 180) return; dial = null; ok(); }; }); if (s !== session) return; }
+  for (const [qui, texte, notes] of lignes) { $('annonce').classList.remove('on'); $('dialogue').children[0].textContent = qui; if (qui === 'Vibrisse') son.grelot(); $('dialogue').children[1].textContent = texte; $('dportee').innerHTML = notes ? Lec.svgLecture(notes, sauv.lecture, 'toujours', R.COULEURS) : ''; await new Promise(ok => { const t = performance.now(); dial = () => { if (performance.now() - t < 180) return; dial = null; ok(); }; }); if (s !== session) return; }
   etat(avant);
 }
 // ---------------------------------------------------------------- notes à l'écran
 function dessinerNotes() {
-  const liste = combat ? combat.notes : partie.notes; $('portee').innerHTML = ''; $('portee').style.visibility = liste.length ? '' : 'hidden';
-  for (const n of liste) { const b = document.createElement('button'); b.className = 'note'; b.dataset.jeu = 1; b.dataset.note = n; b.style.setProperty('--c', R.COULEURS[n]); b.innerHTML = `${n}<small>${R.SORTS[n]}</small>`; b.setAttribute('aria-label', `${n}, ${R.SORTS[n]}`); b.addEventListener('pointerdown', e => { e.preventDefault(); noter(n); }); $('portee').append(b); }
+  const liste = combat ? combat.notes : partie.notes; $('portee').innerHTML = Lec.svgCle(); $('portee').style.visibility = liste.length ? '' : 'hidden';
+  for (const n of liste) { const b = document.createElement('button'); b.className = 'note'; b.dataset.jeu = 1; b.dataset.note = n; b.style.setProperty('--c', R.COULEURS[n]); b.innerHTML = `${Lec.svgTouche(n, R.COULEURS[n])}${n}<small>${R.SORTS[n]}</small>`; b.setAttribute('aria-label', `${n}, ${R.SORTS[n]}`); b.addEventListener('pointerdown', e => { e.preventDefault(); noter(n); }); $('portee').append(b); }
 }
 function noter(n, quand, micro) {
   if (enPause) return; const t = quand ?? son.temps();
   const b = $('portee').querySelector(`[data-note=${n}]`);
-  if (parade) { if (n === parade.note && !parade.ok && (!reg.rythme || Math.abs(t - parade.t) <= .25)) { parade.ok = true; micro || son.note(n); son.effet('parade'); $('anneau').classList.remove('on'); } return; }
+  if (parade) { if (parade.lu == null) lu([parade.note], parade.lu = n === parade.note); if (n === parade.note && !parade.ok && (!reg.rythme || Math.abs(t - parade.t) <= .25)) { parade.ok = true; micro || son.note(n); son.effet('parade'); $('anneau').classList.remove('on'); } return; }
   if (D.etat === 'combat') { if (!tour) return; if (!R.peutJouer(combat, n, tour.coups.length)) { son.effet('refus'); return; } const j = R.jugement(son.ecart(t), reg.rythme); tour.coups.push({ note: n, mult: j.mult }); if (j.nom) flotter(pos.clone().setY(3.4), j.nom, j.nom === 'Parfait' ? '#ffe08a' : '#cfe4ff'); micro || son.note(n); majCombat(); if (tour.coups.length === 3) lancer(); }
   else if (D.etat === 'explore' && partie.notes.includes(n)) { micro || son.note(n); monde.onde(pos, R.COULEURS[n]); const m = son.temps(); suite = [...suite.filter(x => m - x.t < 6), { n, t: m }].slice(-3); essayerPorte(); }
   if (b) { b.classList.add('joue'); setTimeout(() => b.classList.remove('joue'), 160); }
@@ -36,8 +37,8 @@ function noter(n, quand, micro) {
 const pretPorte = () => !ouverte && !foes.some(f => !f.libre) && !objets.some(o => ['diapason', 'orbe', 'boite'].includes(o.type)) && salle.porte.notes.every(n => partie.notes.includes(n));
 function objectif() {
   $('lieu').textContent = salle.nom; let t;
-  if (ouverte) t = salle.porte.violon ? '' : 'Franchis la porte'; else if (foes.some(f => !f.libre)) t = 'Approche-toi des Sourdines'; else { const o = objets.find(o => o.type !== 'echo'); t = o ? { diapason: 'Approche-toi de la lueur', orbe: 'Prends la note retrouvée', boite: 'Écoute la boîte à musique' }[o.type] : salle.porte.violon && echecs > 1 ? 'Près du violon, joue La, Do, Mi' : salle.porte.indice; }
-  $('objectif').textContent = t;
+  if (ouverte) t = salle.porte.violon ? '' : 'Franchis la porte'; else if (foes.some(f => !f.libre)) t = 'Approche-toi des Sourdines'; else { const o = objets.find(o => o.type !== 'echo'); t = o ? { diapason: 'Approche-toi de la lueur', orbe: 'Prends la note retrouvée', boite: 'Écoute la boîte à musique' }[o.type] : salle.porte.violon && echecs > 1 ? 'Près du violon, joue cette mélodie' : salle.porte.indice; }
+  $('objectif').textContent = t; const v = salle.porte, montre = pretPorte() && (!v.violon || echecs > 1); $('consigne').innerHTML = montre ? lire1(v.notes) : '';
 }
 async function entrer(i, net) {
   const s = session; partie.salle = i; sauv.partie = { ...partie, notes: [...partie.notes], echos: [...partie.echos] }; garder(); salle = SALLES[i]; suite = []; echecs = 0; ouverte = false; foes.forEach(f => monde.s.remove(f.a.groupe)); foes = []; objets = [];
@@ -70,7 +71,7 @@ async function essayerPorte() {
   if (!pretPorte()) return; const v = salle.porte, j = suite.map(x => x.n), loin = pos.distanceTo(monde.portePos) > 7; if (loin) { if (suite.length >= v.notes.length) $('objectif').textContent = 'Approche-toi de la porte pour qu’elle t’entende'; return; }
   const der = j.slice(-v.notes.length), ok = v.libre ? der.length === 3 && R.accord(der) === 'majeur' : der.join() === v.notes.join();
   if (!ok) { if (v.violon && j.length === 3) { suite = []; echecs++; objectif(); if (echecs === 1) { son.motif(v.notes, .6); annoncer('Le violon répète sa mélodie'); } } return; }
-  const s = session; ouverte = true; suite = []; son.effet('porte'); monde.ouvrirPorte(); monde.secouer(.3); monde.eclat = 3; objectif();
+  const s = session; ouverte = true; suite = []; lu(v.notes); son.effet('porte'); monde.ouvrirPorte(); monde.secouer(.3); monde.eclat = 3; objectif();
   if (partie.salle === 0) { await attendre(1.4); if (s === session) await parler(DIALOGUES.porteHall); }
   if (v.violon) { etat('scene'); await attendre(1.7); if (s === session) await tacet(); }
 }
@@ -82,7 +83,7 @@ async function tacet() {
 const tete = i => { const p = foes[i].a.groupe.position; return new T.Vector3(p.x, p.y + foes[i].a.hauteur * .62, p.z); }, coeur = () => pos.clone().add(new T.Vector3(.7, 2.1, .3));
 async function combattre() {
   const s = session, retour = pos.clone(), types = foes.map(f => f.type), boss = types[0] === 'tacet'; etat('scene'); son.effet('alerte'); son.mode = boss ? 'boss' : 'combat';
-  await fondu(() => { combat = R.creerCombat(types, partie.notes, Math.random, true); combat.cible = 0; const V = innerWidth < innerHeight; pos.set(V ? -1.9 : -3.5, 0, V ? 2.6 : 1); cap = .75; lior.jouer('repos'); poser(); foes.forEach((f, i) => { f.a.groupe.position.set(V ? (types.length > 1 ? .6 + i * 2 : 1.5) : types.length > 1 ? 2.3 + i * 2.1 : 3.3, 0, V ? -1.4 - i * .4 : types.length > 1 ? -.9 + i * 1.6 : .3); f.a.groupe.rotation.y = -.75; placerFam(0, true); f.a.jouer('repos'); }); monde.rayon = 5.6; monde.viser('combat', new T.Vector3(0, 0, .8), true); dessinerNotes(); majCombat(); });
+  await fondu(() => { combat = R.creerCombat(types, partie.notes, Math.random, true); combat.cible = 0; const V = innerWidth < innerHeight; pos.set(V ? -1.3 : -3.5, 0, V ? 2.6 : 1); cap = .75; lior.jouer('repos'); poser(); foes.forEach((f, i) => { f.a.groupe.position.set(V ? (types.length > 1 ? .6 + i * 2 : 1.5) : types.length > 1 ? 2.3 + i * 2.1 : 3.3, 0, V ? -1.4 - i * .4 : types.length > 1 ? -.9 + i * 1.6 : .3); f.a.groupe.rotation.y = -.75; placerFam(0, true); f.a.jouer('repos'); }); monde.rayon = 5.6; monde.viser('combat', new T.Vector3(0, 0, .8), true); dessinerNotes(); majCombat(); });
   if (s !== session) return; etat('combat'); let premier = types[0] === 'feutre' && !partie.vu;
   for (; ;) {
     tour = { coups: [] }; const attente = new Promise(ok => tour.ok = ok); majCombat(); annoncer(combat.tour ? 'À toi de jouer' : premier ? 'Joue jusqu’à trois notes, sur le temps' : 'À toi de jouer', combat.tour ? 1 : 2.6); await attente; if (s !== session) return;
@@ -107,15 +108,15 @@ async function montrer(ev, coups, cible) {
     if (e.type === 'soin') { flotter(coeur(), `+${e.valeur}`, R.COULEURS.La); monde.eclats(coeur(), R.COULEURS.La, 20); majCombat(); await attendre(.3); }
     if (e.type === 'garde') { son.effet('accord'); annoncer('Accord mineur : soin et protection', 1.5); await attendre(.7); }
     if (e.type === 'vaincu') { foes[e.i].a.jouer('vaincu'); const g = foes[e.i].a.groupe; monde.anim(1.2, q => { if (q > .45) g.scale.setScalar(Math.max(.01, 1 - (q - .45) / .55)); }); monde.eclats(tete(e.i), 0xffffff, 60); await attendre(.7); }
-    if (e.type === 'apaise') { foes[e.i].calme = true; son.effet('calme'); monde.eclats(tete(e.i), 0xffe08a, 70); annoncer('Sa voix est libre', 2); await attendre(1.6); }
+    if (e.type === 'apaise') { foes[e.i].calme = true; lu(combat.ennemis[e.i].motif); son.effet('calme'); monde.eclats(tete(e.i), 0xffe08a, 70); annoncer('Sa voix est libre', 2); await attendre(1.6); }
     if (e.type === 'vacille' && R.actif(combat.ennemis[e.i])) { majCombat(); await attendre(.35); if (!partie.vu) { partie.vu = true; await parler(DIALOGUES.vacille); } son.motif(combat.ennemis[e.i].motif); await attendre(1.4); }
     if (e.type === 'phase' && R.actif(combat.ennemis[e.i])) { son.changerTempo(100); monde.secouer(.6); await parler(DIALOGUES.phase); annoncer('Le tempo accélère', 1.6); await attendre(.8); }
   }
   majCombat(); await attendre(.35);
 }
 async function subir(i) {
-  const s = session, e = combat.ennemis[i], n = combat.notes[Math.floor(Math.random() * combat.notes.length)], t0 = son.temps(), t = son.tempsApres(t0 + 1.25), a = $('anneau'); foes[i].a.jouer('repos'); parade = { note: n, t, ok: false }; if (combat.tour < 2) annoncer(`${e.nom} attaque : joue ${n} quand l’anneau se ferme`, 1.5);
-  a.style.setProperty('--c', R.COULEURS[n]); a.lastElementChild.textContent = n; const [x, y] = monde.ecran(coeur().add(new T.Vector3(1.4, .5, 0))); a.style.left = Math.max(70, Math.min(innerWidth - 70, x)) + 'px'; a.style.top = y + 'px'; a.classList.add('on'); parade.t0 = t0;
+  const s = session, e = combat.ennemis[i], n = combat.notes[Math.floor(Math.random() * combat.notes.length)], t0 = son.temps(), t = son.tempsApres(t0 + 1.25), a = $('anneau'); foes[i].a.jouer('repos'); parade = { note: n, t, ok: false }; if (combat.tour < 2) annoncer('Lis la note et joue-la quand l’anneau se ferme', 1.5);
+  a.style.setProperty('--c', Lec.montreCouleur(sauv.lecture, n, reg.noms) ? R.COULEURS[n] : '#fbf1dc'); a.lastElementChild.innerHTML = lire1([n]); const [x, y] = monde.ecran(coeur().add(new T.Vector3(1.4, .5, 0))); a.style.left = Math.max(70, Math.min(innerWidth - 70, x)) + 'px'; a.style.top = y + 'px'; a.classList.add('on'); parade.t0 = t0;
   let anime = false; const limite = t + .26 + (piano.actif ? piano.retard + .1 : 0); while (son.temps() < limite && !parade.ok) { if (!anime && son.temps() > t - .5) { anime = true; foes[i].a.jouer('attaque'); } await attendre(.016); if (s !== session) return; }
   const ok = parade.ok; parade = null; a.classList.remove('on'); if (!anime) foes[i].a.jouer('attaque'); if (ok) await attendre(Math.max(0, t - son.temps()));
   for (const v of R.attaquer(combat, i, ok)) { if (v.type === 'familier') { fam.jouer('attaque'); fam.bond = 1; annoncer('Vibrisse te protège !', 1.6); son.effet('calme'); monde.eclats(coeur(), 0x4fe8f0, 60); await attendre(.5); } if (v.type === 'bloque') { flotter(coeur(), 'Protection', '#7be08a'); son.effet('parade'); } if (v.type === 'touche' && v.valeur) { flotter(coeur(), `−${v.valeur}${ok ? '  Paré' : ''}`, ok ? '#cfe4ff' : '#ff8d7a'); if (!ok) { son.effet('choc'); monde.secouer(.4); lior.jouer('touche'); } } if (v.type === 'baillon') { annoncer(`${v.note} est bâillonné pour un tour`, 1.6); son.effet('absorbe'); } }
@@ -124,13 +125,13 @@ async function subir(i) {
 function majCombat() {
   if (!combat) return; $('pv').style.width = combat.pv / R.PV_MAX * 100 + '%'; $('pvt').textContent = `${combat.pv} / ${R.PV_MAX}${combat.garde ? ' · protégé' : ''}`; const n = combat.souffle - (tour ? tour.coups.length : 0); $('souffle').innerHTML = 'Souffle ' + [0, 1, 2, 3].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   if (!R.actif(combat.ennemis[combat.cible])) combat.cible = Math.max(0, combat.ennemis.findIndex(R.actif));
-  $('ennemis').innerHTML = ''; combat.ennemis.forEach((e, i) => { const b = document.createElement('button'); b.dataset.jeu = 1; b.className = `ennemi${i === combat.cible && combat.ennemis.length > 1 ? ' cible' : ''}${R.actif(e) ? '' : ' hors'}`; b.innerHTML = `<b>${e.nom}</b><div class="barre"><i style="width:${e.pv / e.pvMax * 100}%"></i></div><span>${e.apaise ? 'Apaisée' : e.vaincu ? 'Vaincue' : R.vacille(e) ? `Fredonne : <em>${e.motif.join(' ')}</em>` : `Craint le <em style="color:${R.COULEURS[e.faible]}">${e.faible}</em>`}</span>`; b.onclick = () => { if (R.actif(e)) { combat.cible = i; majCombat(); } }; $('ennemis').append(b); });
+  $('ennemis').innerHTML = ''; combat.ennemis.forEach((e, i) => { const b = document.createElement('button'); b.dataset.jeu = 1; b.className = `ennemi${i === combat.cible && combat.ennemis.length > 1 ? ' cible' : ''}${R.actif(e) ? '' : ' hors'}`; b.innerHTML = `<b>${e.nom}</b><div class="barre"><i style="width:${e.pv / e.pvMax * 100}%"></i></div><span>${e.apaise ? 'Apaisée' : e.vaincu ? 'Vaincue' : R.vacille(e) ? `Fredonne ${lire1(e.motif)}` : `Craint le <em style="color:${R.COULEURS[e.faible]}">${e.faible}</em>`}</span>`; b.onclick = () => { if (R.actif(e)) { combat.cible = i; majCombat(); } }; $('ennemis').append(b); });
   const joues = tour?.coups || []; $('suite').innerHTML = [0, 1, 2].map(i => joues[i] ? `<i class="on" style="--c:${R.COULEURS[joues[i].note]}">${joues[i].note}</i>` : '<i></i>').join('');
   $('portee').querySelectorAll('.note').forEach(b => b.disabled = !parade && !!tour && !R.peutJouer(combat, b.dataset.note, joues.length)); const a = $('agir'); a.classList.toggle('on', !!tour && !tour.fini); a.textContent = joues.length ? 'Lancer' : 'Respirer';
 }
 async function finir(calme) {
   const s = session; partie.tacet = calme; await parler(calme ? DIALOGUES.finCalme : DIALOGUES.finVaincu); if (s !== session) return; monde.eclat = 3; son.motif(['La', 'Do', 'Mi'], .8); await attendre(1.5); if (s !== session) return; await parler(DIALOGUES.registre); if (s !== session) return;
-  const m = Math.max(1, Math.round(partie.duree / 60)); $('bilan').innerHTML = `Voix libérées : ${partie.apaises}<br>Adversaires vaincus : ${partie.vaincus}<br>Échos retrouvés : ${partie.echos.length} sur 4<br>Temps : ${m} min<br><br>${calme ? 'Tu as choisi d’écouter Tacet. La suite s’en souviendra.' : 'Tacet s’est tu. La suite s’en souviendra.'}`; sauv.partie = null; garder(); etat('fin');
+  const m = Math.max(1, Math.round(partie.duree / 60)); $('bilan').innerHTML = `Voix libérées : ${partie.apaises}<br>Adversaires vaincus : ${partie.vaincus}<br>Échos retrouvés : ${partie.echos.length} sur 4<br>Temps : ${m} min<br>Notes que tu sais lire : ${Lec.sues(sauv.lecture).join(', ') || 'encore aucune'}<br><br>${calme ? 'Tu as choisi d’écouter Tacet. La suite s’en souviendra.' : 'Tacet s’est tu. La suite s’en souviendra.'}`; sauv.partie = null; garder(); etat('fin');
 }
 // ---------------------------------------------------------------- commandes
 function agir() { if (enPause) return; if (dial) return dial(); if (D.etat === 'combat' && tour && !tour.fini) return lancer(); }
@@ -142,8 +143,8 @@ async function commencer(p) { son.demarrer(); son.volume(reg.volume); session++;
 $('nouveau').onclick = () => commencer(neuf()); $('continuer').onclick = () => commencer(structuredClone(sauv.partie));
 function titre() { session++; attentes = []; combat = tour = parade = dial = null; $('anneau').classList.remove('on'); $('voile').classList.remove('on'); foes.forEach(f => monde.s.remove(f.a.groupe)); foes = []; objets = []; salle = SALLES[3]; monde.construire(salle, 3); monde.rayon = 5; pos.set(innerWidth < innerHeight ? .7 : 2.5, 0, 2.6); cap = -.35; monde.s.add(lior.groupe, fam.groupe); famVisible = true; lior.jouer('repos'); poser(); placerFam(0, true); monde.allumer(false); monde.viser('titre', pos, true); son.mode = 'calme'; son.couches = 2; $('continuer').hidden = !sauv.partie; etat('titre'); }
 $('quitter').onclick = () => { pause(false); titre(); }; $('rejouer').onclick = titre;
-function appliquer() { son.volume(reg.volume); monde.luminosite = reg.luminosite; monde.avecSecousses = reg.secousses; const b = reg.qualite === 'basse'; if (reg.qualite !== 'auto' && b !== monde.basse) monde.qualite(b); $('rvol').value = reg.volume; $('rlum').value = reg.luminosite; $('rqual').value = reg.qualite; $('rsec').checked = reg.secousses; $('rryt').checked = reg.rythme; garder(); }
-$('rvol').oninput = e => { reg.volume = +e.target.value; appliquer(); }; $('rlum').oninput = e => { reg.luminosite = +e.target.value; appliquer(); }; $('rqual').onchange = e => { reg.qualite = e.target.value; appliquer(); }; $('rsec').onchange = e => { reg.secousses = e.target.checked; appliquer(); }; $('rryt').onchange = e => { reg.rythme = e.target.checked; appliquer(); };
+function appliquer() { son.volume(reg.volume); monde.luminosite = reg.luminosite; monde.avecSecousses = reg.secousses; const b = reg.qualite === 'basse'; if (reg.qualite !== 'auto' && b !== monde.basse) monde.qualite(b); $('rvol').value = reg.volume; $('rlum').value = reg.luminosite; $('rqual').value = reg.qualite; $('rsec').checked = reg.secousses; $('rryt').checked = reg.rythme; $('rnom').value = reg.noms; garder(); }
+$('rvol').oninput = e => { reg.volume = +e.target.value; appliquer(); }; $('rlum').oninput = e => { reg.luminosite = +e.target.value; appliquer(); }; $('rqual').onchange = e => { reg.qualite = e.target.value; appliquer(); }; $('rsec').onchange = e => { reg.secousses = e.target.checked; appliquer(); }; $('rnom').onchange = e => { reg.noms = e.target.value; appliquer(); objectif(); if (combat) majCombat(); }; $('rryt').onchange = e => { reg.rythme = e.target.checked; appliquer(); };
 $('bpiano').onclick = async () => { if (piano.actif) { piano.arreter(); $('bpiano').textContent = 'Jouer avec mon piano'; $('bregler').hidden = true; $('tpiano').textContent = 'Micro coupé.'; return; } try { son.demarrer(); await piano.activer(); if (enPause && D.etat !== 'titre') son.pause(); $('bpiano').textContent = 'Arrêter l’écoute du piano'; $('bregler').hidden = false; $('tpiano').textContent = 'Le micro écoute. Mesure le retard une fois pour que le rythme soit juste.'; } catch { $('tpiano').textContent = 'Le micro n’est pas accessible. Autorise-le, ou ouvre le jeu depuis son adresse https. Les notes à l’écran marchent toujours.'; } };
 $('bregler').onclick = async () => { $('tpiano').textContent = 'Écoute en cours : cinq notes vont sonner, ne joue pas.'; son.reprendre(); const r = await piano.regler(); if (enPause && D.etat !== 'titre') son.pause(); $('tpiano').textContent = r ? `Retard mesuré : ${Math.round(r * 1000)} ms.` : 'Le micro n’a pas entendu les repères. Monte le volume et réessaie sans casque.'; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !['titre', 'charge', 'fin'].includes(D.etat)) pause(true); });
