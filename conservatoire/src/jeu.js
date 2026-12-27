@@ -1,14 +1,14 @@
 import * as T from 'three';
 import { Monde } from './monde.js'; import { Son } from './son.js'; import { Entrees } from './entrees.js'; import { Piano } from './piano.js';
 import { creerActeur, precharger } from './modeles.js'; import { SALLES, DIALOGUES, ECHOS, BERCEUSE } from './histoire.js'; import { lire, ecrire, neuf, depart } from './sauvegarde.js';
-import * as R from './regles.js'; import * as Lec from './lecture.js';
+import * as R from './regles.js'; import * as Lec from './lecture.js'; import * as Ent from './entrainement.js';
 const $ = id => document.getElementById(id), D = document.body.dataset;
 const sauv = lire(), reg = sauv.reglages; let partie = neuf();
 const monde = new Monde($('scene')), son = new Son; let lior, fam, famVisible = false, foes = [], objets = [], salle = SALLES[0], combat = null, enPause = false, session = 0;
-let suite = [], echecs = 0, ratees = 0, concert = null, mvt = 0, ouverte = false, attentes = [], dial = null, tour = null, parade = null, derniereAnim = 0;
+let suite = [], echecs = 0, ratees = 0, concert = null, lecon = null, mvt = 0, ouverte = false, attentes = [], dial = null, tour = null, parade = null, derniereAnim = 0;
 const pos = new T.Vector3; let cap = Math.PI;
 const attendre = s => new Promise(ok => attentes.push({ s, ok }));
-const garder = () => ecrire({ reglages: reg, partie: sauv.partie, lecture: sauv.lecture, tacet: sauv.tacet, fermata: sauv.fermata });
+const garder = () => ecrire({ reglages: reg, partie: sauv.partie, lecture: sauv.lecture, tacet: sauv.tacet, fermata: sauv.fermata, records: sauv.records });
 const lire1 = (notes, tenu) => Lec.svgLecture(notes, sauv.lecture, reg.noms, R.COULEURS, tenu), lu = (notes, juste = true) => { notes.forEach(n => Lec.apprendre(sauv.lecture, n, juste)); garder(); };
 const etat = e => { D.etat = e; };
 let ta; function annoncer(t, d = 1.6) { $('annonce').textContent = t; $('annonce').classList.add('on'); clearTimeout(ta); ta = setTimeout(() => $('annonce').classList.remove('on'), d * 1000); }
@@ -21,7 +21,7 @@ async function parler(lignes) {
   etat(avant);
 }
 // ---------------------------------------------------------------- notes à l'écran
-const listeNotes = () => combat ? combat.notes : partie.notes;
+const listeNotes = () => lecon ? lecon.l.notes : combat ? combat.notes : partie.notes;
 function dessinerNotes() {
   const liste = listeNotes(); $('portee').style.setProperty('--nb', liste.length); $('portee').innerHTML = Lec.svgCle(); $('portee').style.visibility = liste.length ? '' : 'hidden';
   for (const [k, n] of liste.entries()) { const b = document.createElement('button'); b.className = 'note'; b.dataset.jeu = 1; b.dataset.note = n; b.style.setProperty('--c', R.COULEURS[n]); b.innerHTML = `${Lec.svgTouche(n, R.COULEURS[n])}${n}<small>${R.SORTS[n]}</small><kbd>${k + 1}</kbd>`; b.setAttribute('aria-label', `${n}, ${R.SORTS[n]}`); b.addEventListener('pointerdown', e => { e.preventDefault(); noter(n); }); $('portee').append(b); }
@@ -31,7 +31,8 @@ function noter(n, quand, micro) {
   const b = $('portee').querySelector(`[data-note=${n}]`);
   if (parade?.silence) { if (!parade.rate) { parade.rate = true; micro || son.note(n); son.effet('refus'); } return; }
   if (parade) { if (parade.lu == null) lu([parade.note], parade.lu = n === parade.note); if (n === parade.note && !parade.ok && (!reg.rythme || Math.abs(t - parade.t) <= tolerance())) { parade.ok = true; micro || son.note(n); son.effet('parade'); $('anneau').classList.remove('on'); } return; }
-  if (D.etat === 'combat') { if (!tour) return; if (!R.peutJouer(combat, n, tour.coups.length)) { son.effet('refus'); return; } const j = R.jugement(son.ecart(t), reg.rythme); tour.coups.push({ note: n, mult: j.mult }); if (j.nom) flotter(pos.clone().setY(3.4), j.nom, j.nom === 'Parfait' ? '#ffe08a' : '#cfe4ff'); micro || son.note(n); majCombat(); if (tour.coups.length === 3) lancer(); }
+  if (lecon) { repondreLecon(n, t, micro); }
+  else if (D.etat === 'combat') { if (!tour) return; if (!R.peutJouer(combat, n, tour.coups.length)) { son.effet('refus'); return; } const j = R.jugement(son.ecart(t), reg.rythme); tour.coups.push({ note: n, mult: j.mult }); if (j.nom) flotter(pos.clone().setY(3.4), j.nom, j.nom === 'Parfait' ? '#ffe08a' : '#cfe4ff'); micro || son.note(n); majCombat(); if (tour.coups.length === 3) lancer(); }
   else if (D.etat === 'concert' && concert) { micro || son.note(n); if (n === BERCEUSE[concert.k]) { lu([n]); concert.k++; monde.onde(pos, R.COULEURS[n], 10); monde.eclats(pos.clone().setY(2.6), R.COULEURS[n], 30); montrerConcert(); if (concert.k === BERCEUSE.length) { const o = concert.ok; concert = null; o(); } } }
   else if (D.etat === 'explore' && partie.notes.includes(n)) { micro || son.note(n); monde.onde(pos, R.COULEURS[n]); const m = son.temps(); suite = [...suite.filter(x => m - x.t < Math.max(6, salle.porte.notes.length * 3)), { n, t: m }].slice(-Math.max(3, salle.porte.notes.length)); essayerPorte(); }
   if (b) { b.classList.add('joue'); setTimeout(() => b.classList.remove('joue'), 160); }
@@ -155,21 +156,46 @@ async function jouerConcert() {
   monde.eclats(new T.Vector3(1.5, 1.6, .2), 0xff8fc7, 70); await parler(DIALOGUES.aria); if (s !== session) return; son.baisser(true); dessinerNotes(); const fin = new Promise(ok => concert = { k: 0, ok }); montrerConcert(); etat('concert'); await fin; if (s !== session) return;
   etat('scene'); $('consigne').innerHTML = ''; await attendre(.9); if (s !== session) return; son.baisser(piano.actif); son.theme = 3; son.couches = 3; son.effet('calme'); monde.eclat = 3; for (const c of Object.values(R.COULEURS)) monde.eclats(pos.clone().add(new T.Vector3(1.3, 2.4, 0)), c, 26); await attendre(2.4);
 }
+// ---------------------------------------------------------------- entraînement
+const bouton = (texte, f) => { const b = document.createElement('button'); b.textContent = texte; b.onclick = f; return b; };
+function choisirPalier() {
+  session++; attentes = []; lecon = null; son.demarrer(); son.volume(reg.volume); son.baisser(piano.actif); const sues = Lec.sues(sauv.lecture);
+  $('ptitre').textContent = 'Lire les notes'; $('ptexte').textContent = `${sues.length === R.NOTES.length ? 'Tu sais lire toute la gamme.' : sues.length ? `Tu sais déjà lire : ${sues.join(', ')}.` : 'Une note apparaît sur la portée, tu la joues.'} Pas de chronomètre : prends ton temps.`;
+  $('paliers').replaceChildren(...Object.entries(Ent.PALIERS).map(([c, P]) => { const b = bouton('', () => commencerLecon(c)), r = sauv.records[c]; b.innerHTML = `<b>${P.nom}</b><span>${P.detail}</span><small>${r == null ? 'À découvrir' : `Meilleur résultat : ${r} %`}</small>`; return b; })); $('paliers').hidden = false; $('pchoix').replaceChildren(bouton('Écran titre', titre)); etat('palier');
+}
+function commencerLecon(c) { son.demarrer(); son.baisser(true); lecon = { l: Ent.creer(c, sauv.lecture), t: son.temps() }; $('lnom').textContent = Ent.PALIERS[c].nom; etat('lecon'); dessinerNotes(); montrerLecon(lecon.l.presente ? '' : lecon.l.long > 1 ? 'Joue les notes l’une après l’autre' : piano.actif ? 'Joue la note sur ton piano' : 'Quelle est cette note ?'); }
+// la question reste ivoire et sans nom : la couleur des touches donnerait la réponse
+function montrerLecon(dit, ton = '') {
+  const l = lecon.l, n = Ent.attendue(l), vue = l.presente || l.faute, savoir = Object.fromEntries(R.NOTES.map(x => [x, vue && x === n ? 0 : 8])); $('lcompte').textContent = `${Math.min(l.fait + 1, l.questions)} / ${l.questions}`; $('lbarre').style.width = l.fait / l.questions * 100 + '%';
+  $('lportee').innerHTML = Lec.svgLecture(l.question, savoir, 'progres', R.COULEURS, false, l.k); $('ldit').className = ton; $('ldit').textContent = l.presente && !l.faute ? `${dit ? dit + ' ' : ''}Nouvelle note : ${n}, ${Lec.PORTEE[n].ou}. Joue‑la.` : dit; $('portee').querySelectorAll('.note').forEach(b => b.classList.toggle('montree', vue && b.dataset.note === n));
+}
+function repondreLecon(n, t, micro) {
+  const l = lecon.l, r = Ent.repondre(l, n, t - lecon.t); if (!r) return; if (r.compte) lu([r.note], r.juste);
+  if (!r.juste) { son.effet('refus'); return montrerLecon(`C’est un ${r.note}, ${Lec.PORTEE[r.note].ou}. Joue‑le.`, 'faux'); }
+  micro || son.note(n); monde.onde(pos, R.COULEURS[n], 10); if (r.compte) monde.eclats(pos.clone().setY(2.6), R.COULEURS[n], 24); lecon.t = t; if (l.fini) return finirLecon(); montrerLecon(`${r.compte ? 'Oui' : 'Voilà'}, ${n}.`, 'juste');
+}
+function finirLecon() {
+  const { l } = lecon, b = Ent.bilan(l), avant = sauv.records[l.cle]; lecon = null; son.baisser(piano.actif); son.effet('accord'); if (avant == null || b.taux > avant) sauv.records[l.cle] = b.taux; garder();
+  $('ptitre').textContent = b.taux === 100 ? 'Sans une faute' : b.taux >= 85 ? 'Très belle lecture' : b.taux >= 60 ? 'Ça vient' : 'Continue, ça se construit'; $('paliers').hidden = true;
+  $('ptexte').innerHTML = `${b.lues ? `Bien lues du premier coup : ${b.justes} sur ${b.lues}` : 'Tu as découvert de nouvelles notes'}${b.justes ? `<br>Temps moyen : ${b.secondes.toFixed(1).replace('.', ',')} s par note` : ''}${b.revoir.length ? `<br><br>À revoir : ${b.revoir.slice(0, 3).map(n => `${n}, ${Lec.PORTEE[n].ou}`).join(' ; ')}` : ''}<br><br><small>Tes progrès comptent aussi dans l’aventure : les noms des notes que tu connais n’y sont plus affichés.</small>`;
+  $('pchoix').replaceChildren(...(b.conseil ? [bouton(`Essayer « ${Ent.PALIERS[b.conseil].nom} »`, () => commencerLecon(b.conseil))] : []), bouton('Recommencer', () => commencerLecon(l.cle)), bouton('Autres exercices', choisirPalier), bouton('Écran titre', titre)); etat('palier');
+}
+$('bentr').onclick = choisirPalier;
 // ---------------------------------------------------------------- commandes
 function agir() { if (enPause) return; if (dial) return dial(); if (D.etat === 'combat' && tour && !tour.fini) return lancer(); }
 function cibler() { if (D.etat !== 'combat' || !combat) return false; const n = combat.ennemis.length; for (let k = 1; k <= n; k++) { const i = (combat.cible + k) % n; if (R.actif(combat.ennemis[i])) { combat.cible = i; break; } } majCombat(); return true; }
-function pause(oui = !enPause) { if (['charge', 'fin'].includes(D.etat)) return; enPause = oui; document.body.classList.toggle('enpause', oui); $('quitter').hidden = D.etat === 'titre'; $('reprendre').textContent = D.etat === 'titre' ? 'Fermer' : 'Reprendre'; if (oui) { D.etat !== 'titre' && son.pause(); $('reprendre').focus(); } else son.reprendre(); }
+function pause(oui = !enPause) { if (D.etat === 'palier') return titre(); if (['charge', 'fin'].includes(D.etat)) return; enPause = oui; document.body.classList.toggle('enpause', oui); $('quitter').hidden = D.etat === 'titre'; $('reprendre').textContent = D.etat === 'titre' ? 'Fermer' : 'Reprendre'; if (oui) { D.etat !== 'titre' && son.pause(); $('reprendre').focus(); } else son.reprendre(); }
 const entrees = new Entrees({ note: n => noter(n), touche: k => { const n = listeNotes()[k]; if (n) noter(n); }, action: agir, cible: cibler, pause: () => pause() }), piano = new Piano(son, (n, t) => noter(n, t, true));
 $('agir').onclick = agir; $('dialogue').onclick = agir; $('bpause').onclick = () => pause(true); $('reprendre').onclick = () => pause(false); $('ouvrirreg').onclick = () => pause(true);
-async function commencer(p) { son.demarrer(); son.volume(reg.volume); session++; attentes = []; partie = p; combat = tour = parade = concert = null; dial = null; son.baisser(piano.actif); etat('scene'); await fondu(() => { }); $('voile').classList.add('on'); entrer(p.salle, true); await attendre(.1); $('voile').classList.remove('on'); }
+async function commencer(p) { son.demarrer(); son.volume(reg.volume); session++; attentes = []; partie = p; combat = tour = parade = concert = lecon = null; dial = null; son.baisser(piano.actif); etat('scene'); await fondu(() => { }); $('voile').classList.add('on'); entrer(p.salle, true); await attendre(.1); $('voile').classList.remove('on'); }
 $('nouveau').onclick = () => commencer(neuf()); $('mouvement2').onclick = () => commencer(depart(1, sauv)); $('mouvement3').onclick = () => commencer(depart(2, sauv)); $('suivant').onclick = () => commencer(structuredClone(sauv.partie)); $('continuer').onclick = () => commencer(structuredClone(sauv.partie));
-function titre() { session++; attentes = []; combat = tour = parade = dial = concert = null; $('anneau').classList.remove('on'); $('voile').classList.remove('on'); foes.forEach(f => monde.s.remove(f.a.groupe)); foes = []; objets = []; salle = SALLES[3]; monde.construire(salle, 3); monde.rayon = 5; pos.set(innerWidth < innerHeight ? .7 : 2.5, 0, 2.6); cap = -.35; monde.s.add(lior.groupe, fam.groupe); famVisible = true; lior.jouer('repos'); poser(); placerFam(0, true); monde.allumer(false); monde.viser('titre', pos, true); son.mode = 'calme'; son.couches = 2; son.theme = 0; $('continuer').hidden = !sauv.partie; etat('titre'); }
+function titre() { session++; attentes = []; combat = tour = parade = dial = concert = lecon = null; son.baisser(piano.actif); $('anneau').classList.remove('on'); $('voile').classList.remove('on'); foes.forEach(f => monde.s.remove(f.a.groupe)); foes = []; objets = []; salle = SALLES[3]; monde.construire(salle, 3); monde.rayon = 5; pos.set(innerWidth < innerHeight ? .7 : 2.5, 0, 2.6); cap = -.35; monde.s.add(lior.groupe, fam.groupe); famVisible = true; lior.jouer('repos'); poser(); placerFam(0, true); monde.allumer(false); monde.viser('titre', pos, true); son.mode = 'calme'; son.couches = 2; son.theme = 0; $('continuer').hidden = !sauv.partie; etat('titre'); }
 $('quitter').onclick = () => { pause(false); titre(); }; $('rejouer').onclick = titre;
 function appliquer() { son.volume(reg.volume); monde.luminosite = reg.luminosite; monde.avecSecousses = reg.secousses; const b = reg.qualite === 'basse'; if (reg.qualite !== 'auto' && b !== monde.basse) monde.qualite(b); $('rvol').value = reg.volume; $('rlum').value = reg.luminosite; $('rqual').value = reg.qualite; $('rsec').checked = reg.secousses; $('rryt').checked = reg.rythme; $('rnom').value = reg.noms; $('rniv').value = reg.niveau; $('tniv').textContent = { douce: 'Des combats tranquilles pour suivre l’histoire et lire les notes.', virtuose: 'Des ennemis solides et une parade très précise.' }[reg.niveau] || 'Les gardiens résistent. Chaque défaite rend l’essai suivant plus facile.'; garder(); }
 $('rvol').oninput = e => { reg.volume = +e.target.value; appliquer(); }; $('rlum').oninput = e => { reg.luminosite = +e.target.value; appliquer(); }; $('rqual').onchange = e => { reg.qualite = e.target.value; appliquer(); }; $('rsec').onchange = e => { reg.secousses = e.target.checked; appliquer(); }; $('rnom').onchange = e => { reg.noms = e.target.value; appliquer(); objectif(); if (combat) majCombat(); }; $('rniv').onchange = e => { reg.niveau = e.target.value; appliquer(); }; $('rryt').onchange = e => { reg.rythme = e.target.checked; appliquer(); };
 $('bpiano').onclick = async () => { if (piano.actif) { piano.arreter(); $('bpiano').textContent = 'Jouer avec mon piano'; $('bregler').hidden = true; $('tpiano').textContent = 'Micro coupé.'; return; } try { son.demarrer(); await piano.activer(); if (enPause && D.etat !== 'titre') son.pause(); $('bpiano').textContent = 'Arrêter l’écoute du piano'; $('bregler').hidden = false; $('tpiano').textContent = 'Le micro écoute. Mesure le retard une fois pour que le rythme soit juste.'; } catch { $('tpiano').textContent = 'Le micro n’est pas accessible. Autorise-le, ou ouvre le jeu depuis son adresse https. Les notes à l’écran marchent toujours.'; } };
 $('bregler').onclick = async () => { $('tpiano').textContent = 'Écoute en cours : cinq notes vont sonner, ne joue pas.'; son.reprendre(); const r = await piano.regler(); if (enPause && D.etat !== 'titre') son.pause(); $('tpiano').textContent = r ? `Retard mesuré : ${Math.round(r * 1000)} ms.` : 'Le micro n’a pas entendu les repères. Monte le volume et réessaie sans casque.'; };
-document.addEventListener('visibilitychange', () => { if (document.hidden && !['titre', 'charge', 'fin'].includes(D.etat)) pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !['titre', 'charge', 'fin', 'palier'].includes(D.etat)) pause(true); });
 // ---------------------------------------------------------------- boucle
 let avant = 0, lent = 0;
 function boucle(m) {
@@ -184,11 +210,11 @@ function boucle(m) {
     else if (!salle.boss && foes.some(f => !f.libre && f.a.groupe.position.distanceTo(pos) < 2.7)) combattre(); else if (ouverte && !salle.porte.violon && Math.abs(pos.x) < 1.5 && pos.z < -salle.p / 2 + 1.5) { const s = session; etat('scene'); fondu(() => { if (s === session) entrer(partie.salle + 1); }); }
     foes.forEach((f, i) => { if (!f.libre) { const g = f.a.groupe, a = monde.t * .5 + i * 3; g.position.set(f.x0 + Math.sin(a) * .9, 0, f.z0 + Math.cos(a * .7) * .5); const c = Math.atan2(pos.x - g.position.x, pos.z - g.position.z); g.rotation.y += Math.sin(c - g.rotation.y) * dt * 2; } });
     if (D.etat === 'explore') monde.viser('explore', pos);
-  } else if (e === 'titre') monde.viser('titre', pos);
+  } else if (e === 'titre' || e === 'palier' || e === 'lecon') monde.viser('titre', pos);
   for (const o of objets) if (o.type === 'echo') o.v.visible = monde.eclat > 0 && Math.hypot(o.x - pos.x, o.z - pos.z) < 7.5;
   if (e !== 'combat' && !(e === 'dialogue' && combat)) $('agir').classList.remove('on');
   if (parade) { const p = R.anneau(son.temps() - parade.t0, parade.t1 - parade.t0, parade.t - parade.t1); $('anneau').firstElementChild.style.transform = `scale(${2.3 - 1.3 * p})`; }
   const ph = son.phase() || 0; if (e === 'combat') $('portee').style.setProperty('--p', ph.toFixed(3)); if (!lior) return; lior.maj(dt); placerFam(dt); fam.maj(dt); foes.forEach(f => f.a.maj(dt)); monde.maj(dt, pos, ph, son.couches); monde.rendre();
 }
 appliquer(); await precharger(); lior = await creerActeur('lior'); fam = await creerActeur('familier'); titre(); requestAnimationFrame(m => { avant = m; boucle(m); });
-window.__jeu = { get etat() { return D.etat; }, get partie() { return partie; }, get salle() { return salle; }, get notes() { return listeNotes(); }, get combat() { return combat; }, get tour() { return tour && !tour.fini; }, get parade() { return parade; }, get foes() { return foes.map(f => [f.a.groupe.position.x, f.a.groupe.position.z, !!f.libre]); }, get objets() { return objets.map(o => [o.type, o.x, o.z]); }, get concert() { return concert && BERCEUSE[concert.k]; }, get ouverte() { return ouverte; }, get enPause() { return enPause; }, pos, son, monde, entrer, noter, agir, piano };
+window.__jeu = { get etat() { return D.etat; }, get partie() { return partie; }, get salle() { return salle; }, get notes() { return listeNotes(); }, get combat() { return combat; }, get tour() { return tour && !tour.fini; }, get parade() { return parade; }, get foes() { return foes.map(f => [f.a.groupe.position.x, f.a.groupe.position.z, !!f.libre]); }, get objets() { return objets.map(o => [o.type, o.x, o.z]); }, get concert() { return concert && BERCEUSE[concert.k]; }, get lecon() { return lecon && { ...lecon.l, attendue: Ent.attendue(lecon.l) }; }, get ouverte() { return ouverte; }, get enPause() { return enPause; }, pos, son, monde, entrer, noter, agir, piano };

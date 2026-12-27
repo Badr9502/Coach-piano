@@ -170,6 +170,22 @@ Trois niveaux, au choix dans les réglages. Les valeurs sont dans `NIVEAUX` (`sr
 - **Avec un vrai piano :** la tolérance de parade ne descend jamais sous 0,25 s.
 - Ces valeurs remplacent celles données plus haut pour les accords, les PV et l'attaque.
 
+### Entraînement à la lecture
+Bouton « Lire les notes » sur l'écran titre. Aucun chronomètre, aucune défaite.
+
+| Palier | Notes | Questions |
+|---|---|---|
+| Trois repères | Do Mi Sol | 12 |
+| Cinq notes | Do à Sol | 15 |
+| Toute la gamme | Do à Si | 20 |
+| Petites phrases | Do à Si | 6 suites de 4 notes |
+
+- Une note jamais vue est d'abord montrée avec son nom et sa place ; elle ne compte pas dans le résultat.
+- Pendant une question, ni la note ni les touches ne donnent la réponse : pas de couleur, pas de portée sur les touches.
+- Une erreur montre la réponse ; il faut jouer la bonne note, qui revient quelques questions plus loin.
+- Les notes peu connues reviennent plus souvent. Les progrès sont les mêmes que dans l'aventure.
+- À 85 % ou plus, le palier suivant est proposé. Le meilleur résultat de chaque palier est gardé.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.
