@@ -19,8 +19,8 @@ export function el(sel, props = {}, ...enfants) {
 export const poser = (n, ou = ui) => { ou.append(n); return n; };
 export const attendre = ms => new Promise(r => setTimeout(r, ms * reglage.pas));
 export const reglage = { pas: 1, lent: 26 }; // pas : 0 pour les robots de test
-let progres = neuve(); export const lier = (l) => { progres = l; };
-export const portee = (notes, o = {}) => ({ html: svgLecture(notes, o.noms ? Object.fromEntries(Object.keys(PORTEE).map(n => [n, 0])) : progres, o.noms ? 'toujours' : 'progres', COULEURS, false, o.faites ?? 0) });
+let progres = neuve(), noms = 'progres'; export const lier = (l, n = 'progres') => { progres = l; noms = n; };
+export const portee = (notes, o = {}) => ({ html: svgLecture(notes, o.noms ? Object.fromEntries(Object.keys(PORTEE).map(n => [n, 0])) : progres, o.noms ? 'toujours' : noms, COULEURS, false, o.faites ?? 0) });
 
 // touches du clavier, au sommet de la pile seulement
 const pile = []; export const ecouter = f => { pile.push(f); return () => { const i = pile.indexOf(f); if (i >= 0) pile.splice(i, 1); }; };

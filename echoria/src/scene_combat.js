@@ -21,7 +21,7 @@ export class SceneCombat {
     if (o.bonus?.pv) { this.c.lior.pvMax += o.bonus.pv; this.c.lior.pv += o.bonus.pv; }
     this.sansSort = !s.notes.length;
     this.A = await Promise.all(o.ennemis.map(id => creerActeur(id))); const n = this.A.length, ec = grand ? 0 : 3.1;
-    this.A.forEach((a, i) => { this.pose(a, this.cx + (i - (n - 1) / 2) * ec, this.cz - (grand ? 4.4 : 2.7) - (n === 3 && i === 1 ? .9 : 0), [this.cx, this.cz + 3]); j.scene.add(a.g); });
+    o.avant?.(); this.A.forEach((a, i) => { this.pose(a, this.cx + (i - (n - 1) / 2) * ec, this.cz - (grand ? 4.4 : 2.7) - (n === 3 && i === 1 ? .9 : 0), [this.cx, this.cz + 3]); j.scene.add(a.g); });
     if (o.rival) { this.rival = await creerActeur(o.rival); this.pose(this.rival, this.cx + 5, this.cz - 4.6, [this.cx, this.cz + 3]); j.scene.add(this.rival.g); }
     this.pose(j.lior, this.cx - .1, this.cz + 3, [this.cx, this.cz - 3]); this.F = j.echos; const P = [[-2.7, 3.5], [2.5, 3.9], [-4.4, 2.1]]; this.F.forEach((a, k) => { this.pose(a, this.cx + P[k][0], this.cz + P[k][1], [this.cx, this.cz - 3]); a.g.visible = true; a.jouer('repos'); }); j.lior.jouer('repos');
     this.vue('large', true); this.#hud(); j.son.mode(grand ? 'boss' : 'combat'); j.son.effet('eveil');
