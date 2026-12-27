@@ -155,6 +155,21 @@ Se lance à la fin du deuxième, ou depuis l'écran titre.
 - **Fin écoutée :** Aria revient, Lior joue avec elle la berceuse entière (Mi Fa La Si La Sol Fa Ré Do) à son rythme.
 - **Fin combattue :** les voix reviennent, sauf celle de Vibrisse ; la berceuse reste inachevée.
 
+### Difficulté
+Trois niveaux, au choix dans les réglages. Les valeurs sont dans `NIVEAUX` (`src/regles.js`) et vérifiées par simulation.
+
+| Niveau | PV des ennemis | PV des gardiens | Attaque | Parade |
+|---|---|---|---|---|
+| Douce | × 0,9 | × 1,1 | telle quelle | ± 0,35 s |
+| Normale (au départ) | × 1,1 | × 1,4 | + 1 | ± 0,25 s |
+| Virtuose | × 1,4 | × 1,8 | + 2 | ± 0,16 s |
+
+- **Coup de pouce :** en Douce et en Normale, chaque défaite retire 1 à l'attaque pour l'essai suivant, deux fois au plus.
+- **Note répétée :** dans une même suite, la deuxième vaut 70 %, la troisième 50 %.
+- **Accords majeurs :** 16 dégâts, 22 s'ils contiennent la faiblesse. **Parade :** moitié des dégâts, arrondie vers le bas.
+- **Avec un vrai piano :** la tolérance de parade ne descend jamais sous 0,25 s.
+- Ces valeurs remplacent celles données plus haut pour les accords, les PV et l'attaque.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.
