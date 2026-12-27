@@ -188,6 +188,8 @@ Bouton « Lire les notes » sur l'écran titre. Aucun chronomètre, aucune défa
 
 **Clé de fa :** choix sur le même écran. Mêmes quatre paliers, une octave plus bas (Do3 à Si3, sans ligne supplémentaire) ; les trois repères sont Do, Fa et La. Les progrès et résultats sont séparés de ceux de la clé de sol. L'aventure reste en clé de sol. Le micro reconnaît le nom de la note, pas son octave.
 
+**Deux clés :** la grande portée du piano, clé de sol en haut et clé de fa en bas. Mêmes paliers, avec les notes des deux clés (16, 20, 28 questions, puis 6 phrases où les mains alternent). Chaque réponse compte dans les progrès de sa clé ; les meilleurs résultats sont gardés à part.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.

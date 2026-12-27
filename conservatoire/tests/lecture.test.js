@@ -15,3 +15,7 @@ test('hauteurs exactes en clé de fa : Fa sur la ligne de la clé, La en haut, D
   assert.deepEqual(NOTES.map(n => L.yNote(n, 'fa')), [25, 20, 15, 10, 5, 0, -5]); // lignes : Sol 40, Si 30, Ré 20, Fa 10, La 0
   const s = L.svgLecture(['Fa'], L.neuve(), 'progres', COULEURS, false, 0, 'fa'); assert.match(s, /cy="10" rx/); assert.doesNotMatch(L.svgLecture(['Do'], L.neuve(), 'progres', COULEURS, false, 0, 'fa'), /H61"/); assert.match(L.svgLecture(['Fa'], { ...L.neuve(), Fa: 8 }, 'progres', COULEURS, false, 0, 'fa'), /quatrième ligne/);
 });
+test('grande portée : chaque note sur sa portée, réponse donnée pour une seule', () => {
+  const s = L.svgGrande(['Do', 'Do'], ['sol', 'fa'], COULEURS); assert.doesNotMatch(s, /<text|ff7a4d/); assert.match(s, /clé de sol, sous la portée.* ; clé de fa, dans le deuxième interligne/); assert.equal(s.match(/<ellipse/g).length, 2); assert.equal(L.svgGrande(['Do', 'Do'], ['sol', 'fa'], COULEURS, 1).match(/<text/g).length, 1);
+  assert.equal(L.svgLecture(['Ré', 'Fa', 'Ré'], {}, 'toujours', COULEURS, false, 0, 'fa', 0).match(/<text/g).length, 1); assert.doesNotMatch(L.svgLecture(['Ré'], {}, 'toujours', COULEURS, false, 0, 'fa', -1), /<text|aria-label="Ré/);
+});
