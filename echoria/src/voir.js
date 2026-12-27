@@ -7,7 +7,12 @@ import { contour } from './style.js';
 import { U } from './decor.js';
 const q = new URLSearchParams(location.search), n = (k, d) => q.has(k) ? +q.get(k) : d, v3 = (k, d) => q.has(k) ? q.get(k).split(',').map(Number) : d;
 const R = creerRendu(document.getElementById('c')); U.uT.value = n('t', 1.2);
-if (q.has('perso')) {
+if (q.has('lior')) { // voir.html?lior=repos&te=.4&angle=0&mine=joie
+  const { creerLior } = await import('./perso/lior.js'), l = await creerLior(); R.s.background = new T.Color(0x6d7bb0); R.s.add(new T.HemisphereLight(0xc8c6ff, 0x5a4660, 1.7), l.groupe);
+  const k = new T.DirectionalLight(0xffdcb0, 3); k.position.set(-4, 8, 8); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.normalBias = .03; const b = new T.DirectionalLight(0x8fa8ff, 1.6); b.position.set(6, 5, -7); R.s.add(k, b);
+  l.jouer(q.get('lior') || 'repos'); l.mine(q.get('mine') || 'calme'); l.maj(n('te', .4)); l.maj(.001); l.groupe.rotation.y = n('angle', 0); R.cam.fov = n('fov', 30); R.cam.updateProjectionMatrix();
+  const y = n('y', 1.4), d = n('d', 6.6); R.cam.position.set(n('x', 0), y + n('h', .2), d); R.cam.lookAt(n('x', 0), y, 0);
+} else if (q.has('perso')) {
   R.s.background = new T.Color(0x3a3c55); const [f, ids] = q.get('perso').split(':'), m = await import(`./perso/${f}.js`), L = ids.split(',');
   R.s.add(new T.HemisphereLight(0xb8b6ff, 0x4a3a50, 1.7)); const k = new T.DirectionalLight(0xffd0a0, 3); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); Object.assign(k.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); k.shadow.normalBias = .04; const b = new T.DirectionalLight(0x8fa8ff, 2); b.position.set(6, 5, -7); R.s.add(k, b);
   const s = new T.Mesh(new T.CircleGeometry(14, 48), new T.MeshStandardMaterial({ color: 0x4c4a63, roughness: 1 })); s.rotation.x = -Math.PI / 2; s.receiveShadow = true; R.s.add(s);

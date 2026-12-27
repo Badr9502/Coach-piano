@@ -1,6 +1,7 @@
 """Lior pour Echoria, d'après l'illustration du PDF : couleurs, broderies, argent, squelette, animations. La tête est ajoutée par src/lior.js.
 1. node alleger.mjs modele.glb lior.json
-2. python lior.py lior.json ../modeles/lior.glb   (modules bpy et scipy)"""
+2. python lior.py lior.json ../modeles/lior.glb   (modules bpy et scipy)
+3. python lior_broder.py SORTIE_ETAPE_2 ../modeles/lior.glb   (ajoute broderies, boutons, métal)"""
 import bpy, json, sys, math
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -123,7 +124,7 @@ for nom_,typ,sp,taille,ech in[('normale','NORMAL','Non-Color',2048,1),('couleur'
     im=IM[nom_]=bpy.data.images.new(nom_,taille,taille); im.colorspace_settings.name=sp; tn=nt.nodes.new('ShaderNodeTexImage'); tn.image=im; tn.name=nom_; nt.nodes.active=tn; sc.cycles.samples=ech; sc.world=sc.world or bpy.data.worlds.new('m'); bpy.ops.object.bake(type=typ); print('cuit',nom_,flush=True)
 c=np.array(IM['couleur'].pixels[:]).reshape(2048,2048,4); o_=np.array(IM['ombre'].pixels[:]).reshape(1024,1024,4)[...,:1].repeat(2,0).repeat(2,1); c[...,:3]*=.45+.55*np.clip(o_*1.25,0,1); c[...,3]=1; IM['couleur'].pixels.foreach_set(c.astype(np.float32).ravel()); IM['couleur'].update()
 np.savez(out+'.npz',P=P,F=F,uv=np.array([l.uv[:] for l in me.uv_layers.active.data]),fork=fork,tl=tl)
-exec(open(__file__.rsplit('/',1)[0]+'/lior_peinture.py').read())
+exec(open(__file__.rsplit('/',1)[0]+'/lior_positions.py').read())
 nt.nodes.remove(nt.nodes['ombre']); nt.links.new(nt.nodes['couleur'].outputs[0],bs.inputs['Base Color']); nm=nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(nt.nodes['normale'].outputs[0],nm.inputs['Color']); nt.links.new(nm.outputs[0],bs.inputs['Normal'])
 for q in IM.values(): q.pack()
 bpy.data.objects.remove(hob); bpy.context.view_layer.objects.active=ob
