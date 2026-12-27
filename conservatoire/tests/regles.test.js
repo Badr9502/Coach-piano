@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { creerCombat, jugement, resoudreTour, attaquer, finTour, issue, peutJouer } from '../src/regles.js';
+import { creerCombat, jugement, resoudreTour, attaquer, finTour, issue, peutJouer, accord, nomAccord, NOTES, debutJuste, anneau } from '../src/regles.js';
 const T = ['Do','Mi','Sol','La'], n = (...x) => x.map(note => ({ note, mult: 1 }));
 const c = (types, notes = T, h = () => 0) => creerCombat(types, notes, h);
 test('jugement du rythme', () => {
@@ -47,4 +47,23 @@ test('défaite', () => { const e = c(['feutre']); e.pv = 3; attaquer(e, 0, false
 test('le familier protège une fois quand Lior est en danger', () => {
   const e = creerCombat(['tacet'], T, () => 0, true); attaquer(e, 0, false); assert.equal(e.pv, 25); e.pv = 12;
   const ev = attaquer(e, 0, false); assert.ok(ev.some(x => x.type === 'familier')); assert.equal(e.pv, 12); attaquer(e, 0, false); assert.equal(e.pv, 7);
+});
+test('Brise rend un souffle, Écho double la note suivante, Trille frappe deux fois', () => {
+  const e = c(['tacet'], NOTES); e.ennemis[0].faible = 'La'; resoudreTour(e, n('Ré'), 0); assert.equal(e.ennemis[0].pv, 45); assert.equal(e.souffle, 4);
+  resoudreTour(e, n('Fa', 'Do', 'Do'), 0); assert.equal(e.ennemis[0].pv, 31); const f = c(['feutre'], NOTES); resoudreTour(f, n('Si'), 0); assert.equal(f.ennemis[0].pv, 14);
+});
+test('les six accords de la gamme, et rien pour Si Ré Fa', () => {
+  assert.equal(nomAccord(['La', 'Fa', 'Do']), 'Fa majeur'); assert.equal(nomAccord(['Ré', 'Sol', 'Si']), 'Sol majeur'); assert.equal(accord(['Ré', 'Fa', 'La']), 'mineur'); assert.equal(accord(['Si', 'Sol', 'Mi']), 'mineur'); assert.equal(accord(['Si', 'Ré', 'Fa']), null);
+});
+test('l’Anche vole un souffle seulement sans parade, jamais sous zéro', () => {
+  const e = c(['anche'], NOTES); attaquer(e, 0, true); assert.equal(e.souffle, 4); attaquer(e, 0, false); assert.equal(e.souffle, 3); e.souffle = 0; attaquer(e, 0, false); assert.equal(e.souffle, 0);
+});
+test('Fermata change parmi Ré, Fa, Si et peut être apaisée', () => {
+  const e = c(['fermata'], NOTES); finTour(e); finTour(e); assert.equal(e.ennemis[0].faible, 'Fa'); e.ennemis[0].pv = 5; assert.ok(resoudreTour(e, n('Mi', 'Fa', 'La'), 0).some(x => x.type === 'apaise'));
+});
+test('une fausse note avant la mélodie ne la gâche pas', () => {
+  const m = ['Mi', 'Fa', 'La']; assert.equal(debutJuste(['Do', 'Mi', 'Fa'], m), 2); assert.equal(debutJuste(['Mi', 'Fa', 'La'], m), 3); assert.equal(debutJuste(['Do', 'Do'], m), 0); assert.equal(debutJuste([], m), 0);
+});
+test('point d’orgue : l’anneau s’arrête un temps, puis se ferme pile à l’heure', () => {
+  assert.equal(anneau(1, 2), .5); assert.equal(anneau(2, 2), 1); assert.equal(anneau(1.2, 2, .75), .55); assert.equal(anneau(1.8, 2, .75), .55); assert.ok(anneau(2.7, 2, .75) < 1); assert.equal(anneau(2.75, 2, .75), 1);
 });

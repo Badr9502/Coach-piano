@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as L from '../src/lecture.js';
 import { NOTES, COULEURS } from '../src/regles.js';
-test('hauteurs exactes en clé de sol', () => { assert.deepEqual(NOTES.map(L.yNote), [50, 40, 30, 25]); }); // lignes à y = 0, 10, 20, 30, 40
+test('hauteurs exactes en clé de sol', () => { assert.deepEqual(NOTES.map(L.yNote), [50, 45, 40, 35, 30, 25, 20]); }); // lignes à y = 0, 10, 20, 30, 40
 test('le nom disparaît, puis la couleur, puis tout revient après une erreur', () => {
   const l = L.neuve(), v = () => [L.montreNom(l, 'Mi', 'progres'), L.montreCouleur(l, 'Mi', 'progres')]; assert.deepEqual(v(), [true, true]);
   for (let i = 0; i < 3; i++) L.apprendre(l, 'Mi', true); assert.deepEqual(v(), [false, true]); assert.deepEqual(L.sues(l), ['Mi']);
@@ -9,4 +9,4 @@ test('le nom disparaît, puis la couleur, puis tout revient après une erreur', 
 });
 test('réglages toujours et jamais', () => { const l = L.neuve(); assert.equal(L.montreNom(l, 'Do', 'jamais'), false); l.Do = 8; assert.equal(L.montreNom(l, 'Do', 'toujours'), true); });
 test('la consigne ne révèle le nom que s’il est affiché', () => { const l = L.neuve(); assert.match(L.svgLecture(['Sol'], l, 'progres', COULEURS), />Sol</); l.Sol = 3; assert.doesNotMatch(L.svgLecture(['Sol'], l, 'progres', COULEURS), /Sol/); });
-test('progrès abîmés réparés', () => { assert.deepEqual(L.valider({ Do: 'x', Mi: 99, Sol: -4 }), { Do: 0, Mi: 8, Sol: 0, La: 0 }); assert.deepEqual(L.valider(null), L.neuve()); });
+test('progrès abîmés réparés', () => { assert.deepEqual(L.valider({ Do: 'x', Mi: 99, Sol: -4 }), { ...L.neuve(), Mi: 8 }); assert.deepEqual(L.valider(null), L.neuve()); });

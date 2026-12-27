@@ -1,5 +1,5 @@
 // Mode piano : reconnaît, une par une, les notes jouées devant le micro.
-const CLASSES = { 0: 'Do', 4: 'Mi', 7: 'Sol', 9: 'La' };
+const CLASSES = { 0: 'Do', 2: 'Ré', 4: 'Mi', 5: 'Fa', 7: 'Sol', 9: 'La', 11: 'Si' };
 export function hauteur(buf, sr, seuil = .15) { // méthode YIN
   const max = Math.min(buf.length >> 1, Math.floor(sr / 60)), min = Math.floor(sr / 2100), w = buf.length - max, d = new Float32Array(max); let cumul = 0; d[0] = 1;
   for (let k = 1; k < max; k++) { let s = 0; for (let i = 0; i < w; i += 2) { const x = buf[i] - buf[i + k]; s += x * x; } cumul += s; d[k] = cumul ? s * k / cumul : 1; }

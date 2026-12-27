@@ -3,11 +3,11 @@
 Prototype de jeu de rôle musical original, en Three.js, sans étape de compilation.
 
 - **Jouer en local :** `python3 -m http.server` dans ce dossier, puis ouvrir `http://localhost:8000`.
-- **Commandes :** flèches ou ZQSD, notes `1` à `4`, agir `Espace`, changer de cible `Tab`, pause `Échap`. Tactile et manette aussi.
+- **Commandes :** flèches ou ZQSD, notes `1` à `7` (dans l'ordre des touches affichées), agir `Espace`, changer de cible `Tab`, pause `Échap`. Tactile et manette aussi.
 - **Lecture des notes :** les consignes sont écrites sur une portée en clé de sol. Le nom d'une note disparaît après 3 bonnes lectures, sa couleur après 6, et une erreur les ramène. Réglage « Noms des notes » : selon les progrès, toujours, jamais.
 - **Mode piano :** Pause, puis « Jouer avec mon piano ». Il faut une page https (ou localhost) et l'accès au micro.
 - **Tests des règles et du piano :** `npm test`
-- **Partie complète automatique :** `node outils/partie-auto.cjs URL DOSSIER [telephone] [frapper]` (Playwright requis)
+- **Partie complète automatique :** `node outils/partie-auto.cjs URL DOSSIER [telephone] [frapper] [suite]` (`suite` : deuxième mouvement) (Playwright requis)
 - **Autres cas (échos, défaite, sauvegarde, modèle absent) :** `node outils/verifs.cjs URL DOSSIER`
 
 ## Remplacer un modèle

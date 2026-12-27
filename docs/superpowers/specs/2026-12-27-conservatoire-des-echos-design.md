@@ -119,6 +119,25 @@ Demande de l'auteur du projet : le jeu apprend aussi à lire une partition.
   lectures, la couleur après 6 ; une erreur retire 2 points. La progression reste d'une partie à l'autre.
 - Lire et jouer en rythme sont jugés à part : une bonne note jouée trop tôt compte comme bien lue.
 
+### Deuxième mouvement : l'aile des Vents
+Se lance à la fin du premier, ou depuis l'écran titre. Le choix fait face à Tacet change l'ouverture.
+
+| Salle | Nouveauté | Porte |
+|---|---|---|
+| Le Passage des Soufflets | Ré | Do Ré Mi |
+| La Volière des Flûtes | deux Anches, puis Si | Sol Si Ré, dans tous les ordres |
+| La Chambre nº 4 | Sourdine et Anche, puis Fa, la voix de Vibrisse | la gamme entière |
+| Le Grand Orgue | Fermata | la berceuse Mi Fa La |
+
+- **Ré, Brise :** 3 dégâts, rend 1 souffle. **Fa, Écho :** 2 dégâts, double la note suivante.
+  **Si, Trille :** frappe deux fois 2 dégâts.
+- **Accords :** Do, Fa et Sol majeurs frappent ; La, Ré et Mi mineurs soignent et protègent.
+- **Anche siffleuse :** 12 PV, attaque 3, craint Ré, vole 1 souffle si l'attaque n'est pas parée.
+- **Fermata :** 54 PV, attaque 5, faiblesse qui change (Ré, Fa, Si). Un tour sur deux, un point d'orgue
+  arrête l'anneau de parade pendant un temps.
+- **Révélation :** l'élève effacée s'appelle Aria, et le Silence est ce qu'il reste d'elle sans sa voix.
+- **Clavier :** les chiffres suivent l'ordre des touches affichées.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.

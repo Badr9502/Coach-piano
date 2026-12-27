@@ -1,10 +1,13 @@
 // Tempo, musique originale jouée par couches, notes de Lior et effets.
-export const FREQ = { Do: 261.63, Mi: 329.63, Sol: 392, La: 440 };
+export const FREQ = { Do: 261.63, Ré: 293.66, Mi: 329.63, Fa: 349.23, Sol: 392, La: 440, Si: 493.88 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
-const BASSE = [45, 41, 48, 43], ACC = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]];
-const CHANT = [69, 0, 72, 0, 71, 69, 0, 0, 65, 0, 69, 0, 72, 0, 0, 0, 67, 0, 76, 74, 0, 72, 0, 0, 71, 0, 67, 0, 62, 0, 64, 0];
+// un thème par mouvement : cordes en la mineur, puis vents en mode de ré
+const THEMES = [
+  { basse: [45, 41, 48, 43], acc: [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]], chant: [69, 0, 72, 0, 71, 69, 0, 0, 65, 0, 69, 0, 72, 0, 0, 0, 67, 0, 76, 74, 0, 72, 0, 0, 71, 0, 67, 0, 62, 0, 64, 0] },
+  { basse: [50, 43, 41, 45], acc: [[57, 62, 65], [55, 59, 62], [57, 60, 65], [57, 60, 64]], chant: [74, 0, 0, 76, 77, 0, 76, 0, 74, 0, 71, 0, 67, 0, 0, 0, 69, 0, 0, 72, 77, 0, 76, 74, 72, 0, 0, 71, 69, 0, 0, 0], vents: true },
+];
 export class Son {
-  constructor() { this.ctx = null; this.tempo = 80; this.couches = 0; this.mode = 'calme'; this.vol = .8; this.sourdine = 1; this.dernierSon = -9; }
+  constructor() { this.ctx = null; this.tempo = 80; this.couches = 0; this.theme = 0; this.mode = 'calme'; this.vol = .8; this.sourdine = 1; this.dernierSon = -9; }
   demarrer() {
     if (this.ctx) { this.ctx.resume(); return; }
     const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -34,10 +37,10 @@ export class Son {
     while (this.prochain < c.currentTime + .18) { this.#jouerTemps(this.pas, this.prochain); this.#jouerTemps(this.pas + 1, this.prochain + this.temps1 / 2); this.pas += 2; this.prochain += this.temps1; }
   }
   #jouerTemps(p, t) {
-    const m = (p >> 3) % 4, q = p % 8, n = this.couches, combat = this.mode !== 'calme', M = this.musique, d = this.temps1;
+    const { basse: BASSE, acc: ACC, chant: CHANT, vents } = THEMES[this.theme], chanter = (h, v) => vents ? this.#voix(hz(h), t, this.temps1 * .95, v * .75, 'triangle', this.musique, .07, 1900) : this.#corde(hz(h), t, v, this.musique), m = (p >> 3) % 4, q = p % 8, n = this.couches, combat = this.mode !== 'calme', M = this.musique, d = this.temps1;
     if (q === 0) { this.#voix(hz(BASSE[m]), t, d * 3.8, .16, 'triangle', M, .3); if (n >= 1 || combat) ACC[m].forEach(x => this.#voix(hz(x - (combat ? 12 : 0)), t, d * 4, .035, 'sawtooth', M, .9, 700)); }
     if (n >= 1 && !combat) this.#corde(hz(ACC[m][[0, 1, 2, 1][q % 4]] + (q > 3 ? 12 : 0)), t, .07, M);
-    if (n >= 2 && CHANT[p % 32]) this.#corde(hz(CHANT[p % 32]), t, .11, M);
+    if (n >= 2 && CHANT[p % 32]) chanter(CHANT[p % 32], .11);
     if (n >= 3 && q === 4) ACC[m].forEach(x => this.#voix(hz(x + 12), t, d * 2.5, .018, 'sine', M, .6));
     if (combat) {
       if (q % 2 === 0) this.#voix(hz(BASSE[m]), t, d * .4, .2, 'triangle', M, .01);

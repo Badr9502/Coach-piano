@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Le Conservatoire des Échos</title>
-<meta name="claude:search" content="Jeu de rôle original en 3D dans une école de musique plongée dans la nuit. On apprend à lire les notes sur une portée en clé de sol. On explore quatre salles, on joue des notes pour éclairer et ouvrir des portes, et on affronte des créatures au tour par tour en rythme. Se joue au tactile, au clavier ou à la manette."><link rel="stylesheet" href="style.css">
+<meta name="claude:search" content="Jeu de rôle original en 3D dans une école de musique plongée dans la nuit. On apprend à lire les notes sur une portée en clé de sol. On explore huit salles en deux mouvements, on joue des notes pour éclairer et ouvrir des portes, et on affronte des créatures au tour par tour en rythme. Se joue au tactile, au clavier ou à la manette."><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script></head>
 <body data-etat="charge">
 <canvas id="scene" aria-label="Scène du jeu"></canvas><div id="voile"></div>
@@ -10,13 +10,13 @@
 <div id="annonce" aria-live="polite"></div><div id="anneau"><i></i><b></b></div><div id="flottants"></div>
 <footer id="bas"><div id="joystick" aria-label="Se déplacer"><i></i></div><div id="jouer"><div id="suite"></div><div id="portee"></div></div><button id="agir" data-jeu="1"></button></footer>
 <button id="dialogue" data-jeu="1"><b></b><p></p><div id="dportee"></div><small>Continuer</small></button>
-<section id="titre" class="ecran"><h1>Le Conservatoire des Échos</h1><p>Le Silence a volé toutes les voix. Il reste la tienne.</p><div class="choix"><button id="continuer" hidden>Continuer</button><button id="nouveau">Nouvelle partie</button><button id="ouvrirreg">Réglages</button></div><small id="aide">Bouger : flèches ou ZQSD · Notes : 1 2 3 4 · Agir : Espace<br>Un casque rend la musique plus belle.</small></section>
+<section id="titre" class="ecran"><h1>Le Conservatoire des Échos</h1><p>Le Silence a volé toutes les voix. Il reste la tienne.</p><div class="choix"><button id="continuer" hidden>Continuer</button><button id="nouveau">Nouvelle partie</button><button id="mouvement2">Deuxième mouvement</button><button id="ouvrirreg">Réglages</button></div><small id="aide">Bouger : flèches ou ZQSD · Notes : 1 à 7 · Agir : Espace<br>Un casque rend la musique plus belle.</small></section>
 <section id="pause" class="ecran" role="dialog" aria-label="Pause et réglages"><h2>Pause</h2><div class="reglages">
 <label>Volume<input id="rvol" type="range" min="0" max="1" step=".05"></label><label>Luminosité<input id="rlum" type="range" min=".7" max="2" step=".05"></label>
 <label>Qualité<select id="rqual"><option value="auto">Automatique</option><option value="haute">Haute</option><option value="basse">Légère</option></select></label>
 <label>Secousses de caméra<input id="rsec" type="checkbox"></label><label>Noms des notes<select id="rnom"><option value="progres">Selon mes progrès</option><option value="toujours">Toujours</option><option value="jamais">Jamais</option></select></label><label>Bonus de rythme<input id="rryt" type="checkbox"></label></div>
-<div class="reglages"><button id="bpiano">Jouer avec mon piano</button><button id="bregler" hidden>Mesurer le retard du micro</button><p id="tpiano" aria-live="polite">Le micro reconnaît Do, Mi, Sol et La, une note à la fois. Un accord se joue en trois notes successives.</p></div>
+<div class="reglages"><button id="bpiano">Jouer avec mon piano</button><button id="bregler" hidden>Mesurer le retard du micro</button><p id="tpiano" aria-live="polite">Le micro reconnaît les touches blanches, de Do à Si, une note à la fois. Un accord se joue en trois notes successives.</p></div>
 <div class="choix"><button id="reprendre">Reprendre</button><button id="quitter">Écran titre</button></div></section>
-<section id="fin" class="ecran"><h2>Fin du premier mouvement</h2><p id="bilan"></p><div class="choix"><button id="rejouer">Écran titre</button></div></section>
+<section id="fin" class="ecran"><h2 id="fintitre">Fin du premier mouvement</h2><p id="bilan"></p><div class="choix"><button id="suivant" hidden>Deuxième mouvement</button><button id="rejouer">Écran titre</button></div></section>
 <div id="chargement">Accordage des instruments…</div>
 <script type="module" src="src/jeu.js"></script></body></html>
