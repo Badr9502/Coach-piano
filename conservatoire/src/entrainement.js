@@ -6,6 +6,8 @@ export const PALIERS = {
   gamme: { nom: 'Toute la gamme', detail: 'de Do à Si', notes: NOTES, questions: 20, long: 1 },
   phrases: { nom: 'Petites phrases', detail: 'quatre notes à la suite', notes: NOTES, questions: 6, long: 4 },
 };
+// en clé de fa, les repères sont le Fa que montre la clé, et ses voisins d'accord
+export const paliers = (clef = 'sol') => clef === 'fa' ? { ...PALIERS, trois: { ...PALIERS.trois, detail: 'Do, Fa, La', notes: ['Do', 'Fa', 'La'] } } : PALIERS;
 export const suivant = cle => { const l = Object.keys(PALIERS); return l[l.indexOf(cle) + 1] ?? null; };
 // une note peu connue ou ratée revient plus souvent ; jamais deux fois la même de suite
 function tirer(l, avant) {
@@ -19,8 +21,8 @@ function poser(l) {
   while (q.length < l.long) q.push(tirer(l, q.at(-1) ?? avant));
   l.presente = l.long === 1 && !l.vues.has(q[0]) && l.lecture[q[0]] === 0; l.question = q; q.forEach(n => l.vues.add(n));
 }
-export function creer(cle, lecture, hasard = Math.random) {
-  const P = PALIERS[cle], l = { cle, ...P, lecture, hasard, question: null, k: 0, fait: 0, faute: false, presente: false, vues: new Set, arevoir: [], ratees: {}, lues: 0, justes: 0, temps: 0, fini: false }; poser(l); return l;
+export function creer(cle, lecture, hasard = Math.random, clef = 'sol') {
+  const P = paliers(clef)[cle], l = { cle, clef, ...P, lecture, hasard, question: null, k: 0, fait: 0, faute: false, presente: false, vues: new Set, arevoir: [], ratees: {}, lues: 0, justes: 0, temps: 0, fini: false }; poser(l); return l;
 }
 export const attendue = l => l.question[l.k];
 // Renvoie { juste, note, compte } ; « compte » : vrai seulement au premier essai d'une note que l'on n'a pas montrée

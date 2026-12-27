@@ -8,7 +8,7 @@ const monde = new Monde($('scene')), son = new Son; let lior, fam, famVisible = 
 let suite = [], echecs = 0, ratees = 0, concert = null, lecon = null, mvt = 0, ouverte = false, attentes = [], dial = null, tour = null, parade = null, derniereAnim = 0;
 const pos = new T.Vector3; let cap = Math.PI;
 const attendre = s => new Promise(ok => attentes.push({ s, ok }));
-const garder = () => ecrire({ reglages: reg, partie: sauv.partie, lecture: sauv.lecture, tacet: sauv.tacet, fermata: sauv.fermata, records: sauv.records });
+const garder = () => ecrire({ reglages: reg, partie: sauv.partie, lecture: sauv.lecture, tacet: sauv.tacet, fermata: sauv.fermata, records: sauv.records, lectureFa: sauv.lectureFa, recordsFa: sauv.recordsFa });
 const lire1 = (notes, tenu) => Lec.svgLecture(notes, sauv.lecture, reg.noms, R.COULEURS, tenu), lu = (notes, juste = true) => { notes.forEach(n => Lec.apprendre(sauv.lecture, n, juste)); garder(); };
 const etat = e => { D.etat = e; };
 let ta; function annoncer(t, d = 1.6) { $('annonce').textContent = t; $('annonce').classList.add('on'); clearTimeout(ta); ta = setTimeout(() => $('annonce').classList.remove('on'), d * 1000); }
@@ -158,29 +158,32 @@ async function jouerConcert() {
 }
 // ---------------------------------------------------------------- entraînement
 const bouton = (texte, f) => { const b = document.createElement('button'); b.textContent = texte; b.onclick = f; return b; };
+// chaque clé a ses propres progrès ; ceux de la clé de sol servent aussi dans l'aventure
+const progresDe = clef => clef === 'fa' ? { lecture: sauv.lectureFa, records: sauv.recordsFa } : { lecture: sauv.lecture, records: sauv.records };
 function choisirPalier() {
-  session++; attentes = []; lecon = null; son.demarrer(); son.volume(reg.volume); son.baisser(piano.actif); const sues = Lec.sues(sauv.lecture);
-  $('ptitre').textContent = 'Lire les notes'; $('ptexte').textContent = `${sues.length === R.NOTES.length ? 'Tu sais lire toute la gamme.' : sues.length ? `Tu sais déjà lire : ${sues.join(', ')}.` : 'Une note apparaît sur la portée, tu la joues.'} Pas de chronomètre : prends ton temps.`;
-  $('paliers').replaceChildren(...Object.entries(Ent.PALIERS).map(([c, P]) => { const b = bouton('', () => commencerLecon(c)), r = sauv.records[c]; b.innerHTML = `<b>${P.nom}</b><span>${P.detail}</span><small>${r == null ? 'À découvrir' : `Meilleur résultat : ${r} %`}</small>`; return b; })); $('paliers').hidden = false; $('pchoix').replaceChildren(bouton('Écran titre', titre)); etat('palier');
+  session++; attentes = []; lecon = null; son.demarrer(); son.volume(reg.volume); son.baisser(piano.actif); const clef = reg.clef === 'fa' ? 'fa' : 'sol', { lecture, records } = progresDe(clef), sues = Lec.sues(lecture);
+  $('ptitre').textContent = 'Lire les notes'; $('ptexte').textContent = `${sues.length === R.NOTES.length ? `Tu sais lire toute la gamme en clé de ${clef}.` : sues.length ? `En clé de ${clef}, tu sais déjà lire : ${sues.join(', ')}.` : 'Une note apparaît sur la portée, tu la joues.'} Pas de chronomètre : prends ton temps.`;
+  $('clefs').hidden = false; $('clefs').replaceChildren(...[['sol', 'Clé de sol', 'main droite'], ['fa', 'Clé de fa', 'main gauche']].map(([k, nom, main]) => { const b = bouton('', () => { reg.clef = k; garder(); choisirPalier(); $('clefs').querySelector('[aria-pressed=true]').focus(); }); b.innerHTML = `${Lec.svgCle(k)}<b>${nom}</b><small>${main}</small>`; b.setAttribute('aria-pressed', k === clef); return b; }));
+  $('paliers').replaceChildren(...Object.entries(Ent.paliers(clef)).map(([c, P]) => { const b = bouton('', () => commencerLecon(c, clef)), r = records[c]; b.innerHTML = `<b>${P.nom}</b><span>${P.detail}</span><small>${r == null ? 'À découvrir' : `Meilleur résultat : ${r} %`}</small>`; return b; })); $('paliers').hidden = false; $('pchoix').replaceChildren(bouton('Écran titre', titre)); etat('palier');
 }
-function commencerLecon(c) { son.demarrer(); son.baisser(true); lecon = { l: Ent.creer(c, sauv.lecture), t: son.temps() }; $('lnom').textContent = Ent.PALIERS[c].nom; etat('lecon'); dessinerNotes(); montrerLecon(lecon.l.presente ? '' : lecon.l.long > 1 ? 'Joue les notes l’une après l’autre' : piano.actif ? 'Joue la note sur ton piano' : 'Quelle est cette note ?'); }
+function commencerLecon(c, clef) { son.demarrer(); son.baisser(true); lecon = { l: Ent.creer(c, progresDe(clef).lecture, Math.random, clef), t: son.temps() }; $('lnom').textContent = `${Ent.PALIERS[c].nom}, clé de ${clef}`; etat('lecon'); dessinerNotes(); montrerLecon(lecon.l.presente ? '' : lecon.l.long > 1 ? 'Joue les notes l’une après l’autre' : piano.actif ? 'Joue la note sur ton piano' : 'Quelle est cette note ?'); }
 // la question reste ivoire et sans nom : la couleur des touches donnerait la réponse
 function montrerLecon(dit, ton = '') {
   const l = lecon.l, n = Ent.attendue(l), vue = l.presente || l.faute, savoir = Object.fromEntries(R.NOTES.map(x => [x, vue && x === n ? 0 : 8])); $('lcompte').textContent = `${Math.min(l.fait + 1, l.questions)} / ${l.questions}`; $('lbarre').style.width = l.fait / l.questions * 100 + '%';
-  $('lportee').innerHTML = Lec.svgLecture(l.question, savoir, 'progres', R.COULEURS, false, l.k); $('ldit').className = ton; $('ldit').textContent = l.presente && !l.faute ? `${dit ? dit + ' ' : ''}Nouvelle note : ${n}, ${Lec.PORTEE[n].ou}. Joue‑la.` : dit; $('portee').querySelectorAll('.note').forEach(b => b.classList.toggle('montree', vue && b.dataset.note === n));
+  $('lportee').innerHTML = Lec.svgLecture(l.question, savoir, 'progres', R.COULEURS, false, l.k, l.clef); $('ldit').className = ton; $('ldit').textContent = l.presente && !l.faute ? `${dit ? dit + ' ' : ''}Nouvelle note : ${n}, ${Lec.PORTEES[l.clef][n].ou}. Joue‑la.` : dit; $('portee').querySelectorAll('.note').forEach(b => b.classList.toggle('montree', vue && b.dataset.note === n));
 }
 function repondreLecon(n, t, micro) {
-  const l = lecon.l, r = Ent.repondre(l, n, t - lecon.t); if (!r) return; if (r.compte) lu([r.note], r.juste);
-  if (!r.juste) { son.effet('refus'); return montrerLecon(`C’est un ${r.note}, ${Lec.PORTEE[r.note].ou}. Joue‑le.`, 'faux'); }
-  micro || son.note(n); monde.onde(pos, R.COULEURS[n], 10); if (r.compte) monde.eclats(pos.clone().setY(2.6), R.COULEURS[n], 24); lecon.t = t; if (l.fini) return finirLecon(); montrerLecon(`${r.compte ? 'Oui' : 'Voilà'}, ${n}.`, 'juste');
+  const l = lecon.l, r = Ent.repondre(l, n, t - lecon.t); if (!r) return; if (r.compte) { Lec.apprendre(l.lecture, r.note, r.juste); garder(); }
+  if (!r.juste) { son.effet('refus'); return montrerLecon(`C’est un ${r.note}, ${Lec.PORTEES[l.clef][r.note].ou}. Joue‑le.`, 'faux'); }
+  micro || son.note(n, 0, .34, l.clef === 'fa' ? .5 : 1); monde.onde(pos, R.COULEURS[n], 10); if (r.compte) monde.eclats(pos.clone().setY(2.6), R.COULEURS[n], 24); lecon.t = t; if (l.fini) return finirLecon(); montrerLecon(`${r.compte ? 'Oui' : 'Voilà'}, ${n}.`, 'juste');
 }
 function finirLecon() {
-  const { l } = lecon, b = Ent.bilan(l), avant = sauv.records[l.cle]; lecon = null; son.baisser(piano.actif); son.effet('accord'); if (avant == null || b.taux > avant) sauv.records[l.cle] = b.taux; garder();
-  $('ptitre').textContent = b.taux === 100 ? 'Sans une faute' : b.taux >= 85 ? 'Très belle lecture' : b.taux >= 60 ? 'Ça vient' : 'Continue, ça se construit'; $('paliers').hidden = true;
-  $('ptexte').innerHTML = `${b.lues ? `Bien lues du premier coup : ${b.justes} sur ${b.lues}` : 'Tu as découvert de nouvelles notes'}${b.justes ? `<br>Temps moyen : ${b.secondes.toFixed(1).replace('.', ',')} s par note` : ''}${b.revoir.length ? `<br><br>À revoir : ${b.revoir.slice(0, 3).map(n => `${n}, ${Lec.PORTEE[n].ou}`).join(' ; ')}` : ''}<br><br><small>Tes progrès comptent aussi dans l’aventure : les noms des notes que tu connais n’y sont plus affichés.</small>`;
-  $('pchoix').replaceChildren(...(b.conseil ? [bouton(`Essayer « ${Ent.PALIERS[b.conseil].nom} »`, () => commencerLecon(b.conseil))] : []), bouton('Recommencer', () => commencerLecon(l.cle)), bouton('Autres exercices', choisirPalier), bouton('Écran titre', titre)); etat('palier');
+  const { l } = lecon, b = Ent.bilan(l), { records } = progresDe(l.clef), avant = records[l.cle]; lecon = null; son.baisser(piano.actif); son.effet('accord'); if (avant == null || b.taux > avant) records[l.cle] = b.taux; garder();
+  $('ptitre').textContent = b.taux === 100 ? 'Sans une faute' : b.taux >= 85 ? 'Très belle lecture' : b.taux >= 60 ? 'Ça vient' : 'Continue, ça se construit'; $('paliers').hidden = $('clefs').hidden = true;
+  $('ptexte').innerHTML = `${b.lues ? `Bien lues du premier coup : ${b.justes} sur ${b.lues}` : 'Tu as découvert de nouvelles notes'}${b.justes ? `<br>Temps moyen : ${b.secondes.toFixed(1).replace('.', ',')} s par note` : ''}${b.revoir.length ? `<br><br>À revoir : ${b.revoir.slice(0, 3).map(n => `${n}, ${Lec.PORTEES[l.clef][n].ou}`).join(' ; ')}` : ''}<br><br><small>${l.clef === 'fa' ? 'La clé de fa a ses propres progrès. L’aventure, elle, se lit en clé de sol.' : 'Tes progrès comptent aussi dans l’aventure : les noms des notes que tu connais n’y sont plus affichés.'}</small>`;
+  $('pchoix').replaceChildren(...(b.conseil ? [bouton(`Essayer « ${Ent.PALIERS[b.conseil].nom} »`, () => commencerLecon(b.conseil, l.clef))] : []), bouton('Recommencer', () => commencerLecon(l.cle, l.clef)), bouton('Autres exercices', choisirPalier), bouton('Écran titre', titre)); etat('palier');
 }
-$('bentr').onclick = choisirPalier;
+$('bentr').onclick = () => choisirPalier();
 // ---------------------------------------------------------------- commandes
 function agir() { if (enPause) return; if (dial) return dial(); if (D.etat === 'combat' && tour && !tour.fini) return lancer(); }
 function cibler() { if (D.etat !== 'combat' || !combat) return false; const n = combat.ennemis.length; for (let k = 1; k <= n; k++) { const i = (combat.cible + k) % n; if (R.actif(combat.ennemis[i])) { combat.cible = i; break; } } majCombat(); return true; }

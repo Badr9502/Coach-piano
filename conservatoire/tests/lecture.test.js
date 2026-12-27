@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as L from '../src/lecture.js';
 import { NOTES, COULEURS } from '../src/regles.js';
-test('hauteurs exactes en clé de sol', () => { assert.deepEqual(NOTES.map(L.yNote), [50, 45, 40, 35, 30, 25, 20]); }); // lignes à y = 0, 10, 20, 30, 40
+test('hauteurs exactes en clé de sol', () => { assert.deepEqual(NOTES.map(n => L.yNote(n)), [50, 45, 40, 35, 30, 25, 20]); }); // lignes à y = 0, 10, 20, 30, 40
 test('le nom disparaît, puis la couleur, puis tout revient après une erreur', () => {
   const l = L.neuve(), v = () => [L.montreNom(l, 'Mi', 'progres'), L.montreCouleur(l, 'Mi', 'progres')]; assert.deepEqual(v(), [true, true]);
   for (let i = 0; i < 3; i++) L.apprendre(l, 'Mi', true); assert.deepEqual(v(), [false, true]); assert.deepEqual(L.sues(l), ['Mi']);
@@ -11,3 +11,7 @@ test('réglages toujours et jamais', () => { const l = L.neuve(); assert.equal(L
 test('la consigne ne révèle le nom que s’il est affiché', () => { const l = L.neuve(); assert.match(L.svgLecture(['Sol'], l, 'progres', COULEURS), />Sol</); l.Sol = 3; assert.doesNotMatch(L.svgLecture(['Sol'], l, 'progres', COULEURS), /Sol/); });
 test('progrès abîmés réparés', () => { assert.deepEqual(L.valider({ Do: 'x', Mi: 99, Sol: -4 }), { ...L.neuve(), Mi: 8 }); assert.deepEqual(L.valider(null), L.neuve()); });
 test('le soupir s’affiche sans note et les notes jouées s’estompent', () => { const s = L.svgLecture(['Soupir'], L.neuve(), 'jamais', COULEURS); assert.match(s, /chut/); assert.doesNotMatch(s, /ellipse/); assert.equal(L.svgLecture(['Do', 'Mi'], L.neuve(), 'progres', COULEURS, false, 1).match(/opacity="0.28"/g).length, 1); });
+test('hauteurs exactes en clé de fa : Fa sur la ligne de la clé, La en haut, Do dans le deuxième interligne', () => {
+  assert.deepEqual(NOTES.map(n => L.yNote(n, 'fa')), [25, 20, 15, 10, 5, 0, -5]); // lignes : Sol 40, Si 30, Ré 20, Fa 10, La 0
+  const s = L.svgLecture(['Fa'], L.neuve(), 'progres', COULEURS, false, 0, 'fa'); assert.match(s, /cy="10" rx/); assert.doesNotMatch(L.svgLecture(['Do'], L.neuve(), 'progres', COULEURS, false, 0, 'fa'), /H61"/); assert.match(L.svgLecture(['Fa'], { ...L.neuve(), Fa: 8 }, 'progres', COULEURS, false, 0, 'fa'), /quatrième ligne/);
+});

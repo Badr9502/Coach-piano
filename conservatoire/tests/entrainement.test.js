@@ -20,3 +20,4 @@ test('les notes mal connues reviennent plus souvent', () => {
   const s = { ...sues(), La: 1 }; let la = 0, d = 0; for (let g = 0; g < 60; g++) { const l = E.creer('gamme', s, graine(g)); while (!l.fini) { const n = E.attendue(l); la += n === 'La'; d += n === 'Do'; E.repondre(l, n, 1); } } assert.ok(la > d * 1.4, `${la} contre ${d}`);
 });
 test('records abîmés réparés', () => assert.deepEqual(E.validerRecords({ trois: 250, cinq: 'x' }), { trois: 100, cinq: null, gamme: null, phrases: null }));
+test('clé de fa : ses repères, les mêmes règles', () => { const l = E.creer('trois', neuve(), graine(2), 'fa'); assert.deepEqual(l.notes, ['Do', 'Fa', 'La']); assert.equal(l.clef, 'fa'); while (!l.fini) E.repondre(l, E.attendue(l), 1); assert.equal(E.bilan(l).taux, 100); assert.deepEqual(E.creer('trois', neuve()).notes, ['Do', 'Mi', 'Sol']); });
