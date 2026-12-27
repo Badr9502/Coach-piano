@@ -28,7 +28,7 @@ export function vivant(m, { vent = 0, feuille = false, herbe = false, matiere = 
       vec2 dq=vQ.xz-uC.xz;float an=atan(dq.y,dq.x);float e=length(dq)+max(0.,vQ.y-3.)*.3-uR+sin(an*5.+1.)*.35+sin(an*11.+vQ.y)*.2;
       float g=smoothstep(-1.3,1.3,e);float l=dot(outgoingLight,vec3(.3,.59,.11));
       outgoingLight+=vec3(1.,.72,.32)*vO*.55;
-      outgoingLight=mix(outgoingLight,min(l,.5)*vec3(.5,.6,.8)*.62+vec3(.004,.007,.016),g);outgoingLight+=vec3(1.,.7,.34)*exp(-e*e*5.)*${herbe ? '.10' : '.05'}*step(uR,40.);
+      outgoingLight=mix(outgoingLight,min(l,.5)*vec3(.54,.63,.8)*.8+vec3(.004,.007,.016),g);outgoingLight+=vec3(1.,.7,.34)*exp(-e*e*5.)*${herbe ? '.10' : '.05'}*step(uR,40.);
       #include <opaque_fragment>`);
     if (matiere) { // pierre ou écorce : grain, fissures et mousse calculés dans l'espace
       s.vertexShader = s.vertexShader.replace('varying float vH;', 'varying float vH;varying vec3 vNm;').replace('vH=position.y;', 'vH=position.y;vNm=normalize(mat3(modelMatrix)*normal);');
@@ -75,7 +75,7 @@ vec2 p=d.xz/(d.y+.16);float cl=fb(p*1.15+vec2(uT*.01,0.));float w=smoothstep(.47
 c=mix(c,mix(uN1,uN2,li)*(1.05-.55*smoothstep(.1,.6,y)),w*.82*uNu);
 vec2 g=floor(d.xy*190.);float st=step(.9965,h(g))*smoothstep(.2,.5,y)*(1.-w);c+=uEt*st*vec3(.9,.92,1.)*(.5+.5*sin(uT*2.+h(g+3.)*40.));
 float r=acos(clamp(m,-1.,1.));float disque=smoothstep(uRA,uRA*.965,r);float cr=.84+.2*fb(d.xy*34.)*1.3-.1;c=mix(c,uCA*cr,disque);c+=uCA*(exp(-r*7.)*.36);
-float l=dot(c,vec3(.3,.59,.11));c=mix(l*vec3(.42,.52,.74)*.62,c,uV);gl_FragColor=vec4(c,1.);
+float l=dot(c,vec3(.3,.59,.11));c=mix(l*vec3(.46,.55,.74)*.8,c,uV);gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;

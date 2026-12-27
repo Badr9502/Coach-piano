@@ -24,9 +24,9 @@ export class Recit {
   async parler(lignes, { fige = false } = {}) {
     if (!lignes?.length) return; const j = this.j, e = j.exp; let dernier;
     await dire(lignes, { son: j.son, surLigne: (qui, texte) => {
-      const a = this.acteurDe(qui); if (fige) return; if (!a) { if (!qui && !dernier) e.libre(); return; }
+      const a = this.acteurDe(qui); if (fige) return; if (!a) { if (!dernier) { const c = [...this.presents.entries()].filter(([k, q]) => !/^(sylvaria|jazzara|volkaris|nereide|solmara|neonys|noctaria)\d$/.test(k) && q.g.position.distanceTo(e.p) < 12).sort((p, q) => p[1].g.position.distanceTo(e.p) - q[1].g.position.distanceTo(e.p))[0]?.[1]; if (c) { e.capVers = c.g.position; e.cadrer(c, e.p); } else e.libre(); } return; }
       if (a === j.lior) { const c = dernier && dernier !== a ? dernier : [...this.presents.values()].sort((p, q) => p.g.position.distanceTo(e.p) - q.g.position.distanceTo(e.p))[0] ?? j.echos[0]; if (c && c.g.position.distanceTo(e.p) < 12) { e.capVers = c.g.position; e.cadrer(a, c.g.position); } else e.cadrer(a, e.p.clone().add(V(sin(e.cap), 0, cos(e.cap)))); j.lior.mine(/\?/.test(texte) ? 'surprise' : /!/.test(texte) ? 'joie' : 'calme', 2.4); }
-      else { e.capVers = a.g.position; if (j.echos.includes(a)) a.g.rotation.y = Math.atan2(e.p.x - a.g.position.x, e.p.z - a.g.position.z); e.cadrer(a, e.p); dernier = a; }
+      else { e.capVers = a.g.position; if (j.echos.includes(a) && e.tenu?.a !== a) e.tenir(a); e.cadrer(a, e.p); dernier = a; }
     } });
     e.capVers = null; e.libre();
   }
@@ -71,7 +71,7 @@ export class Recit {
     if (e === 'echo') P.push({ x: L.echo[0], z: L.echo[1], r: 3.4, texte: 'Approcher sans bruit', marque: true, haut: 3, quand: va(() => this.echo()) });
     if (e === 'enigme') P.push({ x: L.enigme[0], z: L.enigme[1], r: 3.4, texte: R.enigme.titre, marque: true, haut: 3, quand: va(() => this.enigme()) });
     if (e === 'instrument') P.push({ x: L.instrument[0], z: L.instrument[1], r: 3.4, texte: 'Prendre l’instrument', marque: true, haut: 4, quand: va(() => this.instrument()) });
-    if (e === 'boss') P.push({ x: L.boss[0], z: L.boss[1] + .5, r: 6, auto: true, marque: '#ff8a6a', haut: 5, quand: va(() => this.boss()) });
+    if (e === 'boss') P.push({ x: L.boss[0], z: L.boss[1] + .5, r: 6, auto: true, marque: '#ff8a6a', haut: 8.4, quand: va(() => this.boss()) });
     if (e === 'reveil') P.push({ x: j.exp.p.x, z: j.exp.p.z, r: 9, auto: true, quand: va(() => this.reveil()) });
     if (!e) { L.zones.forEach(([x, z], k) => P.push({ x, z: z - 1.5, r: 2.4, texte: 'Jouer un duel amical', marque: '#bfe4ff', haut: 2.4, quand: va(() => this.duelAmical(k)) })); P.push({ x: L.depart[0], z: L.depart[1], r: 2, texte: 'Ouvrir la carte du monde', marque: '#ffd24a', haut: 2.4, quand: () => j.ouvrirCarte() }); }
     if (this.rareVisible()) P.push({ x: L.echo[0], z: L.echo[1], r: 3.4, texte: `Rejoindre ${ECHOS[R.echo.id].nom}`, marque: '#d8b8ff', haut: 3, quand: va(() => this.rare()) });
@@ -142,7 +142,7 @@ export class Recit {
 
   // ---- le final
   async entrerFinal() { const L = this.j.decor.lieux; this.vider(); this.j.decor.symphonie?.(0); await this.faireVenir('maestro', L.boss[0], L.boss[1] - 4.4); }
-  pointsFinal() { const L = this.j.decor.lieux; return [{ x: L.boss[0], z: L.boss[1] + 1, r: 6.4, auto: true, marque: '#ffffff', haut: 5, quand: () => this.j.scenario(() => this.final()) }, { x: L.depart[0], z: L.depart[1] + 1, r: 1.8, texte: 'Redescendre', marque: '#bfe4ff', haut: 2.4, quand: () => this.j.ouvrirCarte() }]; }
+  pointsFinal() { const L = this.j.decor.lieux; return [{ x: L.boss[0], z: L.boss[1] + 1, r: 6.4, auto: true, marque: '#ffffff', haut: 8.6, quand: () => this.j.scenario(() => this.final()) }, { x: L.depart[0], z: L.depart[1] + 1, r: 1.8, texte: 'Redescendre', marque: '#bfe4ff', haut: 2.4, quand: () => this.j.ouvrirCarte() }]; }
   async final() {
     const s = this.s, j = this.j, B = FINAL.boss, c = j.decor.lieux.boss; await this.parler(B.avant); const ok = await this.combat({ centre: c, ennemis: ['maestro'], boss: true, rang: 8, duel: B.duel, retour: [c[0], c[1] + 12], avant: () => this.partir('maestro'), surPhase: async (n, a) => { await dire(B.phases[n - 2], { son: j.son }); if (n === 3) await this.symphonie(); } }); if (!ok) { await this.entrerFinal(); return; }
     await this.faireVenir('maestro', c[0], c[1] - 4.4); await this.parler(B.apres); const i = await choisir(B.choix.question, B.choix.options.map(o => o.texte), { son: j.son }), o = B.choix.options[i]; await this.parler(o.lignes); let note = 'Do';

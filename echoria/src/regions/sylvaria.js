@@ -21,7 +21,7 @@ class Sylvaria {
   aj(geo, m, ombre = true) { const o = new T.Mesh(geo, m); o.castShadow = ombre; o.receiveShadow = true; this.g.add(o); return o; }
   bouger(x, z, r = .4) {
     x = max(-13.4, min(13.4, x)); z = max(-56, min(18.4, z)); for (const [a, b, q] of this.obst) { const d = hypot(x - a, z - b), m = q + r; if (d < m && d > 1e-4) { x = a + (x - a) / d * m; z = b + (z - b) / d * m; } }
-    const e = z - ruisseau(x), c = chemin(z); if (abs(e) < 1.9) { if (abs(x - c) < 2.1) x = max(c - 1.25, min(c + 1.25, x)); else z = ruisseau(x) + (e < 0 ? -1.9 : 1.9); } return [x, z];
+    const e = z - ruisseau(x), c = chemin(z); if (abs(e) < 1.9) { if (abs(x - c) < 2.1) x = max(c - 1.25, min(c + 1.25, x)); else { if (abs(x - c) < 5.5) x += Math.sign(c - x) * .06; z = ruisseau(x) + (e < 0 ? -1.9 : 1.9); } } return [x, z];
   }
   #relief() {
     const g = new T.PlaneGeometry(120, 150, 170, 210); g.rotateX(-PI / 2); g.translate(0, 0, -20); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, relief(p.getX(i), p.getZ(i))); g.computeVertexNormals();

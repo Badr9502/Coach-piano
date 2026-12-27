@@ -1,5 +1,7 @@
 # Echoria, La Symphonie oubliée : conception de la démo
 
+> **Mise à jour.** Deux décisions ont changé ce projet après sa rédaction : le combat est **au tour par tour**, et c'est le **jeu complet du PDF** qui est construit, pas seulement une démo de Sylvaria (neuf lieux, sept Échos, huit boss, conservatoire, tournoi, deux fins). Le jeu se joue sans vrai piano. Le contrat technique à jour est `echoria/CONTRAT.md` ; ce qui suit garde la trace de l'intention de départ.
+
 Statut : à valider. Source : le PDF « Echoria » (5 pages) fourni par l'auteur du projet.
 Les choix marqués **(P)** sont des propositions, absentes du PDF.
 

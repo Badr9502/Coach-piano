@@ -511,7 +511,7 @@ export function creer(scene, { dense = 1 } = {}) {
       z = max(-58.2, min(17.6, z)); const libreX = () => { x = max(bordG(z) + r, min(bordD(z) - r, x)); }; libreX();
       [x, z] = pousser(x, z, r, ronds);
       for (const R of RIVIERES) { const e = ecartRiviere(R, x, z); if (e > R.l + r * .6) continue;
-        if (abs(x - R.x) < PONT) x = max(R.x - PONT + r * .7, min(R.x + PONT - r * .7, x)); else { const c = R.z + .8 * sin(x * .33) * lisse(3.5, 9, abs(x));
+        if (abs(x - R.x) < PONT) x = max(R.x - PONT + r * .7, min(R.x + PONT - r * .7, x)); else { if (abs(x - R.x) < 9) x += Math.sign(R.x - x) * .065; const c = R.z + .8 * sin(x * .33) * lisse(3.5, 9, abs(x));
         z = c + (z > c ? 1 : -1) * (R.l + r * .6 + .01); } }
       z = max(-58.2, min(17.6, z)); libreX(); return [x, z];
     },

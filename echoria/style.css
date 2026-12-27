@@ -1,5 +1,5 @@
 :root{--encre:#232450;--papier:#fff5dc;--papier2:#f6e2b8;--or:#e0a52e;--or2:#ffd77a;--corail:#f0603f;--mer:#2f9e94;--nuit:#171936;--ombre:0 6px 0 rgba(35,36,80,.28);
- --titre:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--texte:"Avenir Next","Nunito","Segoe UI",Candara,"Trebuchet MS",system-ui,sans-serif;
+ --titre:"Alegreya","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--texte:"Nunito","Avenir Next","Segoe UI",Candara,"Trebuchet MS",system-ui,sans-serif;
  --hg:env(safe-area-inset-left,0px);--hd:env(safe-area-inset-right,0px);--hh:env(safe-area-inset-top,0px);--hb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--encre);font:500 17px/1.45 var(--texte);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
@@ -84,7 +84,7 @@ button.carte:hover:not(:disabled){border-color:var(--or)}
 input[type=range]{accent-color:var(--corail);width:180px;height:30px;touch-action:pan-x}
 input[type=text]{font:inherit;border:2px solid var(--encre);border-radius:12px;padding:10px 14px;background:#fff;width:100%;user-select:text;-webkit-user-select:text}
 /* carte du monde */
-.monde{position:relative;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#8fd0d8}
+.monde{position:relative;aspect-ratio:16/10;max-width:calc((100dvh - 230px)*1.6);min-width:min(100%,420px);margin:0 auto 14px;border-radius:18px;overflow:hidden;background:#8fd0d8}
 .monde svg{width:100%;height:100%}
 .monde button{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;font:700 15px var(--titre);text-shadow:0 0 5px #fff,0 0 5px #fff,0 0 5px #fff}
 .monde button i{width:46px;height:46px;border-radius:50%;border:3px solid var(--encre);background:var(--papier);display:grid;place-items:center;box-shadow:0 4px 0 rgba(35,36,80,.3)}
@@ -158,11 +158,12 @@ input[type=text]{font:inherit;border:2px solid var(--encre);border-radius:12px;p
 @keyframes bandeau{0%{opacity:0;scale:.7}12%{opacity:1;scale:1}80%{opacity:1}100%{opacity:0}}
 @keyframes eclat{from{opacity:.75}to{opacity:0}}
 @media (max-width:640px){
+ .but{max-width:calc(100% - 218px)}
  .commandes .b{min-height:54px;padding:6px 12px;flex:1 1 40%}.commandes .b small{font-size:12.5px}
  .page>.corps{padding-inline:18px}.page>header{padding-left:20px}
  .ennemi.boss{top:calc(158px + var(--hh));width:62vw}
  .atelier .haut{flex-direction:column;align-items:stretch;text-align:center}.atelier .por{align-self:center}
- .monde{aspect-ratio:4/5}.dial{padding:23px 20px 18px}.membre{padding:5px 10px 7px}
+ .monde{aspect-ratio:1/1}.dial{padding:23px 20px 18px}.membre{padding:5px 10px 7px}
 }
 @media (max-height:480px){.dial{min-height:96px;padding-top:20px}.dial p{min-height:0;font-size:17px}.equipe{gap:4px}.membre{padding:3px 11px 5px}.commandes .b{min-height:48px}.commandes h3{font-size:18px}.reflexe .b{min-height:58px}.titre h1{font-size:54px}.titre p{margin-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.repere svg,.vise,.dial .suite,.b.bon{animation:none!important}}

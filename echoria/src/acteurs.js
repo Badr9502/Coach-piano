@@ -18,7 +18,10 @@ export async function creerActeur(id, { stade = 1 } = {}) {
   return a;
 }
 // Lyréa qui grandit : couronne de cordes, puis halo d'ailes de lumière
-function parer(o, stade) { const m = new T.MeshStandardMaterial({ color: 0xffd77a, emissive: 0xffa030, emissiveIntensity: .7, metalness: .4, roughness: .4 }), b = new T.Box3().setFromObject(o), h = b.max.y; for (let k = 0; k < stade - 1; k++) { const r = new T.Mesh(new T.TorusGeometry(.26 + k * .13, .018, 8, 40), m); r.position.set(0, h + .1 + k * .1, .1); r.rotation.x = Math.PI / 2 - .25; o.add(r); for (let i = 0; i < 7; i++) { const e = new T.Mesh(new T.OctahedronGeometry(.035 + k * .012), m), a = i / 7 * Math.PI * 2; e.position.set(Math.cos(a) * (.26 + k * .13), 0, Math.sin(a) * (.26 + k * .13)); e.position.applyAxisAngle(new T.Vector3(1, 0, 0), .25); e.position.add(r.position); o.add(e); } } }
+function parer(o, stade) {
+  const m = new T.MeshStandardMaterial({ color: 0xffd77a, emissive: 0xffa030, emissiveIntensity: .7, metalness: .4, roughness: .4 }), tete = o.getObjectByName('tete') ?? o;
+  for (let k = 0; k < stade - 1; k++) { const c = new T.Group, R = .2 + k * .1; c.position.set(0, .34 + k * .09, -.04); c.rotation.x = -.22; tete.add(c); const r = new T.Mesh(new T.TorusGeometry(R, .013, 8, 40), m); r.rotation.x = Math.PI / 2; c.add(r); for (let i = 0; i < 7; i++) { const e = new T.Mesh(new T.OctahedronGeometry(.026 + k * .01), m), a = i / 7 * Math.PI * 2; e.position.set(Math.cos(a) * R, .02, Math.sin(a) * R); c.add(e); } }
+}
 // Lior, avec la même façade
 export async function acteurLior() {
   const l = await chargerLior(), a = { id: 'lior', g: l.groupe, haut: 2.7, etat: 'repos', te: 0, stade: 1, mine: (...x) => l.mine(...x),

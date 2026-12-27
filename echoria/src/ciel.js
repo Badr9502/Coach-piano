@@ -21,7 +21,7 @@ function nuage(s) {
   x.globalCompositeOperation = 'destination-out'; const b = x.createLinearGradient(0, 196, 0, 250); b.addColorStop(0, 'rgba(0,0,0,0)'); b.addColorStop(1, '#000'); x.fillStyle = b; x.fillRect(0, 190, 512, 66); return new T.CanvasTexture(c);
 }
 export class Ciel {
-  constructor(scene, { brume = [26, 120], muet = 0x26324c, nuages = 16, ombres = 19, table = JOUR } = {}) {
+  constructor(scene, { brume = [26, 120], muet = 0x46546e, nuages = 16, ombres = 19, table = JOUR } = {}) {
     this.s = scene; this.g = new T.Group; this.vie = { value: 1 }; this.h = 12; this.brume = brume; this.muet = hex(muet); this.table = table; scene.add(this.g); scene.fog = new T.Fog(0xffffff, ...brume);
     this.dome = ciel({ uNu: .35, uRA: .06 }, this.vie); this.dome.renderOrder = -3; this.g.add(this.dome); this.u = this.dome.material.uniforms; for (const k of ['uA', 'uB', 'uD', 'uE', 'uN1', 'uN2', 'uCA']) this.u[k].value = new T.Color;
     const tx = [1, 2, 3, 4].map(nuage); this.nu = tx.map(t => new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { t: { value: t }, a: this.u.uN1, b: this.u.uN2, h: this.u.uA, v: this.vie }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t;uniform vec3 a,b,h;uniform float v;varying vec2 u;void main(){vec4 q=texture2D(t,u);vec3 c=mix(b,a,q.r);c=mix(c,h,smoothstep(.55,.05,u.y)*.55);c=mix(vec3(dot(c,vec3(.3,.59,.11)))*vec3(.42,.52,.74)*.75,c,v);gl_FragColor=vec4(c*.86,q.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
@@ -38,8 +38,8 @@ export class Ciel {
     const L = this.table, i = max(1, L.findIndex(q => q[0] > this.h)), A = L[i - 1], B = L[i], t = lisse(0, 1, (this.h - A[0]) / (B[0] - A[0])), v = this.vie.value, m = (a, b) => hex(a).lerp(hex(b), t), n = (a, b) => a + (b - a) * t;
     ['uA', 'uB', 'uD', 'uE', 'uN1', 'uN2', 'uCA'].forEach((k, j) => this.u[k].value.copy(m(A[j + 1], B[j + 1]))); this.u.uEt.value = n(A[11], B[11]); this.u.uAstre.value.set(...A[12].map((q, j) => n(q, B[12][j])));
     this.s.fog.color.copy(this.muet).lerp(m(A[8], B[8]), v); this.s.fog.near = this.brume[0] * (.45 + .55 * v); this.s.fog.far = this.brume[1] * (.7 + .3 * v);
-    this.hemi.color.copy(hex(0x93a4d8)).lerp(m(A[9][0], B[9][0]), v); this.hemi.groundColor.copy(hex(0x343a52)).lerp(m(A[9][1], B[9][1]), v); this.hemi.intensity = 1.5 + (n(A[9][2], B[9][2]) - 1.5) * v;
-    this.soleil.color.copy(hex(0xa8b8e4)).lerp(m(A[10][0], B[10][0]), v); this.soleil.intensity = 1.2 + (n(A[10][1], B[10][1]) - 1.2) * v; this.nuit = lisse(18, 20, this.h) + lisse(7, 5.4, this.h); // allume les lampes
+    this.hemi.color.copy(hex(0x93a4d8)).lerp(m(A[9][0], B[9][0]), v); this.hemi.groundColor.copy(hex(0x343a52)).lerp(m(A[9][1], B[9][1]), v); this.hemi.intensity = 2 + (n(A[9][2], B[9][2]) - 2) * v;
+    this.soleil.color.copy(hex(0xa8b8e4)).lerp(m(A[10][0], B[10][0]), v); this.soleil.intensity = 1.9 + (n(A[10][1], B[10][1]) - 1.9) * v; this.nuit = lisse(18, 20, this.h) + lisse(7, 5.4, this.h); // allume les lampes
     const a = this.h / 24 * 2 * PI, d = [-.75 * cos((this.h - 6) / 13 * PI), .85, -.35 + .5 * sin(a) ** 2 * .3], l = Math.hypot(...d); this.dir = d.map(q => q / l); this.#place();
   }
   liberer() { this.s.remove(this.g); this.s.fog = null; this.g.traverse(o => { o.geometry?.dispose(); }); this.nu.forEach(m => { m.uniforms.t.value.dispose(); m.dispose(); }); this.dome.material.dispose(); this.soleil.shadow.map?.dispose(); }

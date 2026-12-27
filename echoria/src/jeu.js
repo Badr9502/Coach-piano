@@ -8,7 +8,7 @@ import { Exploration, Meteo, TEMPS } from './exploration.js';
 import { acteurLior, creerActeur } from './acteurs.js';
 import { apprendre } from './lecture.js';
 import { el, poser, ui, icone, reglage, lier, toast, net, attendre, choisir, annoncer } from './interface.js';
-import { REGIONS, CONSERVATOIRE, FINAL } from './histoire.js';
+import { REGIONS, CONSERVATOIRE, FINAL, ETAPES } from './histoire.js';
 import { carte, sac, recevoir } from './ecrans.js';
 import { Recit } from './recit.js';
 import * as S from './sauvegarde.js';
@@ -65,7 +65,7 @@ class Jeu {
     if (D.ciel?.suivre) D.ciel.suivre(p.x, p.z); else if (D.soleil?.target) D.soleil.target.position.set(p.x, 0, p.z - 3); D.maj(dt, t); const e = this.meteo.maj(dt, t, this.cam, { secousses: s.reglages.secousses, son: this.son, abri: this.titre || s.lieu === 'final' || (this.lieuCharge === 'nereide' && this.meteo.nom !== 'brume') }); this.rendu.r.toneMappingExposure = 1.05 * s.reglages.luminosite * (1 + e * .8);
     this.lior.maj(dt, t); for (const a of this.echos) a.maj(dt, t); this.recit.maj(dt, t); this.effets.maj(dt); if (this.combat) this.combat.maj(dt, t); else if (this.titre) this.vueTitre(t); else if (this.figer) { this.exp.maj(0, t); const c = this.exp.plan; if (c) { this.cam.position.lerp(c.p, 1 - exp(-dt * c.k)); this.exp.regard.lerp(c.v, 1 - exp(-dt * c.k)); this.cam.lookAt(this.exp.regard); } } else this.exp.maj(dt, t);
   }
-  vueTitre(t) { const a = Math.sin(t * .05) * .5; this.cam.position.set(4.6 + a * 2.4, 3.1 + Math.sin(t * .11) * .15, 5.4 + a); this.cam.lookAt(-2.4 + a, 3.4, -8); }
+  vueTitre(t) { const a = Math.sin(t * .05) * .5; this.cam.position.set(4.6 + a * 2.4, 3.1 + Math.sin(t * .11) * .15, 5.4 + a); this.cam.lookAt(-2.4 + a, 2.2, -8); }
   boucle() { const dt = min(.05, this.horloge.getDelta()); try { this.maj(dt); if (!Q.has('noir')) this.rendu.comp.render(); } catch (e) { erreur(e); return; } this.#mesurer(dt); Q.has('noir') ? setTimeout(() => this.boucle(), 15) : requestAnimationFrame(() => this.boucle()); }
   // trop lent : on allège l'image pas à pas
   #mesurer(dt) { if (Q.has('robot') || this.s.reglages.qualite !== 'auto' || document.hidden) return; this.mesures.push(dt); if (this.mesures.length < 90) return; const m = this.mesures.sort((a, b) => a - b)[45]; this.mesures = []; if (m > .03 && this.lent < 4) { this.lent++; const r = this.rendu; if (this.lent === 1) r.nettete(max(1, this.qualite[0] * .7)); if (this.lent === 2) r.nettete(1); if (this.lent === 3) r.bloom.enabled = false; if (this.lent === 4) { r.nettete(.75); r.r.shadowMap.autoUpdate = false; } } }
@@ -79,4 +79,6 @@ class Jeu {
 }
 // robot de vérification : ?robot=1 joue tout seul et raconte ce qu'il fait
 if (Q.has('robot')) { reglage.pas = 0; reglage.lent = 0; reglage.robot = q => /efface/.test(q) ? 1 : 0; reglage.auto = k => k === 'duel' ? Math.random() < .85 : Math.random() < .5 ? 'parfait' : 'bien'; reglage.sort = c => { const L = c.c.grimoire.map(k => k.split(' ')).filter(n => n.every(x => c.j.s.notes.includes(x))); return { notes: L.length ? L[Math.floor(Math.random() * L.length)] : [0, 1, 2].map(() => c.j.s.notes[Math.floor(Math.random() * c.j.s.notes.length)]), lecture: null }; }; reglage.ia = (titre, B, c) => { const ok = B.filter(b => b[3]).map(b => b[0]); if (ok.includes('ultime')) return 'ultime'; if (ok.includes('pouvoir')) return 'pouvoir'; if (ok.includes('sort') && c.c.souffle >= 3) return 'sort'; return 'attaque'; }; }
+// ?depuis=volkaris[:etape] : partie avancée, pour les vérifications (jamais enregistrée par-dessus une vraie partie : robot seulement)
+if (Q.has('robot') && Q.has('depuis')) { const [r, e] = Q.get('depuis').split(':'), s = S.neuve(), O = Object.keys(REGIONS), k = O.indexOf(r), n = k < 0 ? 7 : k; s.commencee = true; O.slice(0, n).forEach(id => { ETAPES.forEach(f => S.avancer(s, id, f)); S.choisir(s, id, REGIONS[id].boss.choix.options[0].id); }); for (const id in s.echos) { s.echos[id].lien = min(100, 12 * n); s.echos[id].stade = n > 5 ? 3 : n > 2 ? 2 : 1; } s.region = O[min(n, 6)]; s.lieu = k < 0 ? r : 'region'; if (e) for (const f of ETAPES) { if (f === e) break; S.avancer(s, r, f); } ['Do Ré La', 'Mi Fa Mi', 'Ré Sol Sol'].forEach(q => S.decouvrir(s, q)); s.or = 300; S.ecrire(s); }
 const jeu = window.__jeu = new Jeu; window.__S = S; addEventListener('unhandledrejection', e => erreur(e.reason)); jeu.demarrer().then(() => { window.__pret = 1; }).catch(erreur);

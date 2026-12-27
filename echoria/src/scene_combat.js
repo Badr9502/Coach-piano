@@ -23,7 +23,7 @@ export class SceneCombat {
     this.A = await Promise.all(o.ennemis.map(id => creerActeur(id))); const n = this.A.length, ec = grand ? 0 : 3.1;
     o.avant?.(); this.A.forEach((a, i) => { this.pose(a, this.cx + (i - (n - 1) / 2) * ec, this.cz - (grand ? 4.4 : 2.7) - (n === 3 && i === 1 ? .9 : 0), [this.cx, this.cz + 3]); j.scene.add(a.g); });
     if (o.rival) { this.rival = await creerActeur(o.rival); this.pose(this.rival, this.cx + 5, this.cz - 4.6, [this.cx, this.cz + 3]); j.scene.add(this.rival.g); }
-    this.pose(j.lior, this.cx - .1, this.cz + 3, [this.cx, this.cz - 3]); this.F = j.echos; const P = [[-2.7, 3.5], [2.5, 3.9], [-4.4, 2.1]]; this.F.forEach((a, k) => { this.pose(a, this.cx + P[k][0], this.cz + P[k][1], [this.cx, this.cz - 3]); a.g.visible = true; a.jouer('repos'); }); j.lior.jouer('repos');
+    this.pose(j.lior, this.cx - .1, this.cz + 3, [this.cx, this.cz - 3]); this.F = j.echos; const P = [[-2.5, 3.3], [-4.6, 2.5], [-3.4, .8]]; this.F.forEach((a, k) => { this.pose(a, this.cx + P[k][0], this.cz + P[k][1], [this.cx, this.cz - 3]); a.g.visible = true; a.jouer('repos'); }); j.lior.jouer('repos');
     this.vue('large', true); this.#hud(); j.son.mode(grand ? 'boss' : 'combat'); j.son.effet('eveil');
     await attendre(500); let i; let tuto = !s.regions.sylvaria.faits.includes('zone0');
     if (tuto) await dire([['', 'Lior agit d’abord, puis tes Échos, puis les ennemis. Un cercle se resserre au rythme de la musique : appuie quand il touche l’anneau doré.']], { son: j.son });
@@ -36,8 +36,8 @@ export class SceneCombat {
   }
   // ---- caméra
   vue(n, sec) {
-    const { cx, cz } = this, b = this.o.boss, y = this.sol(cx, cz), large = innerWidth / innerHeight, r = large < 1 ? 1.45 : large < 1.4 ? 1.15 : 1, V_ = { large: [[b ? 4.8 : 3.4, b ? 3.6 : 3.1, b ? 10.4 : 9.2], [0, b ? 2.7 : 1.3, -2.6]], equipe: [[3.9, 2.1, 7.6], [-1, 1.5, 1.6]], lior: [[2.2, 1.9, 6.6], [-.3, 1.75, 1.8]], face: [[-1.7, 2, -.4], [-.2, 1.7, 3]], ennemis: [[b ? 1.5 : 1, b ? 2.6 : 2.4, b ? 5 : 3.6], [0, b ? 3 : 1.35, -3.6]], garde: [[-3.4, 2.7, 8.3], [.4, b ? 2.4 : 1.4, -2]] }[n];
-    this.cam.p.set(cx + V_[0][0] * r, y + V_[0][1] * (r > 1 ? 1.12 : 1), cz + V_[0][2] * r); this.cam.v.set(cx + V_[1][0], y + V_[1][1], cz + V_[1][2]); if (sec) { this.j.cam.position.copy(this.cam.p); this.regard = this.cam.v.clone(); }
+    const { cx, cz } = this, b = this.o.boss, y = this.sol(cx, cz), large = innerWidth / innerHeight, r = large < 1 ? 1.7 : large < 1.4 ? 1.15 : 1, V_ = { large: [[b ? 4.8 : 3.4, b ? 3.4 : 3.1, b ? 12.4 : 9.2], [-.4, b ? 3.1 : 1.3, -2.6]], equipe: b ? [[5.6, 3, 12.6], [-.2, 3.1, -1]] : [[5.2, 3.1, 8.6], [-.7, 1.35, 0]], atelier: b ? [[4.6, 3.6, 15], [0, -.2, -1]] : [[4.4, 3.6, 11.4], [-.3, -.9, 0]], lior: [[2.2, 1.9, 6.6], [-.3, 1.75, 1.8]], face: [[-1.7, 2, -.4], [-.2, 1.7, 3]], ennemis: [[b ? 1.5 : 1, b ? 2.6 : 2.4, b ? 5 : 3.6], [0, b ? 3 : 1.35, -3.6]], garde: b ? [[3.6, 2.8, 12.4], [-.6, 2.9, -2]] : [[3, 2.7, 9], [-.6, 1.4, -1.4]] }[n];
+    this.cam.p.set(cx + V_[0][0] * (large < 1 ? .45 : r), y + V_[0][1] * (r > 1 ? 1.12 : 1), cz + V_[0][2] * r); this.cam.v.set(cx + V_[1][0], y + V_[1][1], cz + V_[1][2]); if (sec) { this.j.cam.position.copy(this.cam.p); this.regard = this.cam.v.clone(); }
   }
   secouer(f) { if (this.j.s.reglages.secousses) this.sec = max(this.sec, f); }
   maj(dt, t) {
@@ -111,7 +111,7 @@ export class SceneCombat {
       const P = actionsPossibles(c); if (!P.actions) break; this.tour(0); this.vue('equipe'); const cout = 'Trois notes';
       const id = await this.menu(P.actions > 1 ? `Lior joue ${P.actions} fois` : 'À Lior de jouer', [['attaque', c.lior.charge ? 'Onde de choc' : 'Attaquer', c.lior.charge ? 'Touche tous les ennemis' : 'Sur le tempo : +50 %', P.lior.attaque, icone('etoile'), true], !this.sansSort && ['sort', 'Jouer un sort', P.lior.sort ? cout : 'Plus de souffle', P.lior.sort, icone('note')], ['charge', 'Résonner', 'Frappe bien plus fort ensuite', P.lior.charge, icone('foudre')], ['garde', 'Se protéger', '+1 souffle', P.lior.garde, icone('parade')], P.lior.ultime && ['ultime', 'Symphonie', 'Tous ensemble !', true, icone('lumiere'), true]].filter(Boolean));
       if (id === 'attaque') { const i = await this.cible(); if (i === null || i === undefined) continue; this.vue('large'); const g = await this.geste(this.A[i], [['x', 'Frapper !', 'etoile', [' ', 'enter']]], 'x'); const charge = c.lior.charge; this.bond(j.lior, this.A[i].base, .55, .5); await attendre(430); j.son.effet(g === 'parfait' ? 'attaque_parfaite' : 'attaque'); if (charge) { for (let k = 0; k < 3; k++) j.effets.onde(j.lior.base.clone().add(V(0, .3 + k * .5, 0)), '#ffe07a', 7 + k, .6 + k * .12); this.secouer(1); } await this.#montrer(agirLior(c, { type: 'attaque', cible: i }, g)); await attendre(330); }
-      else if (id === 'sort') { const r = await this.#atelier(); if (!r) continue; const s = sort(r.notes); let i = actionsPossibles(c).cibles[0]; if (s.cible === 'un') { i = await this.cible(); if (i === null || i === undefined) continue; } await this.#lancer(r, s, i); }
+      else if (id === 'sort') { const r = await this.#atelier(); if (!r) { this.vue('equipe'); continue; } const s = sort(r.notes); let i = actionsPossibles(c).cibles[0]; if (s.cible === 'un') { i = await this.cible(); if (i === null || i === undefined) continue; } await this.#lancer(r, s, i); }
       else if (id === 'charge') { this.vue('lior'); j.lior.jouer('charge'); j.son.effet('charge'); j.effets.grains(this.tete(j.lior), 40, '#ffe07a', { v: 2, g: 0, haut: 1, d: 1.1, r: 1 }); j.effets.onde(j.lior.base.clone().add(V(0, .1, 0)), '#ffe07a', 2.4, .9); await this.#montrer(agirLior(c, { type: 'charge' })); await attendre(650); }
       else if (id === 'garde') { j.son.effet('parade'); j.effets.onde(j.lior.base.clone().add(V(0, .1, 0)), '#8fd0ff', 1.8, .8); await this.#montrer(agirLior(c, { type: 'garde' })); await attendre(450); }
       else if (id === 'ultime') await this.#ultime();
@@ -136,7 +136,7 @@ export class SceneCombat {
   #equipe() { return [this.j.lior, ...this.F].map(a => a.base.clone()); }
   // ---- composer un sort : les trois notes se jouent, une à une. Lire un sort du grimoire sans se tromper le rend plus fort.
   #atelier() {
-    const c = this.c, j = this.j, P = actionsPossibles(c); if (reglage.auto) return Promise.resolve(reglage.sort(this));
+    const c = this.c, j = this.j, P = actionsPossibles(c); if (reglage.auto) return Promise.resolve(reglage.sort(this)); this.vue('atelier');
     return new Promise(fin => {
       let lu = null, joue = [], faute = false; const por = el('div.por'), h = el('h3'), p = el('p'), rec = el('div.recettes', { 'aria-label': 'Sorts de ton grimoire' }), K = clavier(P.notes, x => jouer(x)), go = el('button.b.fort', { disabled: true, onclick: () => clore({ notes: joue, lecture: lu && !faute ? 'parfaite' : null }) }, 'Lancer');
       const connus = [...new Set([...j.s.grimoire.favoris, ...c.grimoire])].map(k => sort(k.split(' '))).filter(s => s && s.notes.every(n => P.notes.includes(n)));
