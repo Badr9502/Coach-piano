@@ -72,8 +72,10 @@ function redresser(m) {
   let h = -1; for (let i = 0; i < p.count; i++) if (abs(p.getX(i)) < .3 && (h < 0 || p.getY(i) > p.getY(h))) h = i; const r = racine(K[h]);
   for (let i = 0; i < p.count; i++) { if (racine(K[i]) !== r) continue; v.fromBufferAttribute(p, i); incline(v); p.setXYZ(i, v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyQuaternion(PENCHE); n.setXYZ(i, v.x, v.y, v.z); }
 }
+// le modèle, ou sa copie en texte là où les .glb ne sont pas servis
+async function charger() { const l = new GLTFLoader(); try { return await l.loadAsync(new URL('../../modeles/lior.glb', import.meta.url).href); } catch { const t = atob((await import('../../modeles/lior.js')).default), o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return l.parseAsync(o.buffer, ''); } }
 export async function creerLior() {
-  const g = await new GLTFLoader().loadAsync(new URL('../../modeles/lior.glb', import.meta.url).href), groupe = new T.Group, o = g.scene; let peau;
+  const g = await charger(), groupe = new T.Group, o = g.scene; let peau;
   o.traverse(m => { if (m.isSkinnedMesh) { peau = m; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } });
   redresser(peau);
   const mat = (x = {}) => new T.MeshStandardMaterial({ roughness: .75, ...x }), textures = Object.fromEntries(Object.entries(MINES).map(([k, v]) => [k, visage(v)]));
