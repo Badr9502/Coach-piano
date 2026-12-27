@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { creerCombat, jugement, resoudreTour, attaquer, finTour, issue, peutJouer, accord, nomAccord, NOTES, debutJuste, anneau } from '../src/regles.js';
+import { creerCombat, jugement, resoudreTour, attaquer, finTour, issue, peutJouer, accord, nomAccord, NOTES, debutJuste, anneau, muette, aider } from '../src/regles.js';
 const T = ['Do','Mi','Sol','La'], n = (...x) => x.map(note => ({ note, mult: 1 }));
 const c = (types, notes = T, h = () => 0) => creerCombat(types, notes, h);
 test('jugement du rythme', () => {
@@ -66,4 +66,13 @@ test('une fausse note avant la mélodie ne la gâche pas', () => {
 });
 test('point d’orgue : l’anneau s’arrête un temps, puis se ferme pile à l’heure', () => {
   assert.equal(anneau(1, 2), .5); assert.equal(anneau(2, 2), 1); assert.equal(anneau(1.2, 2, .75), .55); assert.equal(anneau(1.8, 2, .75), .55); assert.ok(anneau(2.7, 2, .75) < 1); assert.equal(anneau(2.75, 2, .75), 1);
+});
+test('soupir : un tour sur deux, et seulement pour ceux qui soupirent', () => {
+  const e = c(['soupir', 'tacet'], NOTES); assert.deepEqual([0, 1, 2].map(t => muette(e.ennemis[0], t, 0)), [true, false, true]); assert.equal(muette(e.ennemis[1], 0, 1), false); assert.equal(muette(e.ennemis[0], 0, 0, 1), false);
+});
+test('Tacet et Fermata aident sans dépasser les maximums', () => {
+  const e = c(['silence'], NOTES); e.pv = 25; e.souffle = 0; aider(e, 'fermata'); assert.equal(e.pv, 30); assert.equal(e.souffle, 4); aider(e, 'tacet'); attaquer(e, 0, false); assert.equal(e.pv, 30); attaquer(e, 0, false); assert.equal(e.pv, 25);
+});
+test('le Silence : jamais faible au La, qui ne blesse pas, et la fin de la berceuse le libère', () => {
+  const e = c(['silence'], NOTES); assert.ok(!e.ennemis[0].change.includes('La')); e.ennemis[0].pv = 9; assert.ok(resoudreTour(e, n('Fa', 'Ré', 'Do'), 0).some(x => x.type === 'apaise'));
 });

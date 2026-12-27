@@ -9,6 +9,8 @@ export const ENNEMIS = {
   tacet: { nom: 'Tacet', pv: 48, attaque: 5, faible: 'Sol', motif: ['La', 'Mi', 'Do'], boss: true, change: ['Do', 'Mi', 'Sol'] },
   anche: { nom: 'Anche siffleuse', pv: 12, attaque: 3, faible: 'Ré', motif: ['Mi', 'Ré', 'Mi'], aspire: true },
   fermata: { nom: 'Fermata', pv: 54, attaque: 5, faible: 'Ré', motif: ['Mi', 'Fa', 'La'], boss: true, change: ['Ré', 'Fa', 'Si'], tient: true },
+  soupir: { nom: 'Soupir', pv: 14, attaque: 4, faible: 'Fa', motif: ['La', 'Sol', 'La'], soupire: true },
+  silence: { nom: 'Le Silence', pv: 60, attaque: 5, faible: 'Fa', motif: ['Fa', 'Ré', 'Do'], boss: true, change: ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'Si'], soupire: true, absorbe: true },
 };
 export function jugement(ecartMs, actif = true) {
   const e = Math.abs(ecartMs);
@@ -93,6 +95,10 @@ export function finTour(c) {
   }
   return ev;
 }
+// un tour sur deux, l'ennemi attaque avec un soupir : il faut alors ne rien jouer
+export const muette = (e, tour, i, k = 0) => !!e.soupire && (tour + i + k) % 2 === 0;
+// aide de ceux que Lior a écoutés
+export function aider(c, qui) { if (qui === 'tacet') c.garde = true; else { c.souffle = SOUFFLE_MAX; c.pv = Math.min(PV_MAX, c.pv + 10); } }
 // fermeture de l'anneau de parade, de 0 à 1 ; un point d'orgue l'arrête pendant « tenue » secondes
 export function anneau(ecoule, duree, tenue = 0) { const g = duree * .55; return Math.max(0, Math.min(1, (ecoule < g ? ecoule : ecoule < g + tenue ? g : ecoule - tenue) / duree)); }
 export const issue = c => c.pv <= 0 ? 'defaite' : c.ennemis.every(e => !actif(e)) ? 'victoire' : null;

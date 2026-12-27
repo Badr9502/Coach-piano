@@ -7,7 +7,7 @@ Prototype de jeu de rôle musical original, en Three.js, sans étape de compilat
 - **Lecture des notes :** les consignes sont écrites sur une portée en clé de sol. Le nom d'une note disparaît après 3 bonnes lectures, sa couleur après 6, et une erreur les ramène. Réglage « Noms des notes » : selon les progrès, toujours, jamais.
 - **Mode piano :** Pause, puis « Jouer avec mon piano ». Il faut une page https (ou localhost) et l'accès au micro.
 - **Tests des règles et du piano :** `npm test`
-- **Partie complète automatique :** `node outils/partie-auto.cjs URL DOSSIER [telephone] [frapper] [suite]` (`suite` : deuxième mouvement) (Playwright requis)
+- **Partie complète automatique :** `node outils/partie-auto.cjs URL DOSSIER [telephone] [frapper] [suite] [final]` (`suite` : deuxième mouvement, `final` : troisième) (Playwright requis)
 - **Autres cas (échos, défaite, sauvegarde, modèle absent) :** `node outils/verifs.cjs URL DOSSIER`
 
 ## Remplacer un modèle

@@ -138,6 +138,23 @@ Se lance à la fin du premier, ou depuis l'écran titre. Le choix fait face à T
 - **Révélation :** l'élève effacée s'appelle Aria, et le Silence est ce qu'il reste d'elle sans sa voix.
 - **Clavier :** les chiffres suivent l'ordre des touches affichées.
 
+### Troisième mouvement : l'aile fermée
+Se lance à la fin du deuxième, ou depuis l'écran titre.
+
+| Salle | Nouveauté | Porte |
+|---|---|---|
+| L'Aile fermée | la partition qui enseigne le soupir | Sol Mi Do |
+| La Salle des Absents | deux Soupirs | Fa La Do, dans tous les ordres |
+| La Galerie des Miroirs | Cloche et Soupir, puis le souvenir d'Aria | Si La Sol |
+| Le Cœur du Silence | le Silence | Mi Fa La Si La Sol |
+
+- **Le soupir :** un tour sur deux, l'anneau montre un soupir. Il faut ne rien jouer ; jouer fait prendre le coup.
+- **Soupir (ennemi) :** 14 PV, attaque 4, craint Fa, motif La Sol La.
+- **Le Silence :** 60 PV, attaque 5, faiblesse qui change, jamais La. Fa Ré Do, la fin de la berceuse, le libère.
+- **Choix passés :** Tacet écouté bloque le premier coup. Fermata écoutée rend le souffle et 10 PV à la mi-combat.
+- **Fin écoutée :** Aria revient, Lior joue avec elle la berceuse entière (Mi Fa La Si La Sol Fa Ré Do) à son rythme.
+- **Fin combattue :** les voix reviennent, sauf celle de Vibrisse ; la berceuse reste inachevée.
+
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
 - Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.

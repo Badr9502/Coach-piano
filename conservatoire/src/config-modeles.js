@@ -9,5 +9,8 @@ export const MODELES = {
   tacet: { fichier: null, hauteur: 4.3, tourne: 0, animations: A },
   anche: { fichier: null, hauteur: 2.7, tourne: 0, animations: A },
   fermata: { fichier: null, hauteur: 4.4, tourne: 0, animations: A },
+  soupir: { fichier: null, hauteur: 2.6, tourne: 0, animations: A },
+  silence: { fichier: null, hauteur: 4.4, tourne: 0, animations: A },
+  aria: { fichier: null, hauteur: 2.3, tourne: 0, animations: A },
   familier: { fichier: null, hauteur: 1.2, tourne: 0, animations: A },
 };
