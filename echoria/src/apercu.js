@@ -1,4 +1,4 @@
-import { T } from './formes.js';
+import { T, contour } from './formes.js';
 import { creerRendu, chargerLior } from './scene.js';
 import { Foret, sol } from './foret.js';
 import { U } from './decor.js';
@@ -6,11 +6,11 @@ import { porteeVolante, tornade, cercles } from './magie.js';
 import { CREER as ENNEMIS } from './perso/sylvaria.js';
 import { construireLyrea, animerLyrea } from './lyrea.js';
 const q = new URLSearchParams(location.search), vue = q.get('vue') || 'reveil', R = creerRendu(document.getElementById('c'));
-const foret = new Foret(R.s, { dense: +(q.get('dense') || 1) }), lior = await chargerLior(), ly = new T.Group; construireLyrea(ly); R.s.add(lior.o, ly);
+const foret = new Foret(R.s, { dense: +(q.get('dense') || 1) }), lior = await chargerLior(), ly = new T.Group; construireLyrea(ly); contour(ly); contour(lior.o); R.s.add(lior.o, ly);
 const pose = (o, x, z, ry, dy = 0) => { o.position.set(x, sol(x, z) + dy, z); o.rotation.y = ry; }, lampe = new T.PointLight(0xffc98a, 14, 9, 1.5); R.s.add(lampe);
 const cam = (p, v) => { R.cam.position.set(...p); R.cam.lookAt(...v); };
 U.uT.value = 12.4;
-const foe = (n, x, z, ry) => { const g = new T.Group; ENNEMIS[n](g); R.s.add(g); pose(g, x, z, ry); return g; };
+const foe = (n, x, z, ry) => { const g = new T.Group; ENNEMIS[n](g); contour(g); R.s.add(g); pose(g, x, z, ry); return g; };
 const E = {}; function combat() {
   pose(lior.o, -1.7, 4.0, Math.PI - .75); pose(ly, -3.25, 3.0, Math.PI - .85, 1.15); E.r = foe('ronce', 1.9, .5, -.75); E.r.rotation.x = -.12; E.p = foe('pupitre', 4.5, -2.4, -.75); E.p.position.y += .25; E.m = foe('metronome', .2, -4.6, -.2);
   lampe.position.set(-2.6, 3, 5.6); lampe.intensity = 16; cam([-4.6, 3.0, 9.4], [1.0, 1.75, -1]);

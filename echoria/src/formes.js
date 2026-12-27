@@ -1,5 +1,6 @@
 // Outils de sculpture partagés par les personnages : tissus, manches, mains, masques.
 import * as T from 'three';
+import { contour } from './style.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export const temps = { value: 0 };
@@ -45,4 +46,4 @@ const masque = (l, h, c, fentes = []) => { const A = (u, v) => { const a = (u - 
 const capuche = (c0, c1, l, h, pointe, s) => surface(64, 30, (u, v) => { const ou = .62 * lisse(.12, .45, v) + .1 * v, a = ou + u * (2 * PI - 2 * ou), R = l * pow(sin(min(1, v * 1.02) * PI * .56), .62) * (1 + .07 * v * sin(a * 7 + s)), t = 1 - v, rec = pow(t, 3); return [sin(a) * R + pointe[0] * rec, h * (1 - 1.75 * v + .3 * v * v) + pointe[1] * rec, cos(a) * R * 1.12 + pointe[2] * rec + .1 * cos(a) * lisse(.2, .6, v)]; }, (u, v) => min(u, 1 - u) < .025 && v > .12 ? c1 : mixe(c0, c1, .25 + .35 * v), () => 0);
 const sqrt1 = x => Math.sqrt(max(0, 1 - x * x));
 
-export { T, mergeGeometries, RoundedBoxGeometry, C, mixe, lisse, interp, place, tissu, mat, lum, surface, bruit, drape, manche, ruban, main, aj, grp, bosse, masque, capuche };
+export { T, contour, mergeGeometries, RoundedBoxGeometry, C, mixe, lisse, interp, place, tissu, mat, lum, surface, bruit, drape, manche, ruban, main, aj, grp, bosse, masque, capuche };

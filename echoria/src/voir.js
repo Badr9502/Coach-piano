@@ -3,6 +3,7 @@
 // Région     : voir.html?region=jazzara&vie=1&heure=21&cam=x,y,z&vise=x,y,z&dense=1
 import { T } from './formes.js';
 import { creerRendu } from './scene.js';
+import { contour } from './style.js';
 import { U } from './decor.js';
 const q = new URLSearchParams(location.search), n = (k, d) => q.has(k) ? +q.get(k) : d, v3 = (k, d) => q.has(k) ? q.get(k).split(',').map(Number) : d;
 const R = creerRendu(document.getElementById('c')); U.uT.value = n('t', 1.2);
@@ -10,7 +11,7 @@ if (q.has('perso')) {
   R.s.background = new T.Color(0x3a3c55); const [f, ids] = q.get('perso').split(':'), m = await import(`./perso/${f}.js`), L = ids.split(',');
   R.s.add(new T.HemisphereLight(0xb8b6ff, 0x4a3a50, 1.7)); const k = new T.DirectionalLight(0xffd0a0, 3); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); Object.assign(k.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); k.shadow.normalBias = .04; const b = new T.DirectionalLight(0x8fa8ff, 2); b.position.set(6, 5, -7); R.s.add(k, b);
   const s = new T.Mesh(new T.CircleGeometry(14, 48), new T.MeshStandardMaterial({ color: 0x4c4a63, roughness: 1 })); s.rotation.x = -Math.PI / 2; s.receiveShadow = true; R.s.add(s);
-  const e = n('ecart', 3); L.forEach((id, i) => { const g = new T.Group, o = new T.Group; g.add(o); m.CREER[id](o, { stade: n('stade', 1) }); g.position.x = (i - (L.length - 1) / 2) * e; g.rotation.y = n('angle', .35); R.s.add(g); m.animer(o, n('t', 1.2), n('te', .4), q.get('etat') || 'repos', id); });
+  const e = n('ecart', 3); L.forEach((id, i) => { const g = new T.Group, o = new T.Group; g.add(o); m.CREER[id](o, { stade: n('stade', 1) }); contour(o); g.position.x = (i - (L.length - 1) / 2) * e; g.rotation.y = n('angle', .35); R.s.add(g); m.animer(o, n('t', 1.2), n('te', .4), q.get('etat') || 'repos', id); });
   const y = n('y', 1.3), d = n('d', 7); R.cam.position.set(0, y + d * .12, d); R.cam.lookAt(0, y, 0);
 } else {
   const m = await import(`./regions/${q.get('region')}.js`), r = m.creer(R.s, { dense: n('dense', 1) }); r.heure(n('heure', 19)); r.etat(n('vie', 1), n('rayon', 90), 0, 0); r.maj(.016, n('t', 1.2));
