@@ -1,6 +1,6 @@
 # Le Conservatoire des Échos : conception du prototype
 
-Statut : à valider. Rien n'est construit avant l'accord.
+Statut : validé le 27 décembre 2026, prototype construit dans `conservatoire/`.
 
 ![Exploration](conservatoire-img/exploration.jpg)
 ![Combat](conservatoire-img/combat.jpg)
@@ -72,13 +72,15 @@ Chaque note coûte 1 Souffle ; on joue de 1 à 3 notes par tour.
 - **Parade :** jouer la note affichée quand l'ennemi frappe réduit les dégâts de moitié.
 - **Apaiser :** sous 25 % de vie, un ennemi laisse entendre un motif de 3 notes.
   Le rejouer le libère au lieu de le vaincre. Le jeu retient ce choix pour la fin.
+- **Vacillement :** un coup ne fait jamais passer un ennemi directement de plus de 25 % de vie à zéro ;
+  il garde 1 point de vie jusqu'à la fin du tour. Le choix d'apaiser existe donc toujours.
 - **Défaite :** on reprend au début du combat.
 
 | Ennemi | Vie | Attaque | Faible à | Particularité |
 |---|---|---|---|---|
 | Sourdine de feutre | 16 | 4 | Mi | absorbe la première note du combat |
 | Cloche bâillonnée | 10 | 3 | Sol | bloque une note pendant un tour |
-| Tacet (boss) | 48 | 5 | change tous les 2 tours | à mi-vie, le tempo passe de 80 à 100 |
+| Tacet (boss) | 48 | 5 | change tous les 2 tours | à mi-vie, le tempo passe de 80 à 100 et il frappe deux fois |
 
 Ces valeurs sont un point de départ, à régler en jouant.
 
@@ -101,6 +103,13 @@ En les attendant, le jeu utilise des modèles provisoires : le travail n'est jam
 - Noms, histoire et capacités s'adaptent si l'apparence des modèles le demande.
 - Les modèles doivent être des créations originales ou avoir une licence qui autorise leur
   usage. La source et la licence de chacun sont notées dans `CREDITS.md`.
+
+### Ajouts pendant la construction
+- **Lior** : modèle fourni par l'auteur du projet, allégé, coloré, muni d'un squelette et animé.
+- **Vibrisse** (nom provisoire) : familier dessiné par l'auteur du projet. C'est la voix du diapason
+  qui prend forme. Vibrisse suit Lior, s'écarte vers les échos cachés et, une fois par combat, bloque
+  l'attaque qui laisserait Lior à 8 points de vie ou moins.
+- **Sourdine, Cloche et Tacet** : modèles refaits en drapés pour s'accorder au style de Lior.
 
 ## Image et son
 - Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
