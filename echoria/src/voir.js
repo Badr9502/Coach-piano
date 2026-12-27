@@ -22,4 +22,5 @@ if (q.has('lior')) { // voir.html?lior=repos&te=.4&angle=0&mine=joie
   const m = await import(`./regions/${q.get('region')}.js`), r = m.creer(R.s, { dense: n('dense', 1) }); r.heure(n('heure', 19)); r.etat(n('vie', 1), n('rayon', 90), 0, 0); r.maj(.016, n('t', 1.2));
   const c = v3('cam', [0, 4.6, r.lieux.depart[1] + 8]); R.cam.position.set(c[0], c[1] + (q.has('cam') ? 0 : r.sol(c[0], c[2])), c[2]); R.cam.lookAt(...v3('vise', [0, 2.6, r.lieux.depart[1] - 8]));
 }
-R.r.info.autoReset = false; R.comp.render(); console.log('triangles', R.r.info.render.triangles, 'appels', R.r.info.render.calls); window.__pret = true;
+R.r.info.autoReset = false; R.comp.render(); if (n('detail', 0)) R.s.traverse(o => { if (o.isMesh) { const k = (o.geometry.index ?? o.geometry.attributes.position).count / 3 * (o.count ?? 1); if (k > 3e4) console.log(Math.round(k), o.castShadow, o.material.type); } });
+console.log('triangles', R.r.info.render.triangles, 'appels', R.r.info.render.calls); window.__pret = true;
