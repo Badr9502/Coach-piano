@@ -1,0 +1,126 @@
+# Le Conservatoire des Échos : conception du prototype
+
+Statut : à valider. Rien n'est construit avant l'accord.
+
+![Exploration](conservatoire-img/exploration.jpg)
+![Combat](conservatoire-img/combat.jpg)
+
+Les personnages visibles sur ces aperçus sont provisoires.
+
+## Intention
+Un jeu de rôle original dans une école de musique magique, avec l'esprit des jeux
+de rôle sur console portable : explorer, combattre au tour par tour, suivre une histoire.
+La musique relie tout : elle éclaire, ouvre les portes et sert à combattre.
+
+**Réussi si** une partie d'environ 10 minutes donne envie de voir la suite, et si une
+personne qui ne lit pas la musique peut la terminer.
+
+**Hors du prototype :** les trois autres ailes, les actes 2 et 3, l'équipe, le multijoueur.
+
+**À éviter :** punir les erreurs de rythme, rendre l'écran illisible à force d'obscurité,
+reprendre des éléments d'une œuvre existante.
+
+## Approches étudiées
+| Façon de jouer | Avantage | Limite |
+|---|---|---|
+| Touches à l'écran seulement | Simple, jouable partout | Aucun lien avec le piano |
+| Vrai piano obligatoire | Unique | Injouable loin de l'instrument |
+| **Écran, piano en option (retenue)** | Jouable partout, garde le lien | Un peu plus de travail |
+
+Rendu : **Three.js**, dans le navigateur, sur téléphone et ordinateur.
+
+## Histoire
+Au Conservatoire, chaque élève possède une note, sa « voix ». Celle de Lior est muette.
+Quand le Silence vole celle des autres, Lior est la seule personne immunisée.
+- **Acte 1 (début dans le prototype) :** retrouver les premières voix.
+- **Acte 2 :** les Sourdines sont nées de mélodies interdites par l'école.
+- **Acte 3 :** le Silence est une élève effacée des registres. Deux fins : la vaincre,
+  ou terminer sa mélodie.
+
+## Déroulé du prototype
+1. **Arrivée :** le hall s'éteint. Lior trouve le diapason et apprend Do et Mi.
+2. **Galerie :** première Sourdine de feutre. Lior apprend Sol, puis l'accord majeur.
+3. **Atelier :** deux Cloches bâillonnées, un souvenir à écouter. Lior apprend La.
+4. **Grande salle :** jouer La-Do-Mi, motif entendu dans le souvenir, ouvre la porte-violon.
+5. **Boss, Tacet :** un chef d'orchestre sans orchestre. Sa défaite rallume l'aile
+   et révèle le premier indice sur l'élève effacée.
+
+## Exploration
+- Vue légèrement de haut. Joystick tactile, flèches/ZQSD ou manette.
+- Jouer une note éclaire les alentours 3 secondes et révèle passages et créatures.
+- Une zone libérée reste éclairée et ajoute un instrument à la musique.
+- Les ennemis sont visibles : aucun combat aléatoire.
+- Sauvegarde automatique à chaque salle, sur l'appareil.
+
+## Combat
+Lior a 30 points de vie et 4 Souffles au maximum. Lior en regagne 2 par tour.
+Chaque note coûte 1 Souffle ; on joue de 1 à 3 notes par tour.
+
+| Jeu | Effet |
+|---|---|
+| Do, Braise | 4 dégâts |
+| Mi, Givre | 3 dégâts, réduit la prochaine attaque de 1 |
+| Sol, Éclair | 3 dégâts à la cible, 1 aux autres |
+| La, Soin | rend 4 points de vie |
+| Do-Mi-Sol, accord majeur | 14 dégâts au lieu des effets séparés |
+| La-Do-Mi, accord mineur | rend 10 points de vie et bloque la prochaine attaque |
+
+- **Faiblesse :** la bonne note double les dégâts de cette note. Un accord qui la contient
+  gagne 4 dégâts.
+- **Rythme :** à 120 ms du temps ou moins, +50 % ; à 250 ms ou moins, +20 % ; sinon effet
+  normal. Une option permet de désactiver le rythme.
+- **Parade :** jouer la note affichée quand l'ennemi frappe réduit les dégâts de moitié.
+- **Apaiser :** sous 25 % de vie, un ennemi laisse entendre un motif de 3 notes.
+  Le rejouer le libère au lieu de le vaincre. Le jeu retient ce choix pour la fin.
+- **Défaite :** on reprend au début du combat.
+
+| Ennemi | Vie | Attaque | Faible à | Particularité |
+|---|---|---|---|---|
+| Sourdine de feutre | 16 | 4 | Mi | absorbe la première note du combat |
+| Cloche bâillonnée | 10 | 3 | Sol | bloque une note pendant un tour |
+| Tacet (boss) | 48 | 5 | change tous les 2 tours | à mi-vie, le tempo passe de 80 à 100 |
+
+Ces valeurs sont un point de départ, à régler en jouant.
+
+## Modèles fournis par l'auteur du projet
+Quatre modèles pour le prototype : **Lior, Sourdine de feutre, Cloche bâillonnée, Tacet**.
+En les attendant, le jeu utilise des modèles provisoires : le travail n'est jamais bloqué.
+
+| | Demandé |
+|---|---|
+| Format | `.glb` de préférence ; `.gltf`, `.fbx` ou `.obj` à convertir |
+| Poids | 5 Mo ou moins chacun |
+| Détail | environ 15 000 triangles, 25 000 pour le boss |
+| Textures | 1024 px, 2048 px au maximum |
+| Squelette | nécessaire pour des mouvements naturels |
+| Animations | repos, marche (Lior), attaque, touché, vaincu |
+
+- Un fichier de réglages associe chaque rôle à son modèle, sa taille, son orientation et
+  ses animations. Remplacer un modèle ne demande pas de toucher aux règles du jeu.
+- Sans animation, le jeu applique un balancement et des bonds simples.
+- Noms, histoire et capacités s'adaptent si l'apparence des modèles le demande.
+- Les modèles doivent être des créations originales ou avoir une licence qui autorise leur
+  usage. La source et la licence de chacun sont notées dans `CREDITS.md`.
+
+## Image et son
+- Nuit, clair de lune, brume légère, rares lumières chaudes ; zones du Silence presque noires.
+- Chaque note a sa couleur **et** son nom : la couleur n'est jamais la seule indication.
+- Réglages : luminosité, qualité, secousses de caméra, volume.
+- Musiques et sons originaux, produits par le jeu dans le navigateur.
+- Cible : 30 images par seconde sur un téléphone récent, 60 sur ordinateur.
+
+## Mode piano
+- En option, avec autorisation du micro et page en https.
+- Notes jouées l'une après l'autre, à n'importe quelle octave, accords compris :
+  c'est plus fiable que de reconnaître trois notes simultanées.
+- Le son du jeu baisse pendant l'écoute. Un court réglage mesure le retard du micro.
+- Les touches à l'écran restent toujours actives.
+
+## Organisation
+- Dossier `conservatoire/`, sans modification de Coach Piano.
+- Parties séparées : règles du combat, exploration, rendu, son, entrées, modèles, sauvegarde.
+- Les règles du combat ne dépendent pas de l'affichage et sont couvertes par des tests.
+- Vérification dans un navigateur, aux formats ordinateur et téléphone.
+
+## Laissé à la construction
+Dialogues exacts, mélodies, plan des salles, effets visuels et équilibrage fin.
