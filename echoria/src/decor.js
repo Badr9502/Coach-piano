@@ -7,8 +7,18 @@ let graine = 7; export const semence = n => { graine = n; }; export const al = (
 const h2 = (x, z) => { const s = sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const br = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = lisse(0, 1, x - i), v = lisse(0, 1, z - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 const fbm = (x, z) => br(x, z) * .55 + br(x * 2.1 + 7, z * 2.1) * .28 + br(x * 4.3, z * 4.3 + 3) * .17;
+// Le silence : encre indigo dans les ombres, lune pâle dans les lumières, et un souvenir de la couleur perdue.
+export const MUET = 'mix(vec3(.012,.014,.038),vec3(.45,.52,.62),pow(l/(l+.55),1.25))+outgoingLight*.05';
+// Coups de pinceau : deux couches de touches étirées, chaudes et froides, qui s'effacent au loin. Posés au sol et, plus légers, sur les murs.
+const TOUCHES = `float ph(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}
+        vec3 pinceau(vec3 q,vec3 n,float loin){float sol=step(.55,abs(normalize(n).y)),f=exp(-loin*.04)*mix(.42,.9,sol);if(f<.03)return vec3(1.);
+        vec2 p=mix(vec2(q.x+q.z,q.y),q.xz,sol);p+=.5*(pn(p*.8)-.5);
+        float a=pn(vec2(dot(p,vec2(.92,.39))*.8,dot(p,vec2(-.39,.92))*3.1)),b=pn(vec2(dot(p,vec2(.5,-.87))*1.6+5.,dot(p,vec2(.87,.5))*5.8));
+        float k=smoothstep(.36,.62,a)*.55+smoothstep(.44,.56,b)*.45;return mix(vec3(1.),mix(vec3(.79,.83,.98),vec3(1.15,1.09,.95),k),f);}`;
 // genre : vent = souplesse, feuille = normale donnée par l'instance, herbe = teinte selon la hauteur
 export function vivant(m, { vent = 0, feuille = false, herbe = false, matiere = '' } = {}) {
+  const touches = m.isMeshStandardMaterial && !feuille && !herbe && !matiere;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -28,8 +38,17 @@ export function vivant(m, { vent = 0, feuille = false, herbe = false, matiere = 
       vec2 dq=vQ.xz-uC.xz;float an=atan(dq.y,dq.x);float e=length(dq)+max(0.,vQ.y-3.)*.3-uR+sin(an*5.+1.)*.35+sin(an*11.+vQ.y)*.2;
       float g=smoothstep(-1.3,1.3,e);float l=dot(outgoingLight,vec3(.3,.59,.11));
       outgoingLight+=vec3(1.,.72,.32)*vO*.55;
-      outgoingLight=mix(outgoingLight,min(l,.5)*vec3(.54,.63,.8)*.8+vec3(.004,.007,.016),g);outgoingLight+=vec3(1.,.7,.34)*exp(-e*e*5.)*${herbe ? '.10' : '.05'}*step(uR,40.);
+      outgoingLight=mix(outgoingLight,${MUET},g);outgoingLight+=vec3(1.,.7,.34)*exp(-e*e*5.)*${herbe ? '.10' : '.05'}*step(uR,40.);
       #include <opaque_fragment>`);
+    if (touches) {
+      s.vertexShader = s.vertexShader.replace('varying float vH;', 'varying float vH;varying vec3 vNp;').replace('vH=position.y;', `vH=position.y;vNp=normal;
+      #ifdef USE_INSTANCING
+      vNp=mat3(instanceMatrix)*vNp;
+      #endif
+      vNp=mat3(modelMatrix)*vNp;`);
+      s.fragmentShader = s.fragmentShader.replace('uniform float uR;', `uniform float uR;varying vec3 vNp;${TOUCHES}`)
+        .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb*=pinceau(vQ,vNp,length(vViewPosition));\n#include <lights_physical_fragment>');
+    }
     if (matiere) { // pierre ou écorce : grain, fissures et mousse calculés dans l'espace
       s.vertexShader = s.vertexShader.replace('varying float vH;', 'varying float vH;varying vec3 vNm;').replace('vH=position.y;', 'vH=position.y;vNm=normalize(mat3(modelMatrix)*normal);');
       s.fragmentShader = s.fragmentShader.replace('uniform float uR;', `uniform float uR;varying vec3 vNm;
@@ -47,7 +66,17 @@ export function vivant(m, { vent = 0, feuille = false, herbe = false, matiere = 
     if (herbe) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); // le dos d'un brin reçoit la même lumière
     if (feuille) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse+=diffuseColor.rgb*.10;');
   };
-  m.customProgramCacheKey = () => `vivant${vent}${feuille}${herbe}${matiere}`; return m;
+  m.customProgramCacheKey = () => `vivant${vent}${feuille}${herbe}${matiere}${touches}`; return m;
+}
+// Prairie : à partir des couleurs douces du terrain, une lisière franche herbe et terre, frangée de brins, avec des nappes de soleil.
+export function prairie(m) {
+  const f = m.onBeforeCompile, k = m.customProgramCacheKey();
+  m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    {vec3 v=diffuseColor.rgb;vec2 p=vQ.xz;float t=smoothstep(.30,.60,v.r/(v.r+v.g+.001)),br=pn(p*vec2(13.,3.2)),la=pn(p*1.1+3.);
+    t=smoothstep(.44,.56,t+(br-.5)*.62+(la-.5)*.30);float so=smoothstep(.42,.60,pn(p*.34+pn(p*.9)*.9)),to=smoothstep(.45,.6,pn(p*vec2(5.,1.7)+20.));
+    vec3 he=mix(vec3(.052,.235,.085),vec3(.20,.45,.075),so);he*=.80+.26*to+.22*br;vec3 te=mix(vec3(.60,.36,.165),vec3(.74,.50,.25),smoothstep(.35,.65,la*.6+br*.4));
+    float bo=smoothstep(.0,.5,t)*smoothstep(1.,.5,t);diffuseColor.rgb=mix(mix(he,te,t),vec3(.15,.20,.06),bo*.55);}`); };
+  m.customProgramCacheKey = () => `${k}prairie`; return m;
 }
 const M = (c, o = {}, v) => vivant(new T.MeshStandardMaterial({ color: c, roughness: .85, ...o }), v), peint = (g, f) => { const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) f(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)).toArray(c, i * 3); g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; };
 const nu = g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; };

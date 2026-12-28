@@ -355,7 +355,7 @@ const LIEUX = {
   instrument: [-8.4, -39.4],
   pnj: [
     [-5.6, 10.6],
-    [10.4, -21.6],
+    [10.4, -17.2], // devant l’arche : sa colonne ne cache plus Perline depuis le sentier
   ],
   boss: [0, -48],
 };
@@ -371,7 +371,7 @@ const PALETTES = {
     solR: '#7a6cb8',
     hemi: 1.25,
     eclat: '#fff6d0',
-    caus: 1.5,
+    caus: 1.05,
     rideaux: 0.055,
     lampes: 0.45,
     appoint: 0.4,
@@ -1127,7 +1127,7 @@ export function creer(scene, { dense = 1 } = {}) {
         r: [0, al(-0.7, 0.7), al(-0.12, 0.12)],
         e: al(0.7, 1.6),
         c: teinte([2, 4, 0, 6, 1][floor(al(0, 5))]),
-      })),
+      })).filter(q => LIEUX.pnj.every(([x, z]) => hypot(q.p[0] - x, q.p[2] - z) > 10)), // la caméra des dialogues passe par là : pas de grand éventail autour des habitants
     ),
   );
 
@@ -1323,6 +1323,7 @@ export function creer(scene, { dense = 1 } = {}) {
   const pied = tube([V(0, -0.2, 0), V(0.06, 0.5, 0.03), V(0, 1.05, 0)], 0.16, 0.1, 8, 6),
     lampes = [],
     pose = (x, z, e = 1, h = 1.05) => {
+      if (hypot(x - LIEUX.pnj[1][0], z - LIEUX.pnj[1][1]) < 10) return; // la perle boucherait la caméra des dialogues de Perline
       const y = sol(x, z);
       lampes.push({ x, z, y: y + (h - 1.05) * e, e, a: Math.atan2(chemin(z) - x, 0.9) });
       obstacles.push([x, z, 0.32 * e]);
@@ -1675,7 +1676,7 @@ export function creer(scene, { dense = 1 } = {}) {
   const appliquer = () => {
     const l = (a, b) => a + (b - a) * vie,
       muet = c => eteindre(c, vie, 0.85),
-      hz = muet(P.horizon);
+      hz = eteindre(P.horizon, vie, 2.3);
     brouillard.color.copy(hz);
     brouillard.near = l(10, P.pres);
     brouillard.far = l(88, P.loinB);

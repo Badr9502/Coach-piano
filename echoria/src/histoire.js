@@ -28,7 +28,7 @@ export const COMPOSITEURS = [
 export const PORTRAITS = {
   "Lior": "lior", "Lyréa": "lyrea", "Sylphéo": "sylpheo", "Drakhor": "drakhor", "Astréon": "astreon", "Tambora": "tambora", "Gravorn": "gravorn", "Violyn": "violyn",
   "Le Violoniste": "violoniste", "Le Baron": "baron", "Forgefer": "forgeron", "Abyssine": "abyssine", "Mirage": "mirage", "Algorythme": "algorythme",
-  "Le Cantor": "cantor", "Le Maestro": "maestro"
+  "Le Cantor": "cantor", "Le Maestro": "maestro", "Anselme": "maestro"
 };
 
 // Effets des choix faits après les boss. Le jeu applique, l'histoire raconte.
@@ -39,33 +39,32 @@ export const EFFETS_CHOIX = {
   pv: { valeur: 10, texte: "Lior résiste mieux aux coups." }
 };
 
+// « silence » : à cette ligne, la musique et les couleurs s’en vont.
 export const INTRO = [
   ["", "Il y a mille ans, sept compositeurs ont joué une symphonie. À la dernière mesure, le monde était là."],
-  ["", "Le premier avait joué les forêts. La deuxième, la nuit. Les autres, le feu, la mer, le sable, les villes et les ombres."],
   ["", "On apprend leurs sept noms à l’école. On n’apprend pas qu’ils étaient huit."],
-  ["", "Au bord de Sylvaria, le village de Pré-aux-Cordes prépare sa fête. On accorde les volets. On fait répéter les grenouilles."],
-  ["Mamie Bourdon", "Lior ! Descends de ce toit et viens tenir ton rang. Enfin, ton diapason."],
-  ["Lior", "Il ne sonne pas, Mamie. Il n’a jamais sonné."],
+  ["", "Ce matin, au bord de Sylvaria, Pré-aux-Cordes prépare sa fête. On fait répéter les grenouilles."],
+  ["Mamie Bourdon", "Lior ! Descends de ce toit et viens tenir ton diapason !"],
+  ["Lior", "Il n’a jamais sonné, Mamie."],
   ["Mamie Bourdon", "Alors tiens-le bien droit. De loin, ça fait illusion."],
-  ["", "Sous ton manteau jaune, tu portes un diapason géant. De ta vie, tu n’as jamais produit une seule note magique."],
-  ["", "Mais tu entends autre chose. Mamie Bourdon fredonne par le cœur. Le boulanger joue faux quand il ment sur la farine."],
-  ["", "La fanfare entame la marche. Le tambour s’arrête. Puis les flûtes. Puis le ruisseau."],
+  ["", "Tu n’as jamais joué une note. Mais tu entends l’air de chacun. Le boulanger joue faux quand il ment sur la farine.", { lior: true }],
+  ["", "La fanfare commence. Le tambour s’arrête. Puis les flûtes. Puis le ruisseau.", { silence: true }],
   ["Tilio", "Mamie ? Je tape dans mes mains et ça ne fait rien."],
-  ["Mamie Bourdon", "Mes ruches… Elles ne bourdonnent plus. Rentre à la maison, Tilio. Vite."],
-  ["", "Au-dessus du village passe une ombre longue, une baguette blanche à la main. On l’appelle le Maestro du Silence."],
+  ["", "Une ombre longue passe, une baguette blanche à la main. D’un doigt, elle ferme une fenêtre restée ouverte."],
   ["Le Maestro", "Voilà. C’est mieux ainsi."],
   ["", "Tout se tait. Sauf, très loin sous les arbres, trois notes minuscules.", { notes: n("Do Ré La") }],
   ["Lior", "Quelqu’un appelle. Personne d’autre n’entend ?"],
   ["Mamie Bourdon", "Moi, je n’entends que toi. Alors vas-y, et prends une écharpe."]
 ];
 
+// Échos des choix : habitant.selon[choix de la région], dit après « apres » ; souvenirs[choix de la région d’avant], après l’arrivée.
 export const REGIONS = {};
 
 // ───────────── Sylvaria : l'émerveillement, la douceur, les absents dont on garde la chaise ─────────────
 REGIONS.sylvaria = {
   nom: "Sylvaria", univers: "Musique orchestrale", paysage: "Forêt féerique et lumineuse", compositeur: "Aubépin",
   arrivee: [
-    ["", "La forêt de Sylvaria. D’habitude, les feuilles jouent en entrant. Aujourd’hui, même tes pas ne font aucun bruit."],
+    ["", "La forêt de Sylvaria. D’habitude, elle joue quand on entre. Aujourd’hui, même tes pas sont muets."],
     ["Lior", "D’accord. Une forêt sans un bruit. Ce n’est pas du tout inquiétant."],
     ["", "Les trois notes reviennent, un peu plus près. Quelqu’un tremble en les jouant.", { notes: n("Do Ré La") }]
   ],
@@ -74,25 +73,34 @@ REGIONS.sylvaria = {
       lignes: [
         ["Mamie Bourdon", "J’ai dit de prendre une écharpe. Tu as pris un manteau. Bon. Ça ira."],
         ["Mamie Bourdon", "Mes abeilles donnent le la à tout le village. Sans elles, le pain ne lève même plus en mesure."],
-        ["Lior", "Je vais chercher ce qui les a fait taire."],
-        ["Mamie Bourdon", "Avance quand le cercle bat à tes pieds. Mon grand-père chassait les ronces comme ça. En rythme."]
+        ["Lior", "Je vais te les ramener. Enfin, leur bruit."],
+        ["Mamie Bourdon", "Pour te battre, appuie quand le cercle touche l’anneau doré. Mon grand-père chassait les ronces comme ça."]
       ],
       apres: [
         ["Mamie Bourdon", "Écoute-moi ça ! Trois ruches en do, une en sol. Et une qui n’en fait qu’à sa tête."],
-        ["Mamie Bourdon", "Aurèle est passé prendre du miel. Il a dit bonjour. Avec deux mains seulement, le reste portait des paniers."]
+        ["Mamie Bourdon", "Aurèle est venu chercher du miel. Il tenait le pot à deux mains. Deux ! J’ai compté."]
       ] },
     { nom: "Tilio",
       lignes: [
         ["Tilio", "Chut ! Ah non, pardon. On n’a plus besoin de le dire."],
-        ["Tilio", "Le géant du kiosque, c’est mon professeur. Aurèle Brisebois. Avant, il n’avait que deux bras."],
-        ["Tilio", "Il y avait quatre musiciens avec lui. Quand la musique s’est éteinte, ils sont partis, l’un après l’autre."],
-        ["Tilio", "Tous les soirs, il installait quand même leurs quatre chaises. Moi, je les essuyais."],
-        ["Tilio", "Un matin, il lui avait poussé un bras de plus. Il a dit : « Comme ça, l’alto jouera quand même. »"]
+        ["Tilio", "Le géant du kiosque, c’est mon professeur de violon. Aurèle Brisebois. Avant, il avait deux bras."],
+        ["Tilio", "Il jouait avec ses quatre amis. Ils étaient très vieux. Ils sont morts, l’un après l’autre."],
+        ["Tilio", "Lui, tous les soirs, il installait quand même leurs quatre chaises. Moi, je les essuyais."],
+        ["Tilio", "Et puis il lui a poussé un bras. Il a dit : « Comme ça, l’alto jouera quand même. »"],
+        ["Tilio", "Maintenant il en a six. Et il ne sait plus comment je m’appelle."]
       ],
       apres: [
-        ["Tilio", "Il m’a redonné une leçon ! J’ai joué faux du début à la fin. Il a pleuré. De joie, je crois."],
-        ["Tilio", "Je continue d’essuyer les chaises. On ne sait jamais."]
-      ] }
+        ["Tilio", "Il m’a redonné une leçon ! Il a dit : « Tilio, c’est faux. » Il a dit Tilio !"],
+        ["Tilio", "J’essuie toujours les chaises. On ne sait jamais qui va venir."]
+      ],
+      selon: {
+        chaises: [
+          ["Tilio", "L’archet de l’alto est tombé tout seul de sa chaise, hier. Aurèle a dit : « Il a raison, j’allais trop vite. »"]
+        ],
+        enfants: [
+          ["Tilio", "J’ai eu l’archet de l’alto ! Aurèle dit que je grince exactement comme son ami. C’est un compliment."]
+        ]
+      } }
   ],
   zones: [
     { ennemis: ["ronce"], notes: n("Do Ré La"),
@@ -102,8 +110,8 @@ REGIONS.sylvaria = {
       ],
       apres: [
         ["", "La Ronce se déroule. Une pousse verte sort du tambour, visiblement soulagée."],
-        ["", "Dans l’air restent trois notes, comme trois lucioles. Elles attendent quelque chose de toi.", { notes: n("Do Ré La") }],
-        ["Lior", "Do pour la terre, Ré pour l’eau, La pour la lumière. Je les entends. Mais les jouer…"]
+        ["", "Trois notes restent dans l’air, comme des lucioles. Elles attendent quelque chose de toi.", { notes: n("Do Ré La") }],
+        ["Lior", "Do, la terre. Ré, l’eau. La, la lumière. Les entendre, je sais. Les jouer…"]
       ] },
     { ennemis: ["ronce", "pupitre"], notes: n("Mi Fa"),
       avant: [
@@ -113,29 +121,29 @@ REGIONS.sylvaria = {
       ],
       apres: [
         ["", "Le Pupitre referme ses pages avec soin et s’endort debout. Une feuille s’en échappe, encore tiède.", { notes: n("Mi Fa") }],
-        ["Lyréa", "Mi, le feu. Fa, le vent. Mi, Fa, Mi : l’un souffle sur l’autre et on obtient une tornade."],
+        ["Lyréa", "Mi, le feu. Fa, le vent. Mi, Fa, Mi, et on obtient une tornade."],
         ["Lior", "Dans une forêt ?"],
         ["Lyréa", "Une tornade polie. Je tiens les cordes, ne t’en fais pas."]
       ] },
     { ennemis: ["ronce", "pupitre", "metronome"], notes: ["Sol"],
       avant: [
         ["", "Tic. Tac. Tic. Un vieux Métronome rouillé barre le chemin, et il a amené du renfort."],
-        ["Lyréa", "Sa carapace ne s’ouvre qu’au bout du balancier. Garde tes forces, puis frappe d’un seul coup."]
+        ["Lyréa", "Tu as vu cette rouille ? Il déteste l’eau. Joue-lui du Ré !"]
       ],
       apres: [
         ["", "Le Métronome s’arrête sur tic. Il a l’air content de ne plus avoir à dire tac."],
         ["", "Une étincelle saute de son ressort jusqu’à ton diapason.", { notes: ["Sol"] }],
         ["Lyréa", "Sol, la foudre. Ré, Sol, Sol : l’eau d’abord, deux éclairs ensuite. Et on s’écarte."],
-        ["Lyréa", "Tu entends ce violon, au kiosque ? Il joue les cinq parties. Il n’y a qu’une personne là-bas."]
+        ["Lyréa", "Tu entends, au kiosque ? Cinq instruments. Et une seule respiration."]
       ] }
   ],
   echo: {
     id: "lyrea", melodie: n("Do Ré La"),
     rencontre: [
-      ["", "Entre deux racines, une petite créature serre une harpe contre son cœur. Une corde sur deux est muette."],
-      ["Lyréa", "Tu m’entends ? Pour de vrai ? J’appelle depuis trois jours. Même les hiboux ont haussé les épaules."],
+      ["", "Entre deux racines, une petite créature serre une harpe contre son cœur. Son museau grelotte en mesure."],
+      ["Lyréa", "Tu m’entends ? Pour de vrai ? J’appelle depuis ce matin. Même les hiboux ont haussé les épaules."],
       ["Lior", "J’entends la mélodie des gens. La tienne hésite sur la dernière note."],
-      ["Lyréa", "J’ai oublié où je dois finir. Rejoue-la-moi, et je saurai.", { notes: n("Do Ré La") }]
+      ["Lyréa", "C’est là que j’ai peur que personne ne réponde. Rejoue-la-moi, tu veux bien ?", { notes: n("Do Ré La") }]
     ],
     rejoint: [
       ["", "Do. Ré. La. Tu montres les notes, la harpe les joue. Une lumière ronde s’ouvre sous les fougères.", { notes: n("Do Ré La") }],
@@ -176,9 +184,9 @@ REGIONS.sylvaria = {
   boss: {
     id: "violoniste", notes: ["Si"],
     avant: [
-      ["", "Au kiosque, un géant joue devant quatre chaises vides. Six bras. Un seul archet bouge. Les autres attendent leur entrée."],
-      ["Lior", "Aurèle Brisebois ? Tilio s’inquiète pour toi."],
-      ["Le Violoniste", "Chut. Le concert commence. Mes amis vont arriver d’une minute à l’autre."],
+      ["", "Un géant joue devant quatre chaises vides. Six bras, un seul archet qui bouge. Les autres attendent."],
+      ["Lior", "Aurèle Brisebois ? Tilio t’attend pour sa leçon."],
+      ["Le Violoniste", "Tilio ? Je ne connais pas de Tilio. Chut. Mes amis arrivent d’une minute à l’autre."],
       ["Lyréa", "Il y a de la poussière sur les chaises, Lior. Beaucoup de poussière."]
     ],
     phases: [
@@ -187,16 +195,16 @@ REGIONS.sylvaria = {
         ["", "Les autres bras se lèvent. L’orchestre entre et le tempo s’emballe."]
       ],
       [
-        ["Le Violoniste", "Je ne sais plus quel bras est à moi… Réponds-moi. Que quelqu’un, enfin, me réponde."],
+        ["Le Violoniste", "Quel bras est à moi ? Je ne sais plus… Que quelqu’un me réponde. Une fois. Une seule."],
         ["Lyréa", "Il ne se bat plus, il pose une question. Écoute ses notes et rends-les-lui."]
       ]
     ],
     duel: [n("Do Mi Sol"), n("La Sol Mi"), n("Ré Fa La")],
     apres: [
-      ["", "Quatre archets tombent. Le géant regarde les deux mains qui lui restent, comme s’il les retrouvait dans un tiroir."],
-      ["Le Violoniste", "Quatre amis, quatre bras. Je croyais que, si leur musique continuait, ils n’étaient pas vraiment partis."],
+      ["", "Quatre archets tombent. Le géant regarde les deux mains qui lui restent. Il les reconnaît."],
+      ["Le Violoniste", "Quatre amis, quatre bras. Tant que leur musique jouait, ils étaient juste en retard."],
       ["Lior", "J’ai entendu ta partie. Sous les autres. Elle est belle toute seule."],
-      ["Le Violoniste", "Prends-la. La dernière note n’est pas de moi, je l’ai toujours sue sans savoir d’où.", { notes: n("Sol La Sol Mi") }]
+      ["Le Violoniste", "Alors prends-la. La dernière note n’est pas de moi. Elle m’est venue un jour, par une fenêtre.", { notes: n("Sol La Sol Mi") }]
     ],
     melodie: n("Sol La Sol Mi"),
     choix: {
@@ -204,7 +212,7 @@ REGIONS.sylvaria = {
       options: [
         { id: "chaises", voie: "garder", texte: "Poser un archet sur chaque chaise.", effet: "lien",
           lignes: [
-            ["Le Violoniste", "L’alto ici. Le violoncelle là. Voilà. Maintenant, je joue pour eux, et plus à leur place."],
+            ["Le Violoniste", "L’alto ici. Le violoncelle là. Je jouerai pour eux. Plus à leur place."],
             ["", "Tilio sort son chiffon et essuie la première chaise."]
           ] },
         { id: "enfants", voie: "partir", texte: "Donner les archets aux enfants du village.", effet: "or",
@@ -216,11 +224,11 @@ REGIONS.sylvaria = {
     }
   },
   reveil: [
-    ["", "Il reste un sceau noir sur la forêt. Une note sombre t’attend au fond du violon.", { notes: ["Si"] }],
-    ["Lyréa", "Si, l’ombre. Deux fois l’ombre et un éclair : l’Éclipse foudroyante. À nous deux.", { notes: n("Si Si Sol") }],
-    ["", "Le sceau éclate. Les bois, les cuivres, les cordes : la forêt retrouve tout son orchestre, grenouilles comprises."],
+    ["", "Un sceau noir ferme encore la forêt. Au fond du violon, une note sombre t’attend.", { notes: ["Si"] }],
+    ["Lyréa", "Si, l’ombre. Si, Si, Sol : l’Éclipse foudroyante. À nous deux.", { notes: n("Si Si Sol") }],
+    ["", "Le sceau éclate. Les bois, les cuivres, les cordes : tout l’orchestre revient, grenouilles comprises."],
     ["Le Maestro", "Tu as rallumé une forêt. As-tu demandé si quelqu’un, quelque part, avait besoin qu’elle se taise ?"],
-    ["Lior", "Attends ! Ta mélodie… Je l’entends à peine. Il manque la fin."],
+    ["Lior", "Attends ! Tu as une mélodie, toi aussi. Je l’entends à peine. Il manque la fin."],
     ["", "Le Maestro s’arrête. Une seconde seulement. Puis il s’en va vers la ville où il fait toujours nuit."]
   ]
 };
@@ -229,22 +237,32 @@ REGIONS.sylvaria = {
 REGIONS.jazzara = {
   nom: "Jazzara", univers: "Jazz", paysage: "Ville nocturne et mystérieuse", compositeur: "Mado Velours",
   arrivee: [
-    ["", "Jazzara. Minuit et quart depuis mille ans. Les néons clignotent sans grésiller, la pluie tombe sans clapoter."],
+    ["", "Jazzara. Minuit et quart depuis mille ans. Les néons ne grésillent plus, la pluie tombe sans clapoter."],
     ["Lyréa", "Il y a un chat qui nous suit."],
     ["Lior", "C’est un étui à saxophone."],
     ["Lyréa", "Il y a un étui à saxophone qui nous suit."]
   ],
+  souvenirs: {
+    chaises: [
+      ["Lyréa", "Tu crois qu’Aurèle joue encore, là-bas, devant ses quatre chaises ?"],
+      ["Lior", "Je l’entends d’ici. Il laisse des silences pour les autres."]
+    ],
+    enfants: [
+      ["Lyréa", "Tu entends ce grincement, au loin ?"],
+      ["Lior", "Les élèves d’Aurèle. Même les hiboux vont déménager."]
+    ]
+  },
   pnj: [
     { nom: "Nine Quinquet",
       lignes: [
         ["Nine Quinquet", "Bienvenue à La Contrebande. On sert du sirop, du silence, et le sirop est tiède."],
-        ["Nine Quinquet", "Avant, le Baron jouait ici tous les soirs. Vingt musiciens, et lui devant, à chercher des yeux la table sept."],
-        ["Nine Quinquet", "C’était la table de mon père. Oscar. Il n’a pas manqué un concert en trente ans."],
+        ["Nine Quinquet", "Le Baron jouait ici tous les soirs. Vingt musiciens derrière. Et lui, les yeux sur la table sept."],
+        ["Nine Quinquet", "La table de mon père, Oscar. Trente ans, pas un concert manqué. On l’a enterré au printemps."],
         ["Lior", "Et le Baron le savait ?"],
         ["Nine Quinquet", "Papa n’applaudissait pas, il souriait vers le plafond. Je crois que le Baron l’a mal pris."]
       ],
       apres: [
-        ["Nine Quinquet", "Le Baron a demandé quel sirop buvait mon père. Menthe. Il en commande deux, maintenant."],
+        ["Nine Quinquet", "Le Baron m’a demandé le sirop préféré de papa. Menthe. Il en commande deux, maintenant."],
         ["Nine Quinquet", "Reste pour le deuxième set. Le premier est bon, mais au deuxième ils oublient qu’on les regarde."]
       ] },
     { nom: "Sergent Croche",
@@ -252,14 +270,22 @@ REGIONS.jazzara = {
         ["Sergent Croche", "Halte ! Où étais-tu cette nuit ?"],
         ["Lior", "Ici, il fait toujours nuit."],
         ["Sergent Croche", "Réponse suspecte. Je note. On m’a volé quarante-deux solos, une sirène et mon sifflet."],
-        ["Sergent Croche", "Le voleur a un masque, trois pistons et un pavillon en cuivre. J’hésite entre plusieurs suspects."],
+        ["Sergent Croche", "Signalement : un masque, trois pistons, un pavillon en cuivre. J’hésite entre plusieurs suspects."],
         ["Lyréa", "C’est une trompette."],
         ["Sergent Croche", "Ne m’influence pas."]
       ],
       apres: [
         ["Sergent Croche", "Affaire classée ! Le coupable était une trompette. J’ai eu l’intuition tout de suite."],
         ["Sergent Croche", "J’ai récupéré mon sifflet. Il fait des accords de neuvième, à présent. Les voleurs s’arrêtent pour écouter."]
-      ] }
+      ],
+      selon: {
+        reservee: [
+          ["Sergent Croche", "Un détail m’intrigue. Chaque soir, à la table sept, le verre de menthe se vide. J’ai mis un planton. Il a soif, lui aussi."]
+        ],
+        ouverte: [
+          ["Sergent Croche", "J’ai enquêté sur le jazz, table sept. Conclusion : je n’ai rien compris. J’y retourne demain."]
+        ]
+      } }
   ],
   zones: [
     { ennemis: ["trompeur"], notes: [],
@@ -269,18 +295,19 @@ REGIONS.jazzara = {
         ["Lyréa", "Il fait semblant de partir à gauche. Ils font toujours semblant de partir à gauche."]
       ],
       apres: [
-        ["", "Le Trompeur laisse tomber son sac. Une pluie de petites notes bleues court se cacher sous les voitures."],
+        ["", "Le Trompeur lâche son sac. Des petites notes bleues courent se cacher sous les voitures."],
         ["Lyréa", "Il y a un courant d’air dans cette ruelle. Il siffle… juste."]
       ] },
     { ennemis: ["trompeur", "contretemps"], notes: [],
       avant: [
         ["", "Une ombre danse sur le mur, toute seule. Personne devant le lampadaire."],
         ["Sylphéo", "Un Contretemps ! Il frappe là où tu ne l’attends pas. Donc, attends-le là où tu ne l’attends pas."],
-        ["Lior", "Merci, c’est très clair."]
+        ["Lior", "Merci, c’est très clair."],
+        ["Sylphéo", "Sinon, allume quelque chose. C’est une ombre, elle a horreur de ça."]
       ],
       apres: [
         ["", "L’ombre salue, puis se recolle aux pieds d’un réverbère qui la cherchait depuis des mois."],
-        ["Sylphéo", "Trois rues plus loin, une porte ne s’ouvre qu’à l’envers. J’ai essayé par le trou de la serrure : j’ai éternué."]
+        ["Sylphéo", "Plus loin, une porte ne s’ouvre qu’à l’envers. J’ai essayé par la serrure. J’ai éternué."]
       ] },
     { ennemis: ["contretemps", "trompeur", "contretemps"], notes: [],
       avant: [
@@ -288,7 +315,7 @@ REGIONS.jazzara = {
         ["Lyréa", "Ils trichaient tous les trois. Je le dis pour ta conscience."]
       ],
       apres: [
-        ["", "Les ombres s’étirent, le masque s’incline. Derrière eux, l’affiche annonce : « Ce soir, le Baron Contre-Jour »."],
+        ["", "Les ombres s’inclinent. Derrière elles, l’affiche : « Ce soir, le Baron Contre-Jour »."],
         ["Lior", "Sur l’affiche, il n’a pas de visage."],
         ["Sylphéo", "Sur scène non plus, il paraît."]
       ] }
@@ -298,7 +325,7 @@ REGIONS.jazzara = {
     rencontre: [
       ["", "Ton chapeau s’envole, fait le tour du réverbère, puis revient se poser. De travers."],
       ["Sylphéo", "Bonsoir ! Sylphéo, flûte, livraisons, courants d’air. Je ne reste pas, je ne reste jamais."],
-      ["Lior", "Ta mélodie tourne en rond depuis un moment. On dirait qu’elle cherche une porte ouverte."],
+      ["Lior", "Ta mélodie tourne en rond. On dirait qu’elle cherche une porte ouverte."],
       ["Sylphéo", "N’importe quoi. Enfin, un peu. Tu saurais la jouer sans l’enfermer ?", { notes: n("Sol La Si La") }]
     ],
     rejoint: [
@@ -318,7 +345,7 @@ REGIONS.jazzara = {
     titre: "La porte de la flaque",
     texte: "L’enseigne du passage affiche Ré, Fa, La, Si. À ses pieds, une flaque la reflète. Le portier grogne : « Ici, on entre par le reflet. »",
     indices: [
-      "Le portier ne veut pas de l’enseigne, mais de ce qu’on lit dans la flaque.",
+      "Le portier ne veut pas de l’enseigne. Il veut ce qu’on lit dans la flaque.",
       "Un reflet retourne l’ordre : ce qui était à la fin passe au début.",
       "Lis l’enseigne de droite à gauche : Si, La, Fa, Ré."
     ],
@@ -333,13 +360,13 @@ REGIONS.jazzara = {
     lignes: [
       ["", "L’étui qui te suivait s’assoit, soupire et s’ouvre. Dedans, un saxophone brille comme une pleine lune."],
       ["Lyréa", "Il attendait que tu te retournes."],
-      ["Lior", "Pardon. Je t’avais pris pour un chat. Non, attends, c’était l’inverse."]
+      ["Lior", "Pardon. Je t’avais pris pour un étui. Enfin, tu en es un. Pardon quand même."]
     ]
   },
   boss: {
     id: "baron", notes: [],
     avant: [
-      ["", "Un rideau rouge. Vingt musiciens d’ombre. Devant eux, un costume impeccable, un chapeau, et rien entre les deux."],
+      ["", "Vingt musiciens d’ombre. Devant eux, un costume impeccable, un chapeau, et rien entre les deux."],
       ["Le Baron", "Regarde-moi bien. Qu’est-ce que tu vois ?"],
       ["Lior", "Un chapeau."],
       ["Le Baron", "Voilà. Trente ans de scène, et on ne retient que le chapeau. Messieurs, on lui joue la sortie."]
@@ -350,15 +377,15 @@ REGIONS.jazzara = {
         ["", "Le big band se lève. Les projecteurs cherchent un visage et n’en trouvent pas."]
       ],
       [
-        ["Le Baron", "À force de ne pas être vu, on s’efface. D’abord le sourire. Ensuite, le reste."],
-        ["Lior", "Alors joue sans te montrer. Trois notes, et je te réponds dans le noir."]
+        ["Le Baron", "À force de ne pas être vu, on s’efface. Le sourire d’abord. Le reste suit."],
+        ["Lior", "Alors joue sans te montrer. Je n’ai pas besoin de te voir pour te répondre."]
       ]
     ],
     duel: [n("Ré Fa La"), n("Si La Fa"), n("Sol Si Ré")],
     apres: [
-      ["Nine Quinquet", "Baron. L’homme de la table sept, c’était mon père. Il était aveugle."],
+      ["Nine Quinquet", "Baron. La table sept, c’était mon père. Il était aveugle. Je croyais que tu le savais."],
       ["Le Baron", "…Aveugle ?"],
-      ["Nine Quinquet", "Il ne t’a jamais regardé. Il rentrait à pied et il me chantait tes solos. Tous. Avec les fausses notes."],
+      ["Nine Quinquet", "Il rentrait à pied et il me chantait tes solos. Tous. Avec les fausses notes."],
       ["", "Sous le chapeau, quelque chose se dessine. Un nez, d’abord. Il est plutôt grand."],
       ["Le Baron", "Voici mon meilleur solo. Il finit sur une note qui n’est pas à moi, elle traînait dans la salle.", { notes: n("Ré Fa La Sol") }]
     ],
@@ -369,7 +396,7 @@ REGIONS.jazzara = {
         { id: "reservee", voie: "garder", texte: "La laisser réservée à Oscar, avec son sirop de menthe.", effet: "harmonie",
           lignes: [
             ["Le Baron", "Un verre plein, une chaise vide. Je saurai où regarder quand j’aurai le trac."],
-            ["Nine Quinquet", "Je ferai semblant de ne pas voir que tu bois le sirop après."]
+            ["Nine Quinquet", "Et moi, je ferai semblant de ne pas voir qui boit le sirop."]
           ] },
         { id: "ouverte", voie: "partir", texte: "Y inviter chaque soir quelqu’un qui n’est jamais venu.", effet: "or",
           lignes: [
@@ -392,33 +419,50 @@ REGIONS.jazzara = {
 REGIONS.volkaris = {
   nom: "Volkaris", univers: "Rock et métal", paysage: "Volcans et forteresses", compositeur: "Brann Tonnerre",
   arrivee: [
-    ["", "Volkaris. Des forteresses grandes comme des montagnes, des montagnes qui servent d’amplis. Et un écriteau."],
+    ["", "Volkaris. Les montagnes y servent d’amplis. Une seule gronde encore. Sur la route, un écriteau."],
     ["Lyréa", "« Merci de faire du bruit après vingt-deux heures. » Je crois que je vais aimer cet endroit."],
-    ["Sylphéo", "Ça sent le chat brûlé. C’est moi, je me suis approché trop près."]
+    ["Sylphéo", "Ça sent le poil brûlé. C’est moi. Je me suis approché trop près."]
   ],
+  souvenirs: {
+    reservee: [
+      ["Sylphéo", "Le Baron m’a donné une bouteille de menthe pour la route. Elle est pour Oscar. Je n’ai fait que sentir."]
+    ],
+    ouverte: [
+      ["Sylphéo", "Le Baron veut nous garder la table sept, un soir. Une place assise ! Moi ! Je vais réfléchir debout."]
+    ]
+  },
   pnj: [
     { nom: "Berta Larsen",
       lignes: [
         ["Berta Larsen", "QUOI ? Ah, pardon. J’ai pris l’habitude. Berta Larsen, réglage du son, première apprentie de Forgefer."],
         ["Berta Larsen", "C’est lui qui forge tous les riffs du pays. À force de cogner, il a perdu l’ouïe. Un peu, puis tout."],
-        ["Berta Larsen", "Il ne l’a dit à personne. Il tape plus fort, c’est tout. Il croit que c’est le monde qui baisse."],
+        ["Berta Larsen", "Il ne l’a dit à personne. Il croit que c’est le monde qui baisse. Alors il tape plus fort."],
+        ["Berta Larsen", "Encore deux jours à ce rythme, et la montagne se fend. Avec nous dessus."],
         ["Lior", "Tu lui en as parlé ?"],
         ["Berta Larsen", "Tous les jours, pendant six ans. En criant. C’était peut-être ça, l’erreur."]
       ],
       apres: [
-        ["Berta Larsen", "On se parle avec les mains, maintenant. Il me tape des blagues sur l’épaule. Elles sont nulles."],
+        ["Berta Larsen", "On se parle avec les mains. Il me tape des blagues sur l’épaule. Elles sont NULLES."],
         ["Berta Larsen", "Il m’a dit « bon travail ». Trois petits coups. J’ai encore la marque et je la garde."]
-      ] },
+      ],
+      selon: {
+        enclume: [
+          ["Berta Larsen", "Les petits s’allongent sur l’enclume pour écouter. Il leur a mis des coussins. LUI. Des coussins."]
+        ],
+        cloches: [
+          ["Berta Larsen", "Quatre-vingt-dix-neuf instruments partis dans tout le pays. Le centième, il dort avec. C’est un triangle."]
+        ]
+      } },
     { nom: "Petit-Fracas",
       lignes: [
         ["", "Le garde de la forteresse mesure trois mètres. Il se penche, et chuchote."],
         ["Petit-Fracas", "Bonjour. Halte. Si ça ne te dérange pas."],
         ["Lior", "Pardon ?"],
         ["Petit-Fracas", "J’ai une toute petite voix. Au concours de cris, j’ai fini derrière une marmite."],
-        ["Petit-Fracas", "Fais attention aux Amplirocs. Quand ils rougissent, c’est qu’ils se chargent. Mets-toi en garde."]
+        ["Petit-Fracas", "Méfie-toi des Amplirocs. À moitié cassés, ils montent le volume. Un peu d’eau, et ils se calment."]
       ],
       apres: [
-        ["Petit-Fracas", "Berta m’a donné un micro. J’ai dit « bonjour » et trois fenêtres sont tombées."],
+        ["Petit-Fracas", "Berta m’a donné un micro. J’ai dit « bonjour ». Trois fenêtres sont tombées. Je me suis excusé."],
         ["Petit-Fracas", "Je chante la berceuse du volcan, le soir. Il s’endort. Avant, il fallait quarante tambours."]
       ] }
   ],
@@ -426,11 +470,11 @@ REGIONS.volkaris = {
     { ennemis: ["ampliroc"], notes: [],
       avant: [
         ["", "Un tas de roches se branche tout seul dans la lave. Un voyant rouge s’allume. Le bouton est sur onze."],
-        ["Lyréa", "Un Ampliroc. L’eau n’aime pas trop la lave. Enfin, si : c’est la lave qui n’aime pas l’eau."]
+        ["Lyréa", "Un Ampliroc ! Vite, de l’eau ! Ou du vent. Ou des excuses."]
       ],
       apres: [
         ["", "L’Ampliroc redescend à deux, puis à un, et ronronne comme un vieux frigo."],
-        ["Sylphéo", "Derrière la coulée, quelqu’un joue une seule corde. Très vite. Pour ne pas s’arrêter."]
+        ["Sylphéo", "Là-bas, quelqu’un joue une seule corde. Très vite. Comme s’il avait peur de s’arrêter."]
       ] },
     { ennemis: ["cymbalier", "ampliroc"], notes: [],
       avant: [
@@ -448,26 +492,26 @@ REGIONS.volkaris = {
         ["Lyréa", "Au moins, c’est honnête."]
       ],
       apres: [
-        ["", "Le pont s’abaisse. À travers les murs, on sent des coups de marteau. On les sent, on ne les entend pas."],
-        ["Lior", "Il frappe le même rythme encore et encore. On dirait quelqu’un qui toque à une porte."]
+        ["", "Le pont s’abaisse. Des coups de marteau traversent les murs. On les sent. On ne les entend pas."],
+        ["Lior", "Toujours le même rythme. On dirait quelqu’un qui toque à une porte."]
       ] }
   ],
   echo: {
     id: "drakhor", melodie: n("Mi Mi Sol Mi"),
     rencontre: [
-      ["Drakhor", "HALTE ! Je suis Drakhor, la Foudre, le Fracas, la Fin des… attends, j’ai oublié le troisième."],
-      ["Lyréa", "La Fin des Haricots ?"],
-      ["Drakhor", "Rigole, va. Dès que je m’arrête de jouer, il fait si calme que j’entends mon ventre. Alors je ne m’arrête pas."],
+      ["Drakhor", "HALTE ! Je suis Drakhor, la Foudre, le Fracas, la Fin des… attends. La Fin des quoi, déjà ?"],
+      ["Lyréa", "Des Haricots ?"],
+      ["Drakhor", "Rigole, va. Quand je m’arrête, c’est si calme que j’entends mon ventre. Alors je ne m’arrête pas."],
       ["Lior", "Ta mélodie tient en quatre notes. Le reste, c’est pour faire peur. Je peux essayer ?", { notes: n("Mi Mi Sol Mi") }]
     ],
     rejoint: [
-      ["", "Quatre notes, puis plus rien. Drakhor attend que le calme lui tombe dessus. Il ne se passe rien de grave.", { notes: n("Mi Mi Sol Mi") }],
+      ["", "Quatre notes, puis plus rien. Drakhor ferme les yeux et attend la catastrophe. Elle ne vient pas.", { notes: n("Mi Mi Sol Mi") }],
       ["Drakhor", "Oh. C’est court, en fait, un silence. J’imaginais ça plus grand."],
       ["Drakhor", "Je viens. Je détruirai tes ennemis. Et je porterai les sacs, si quelqu’un a des sacs."]
     ],
     rare: { heure: [20, 22], temps: "orage", lignes: [
-      ["Drakhor", "Regarde le cratère, à cette heure-ci. On dirait qu’il a avalé le soleil et qu’il fait semblant de rien."],
-      ["Drakhor", "La « Fin des… », je l’ai retrouvée. C’était la Fin des Temps Calmes. C’est moins bien, non ?"],
+      ["Drakhor", "Regarde le cratère. On dirait qu’il a avalé le soleil et qu’il fait semblant de rien."],
+      ["Drakhor", "J’ai retrouvé ! C’était la Fin des Temps Calmes. … C’est moins bien, non ?"],
       ["Lior", "La Fin des Haricots, c’était parfait."],
       ["Drakhor", "Je vais le faire graver."]
     ] }
@@ -484,14 +528,14 @@ REGIONS.volkaris = {
     solution: n("Si Ré Fa"),
     reussite: [
       ["", "Les sept enclumes sonnent l’une après l’autre. Le mur du fond décide qu’il est une porte.", { notes: n("Si Ré Fa") }],
-      ["Drakhor", "Et voilà comment on fait sans y laisser ses dents."]
+      ["Drakhor", "Et voilà ! Mon grand-père y serait encore. Avec toutes ses dents."]
     ]
   },
   instrument: {
     id: "medaillon_volcan", nom: "Médaillon du volcan", effet: "Ton explosion chargée est plus forte et brûle l’ennemi visé.",
     lignes: [
-      ["", "Un médaillon de pierre noire bat au fond d’une coulée refroidie. Doucement, comme un cœur qui fait la sieste."],
-      ["Drakhor", "Brann le portait pour jouer. Il disait que le volcan lui donnait la mesure. Le volcan disait l’inverse."]
+      ["", "Un médaillon de pierre noire bat dans la lave refroidie. Doucement, comme un cœur qui fait la sieste."],
+      ["Drakhor", "Brann disait que le volcan lui donnait la mesure. Le volcan disait l’inverse."]
     ]
   },
   boss: {
@@ -499,7 +543,7 @@ REGIONS.volkaris = {
     avant: [
       ["", "Forgefer frappe une enclume large comme une place de village. Il ne se retourne pas."],
       ["Lior", "Forgefer ! Berta voudrait te parler !"],
-      ["Forgefer", "Quelqu’un est là ? Parle plus fort ! Tout le monde marmonne, dans ce pays !"],
+      ["Forgefer", "Hein ? Plus fort ! Tout le monde marmonne, dans ce pays !"],
       ["Lyréa", "Lior, il ne nous entend pas. Il n’entend rien du tout."]
     ],
     phases: [
@@ -508,15 +552,15 @@ REGIONS.volkaris = {
         ["", "La forge entière s’embrase. Le marteau tombe deux fois plus vite."]
       ],
       [
-        ["Forgefer", "Mon marteau tremble… Attends. Refais ça. Ce que tu viens de faire, là, dans ma main."],
-        ["Lior", "Il sent les vibrations ! Il écoute avec les mains. On joue contre l’enclume, tous ensemble !"]
+        ["Forgefer", "Mon marteau tremble… Attends. Refais ça. Là, dans ma main. Refais-le !"],
+        ["Lior", "Il écoute avec les mains ! On joue contre l’enclume, tous ensemble !"]
       ]
     ],
     duel: [n("Mi Sol Mi"), n("La Sol Mi"), n("Si Sol La")],
     apres: [
-      ["", "Tu poses le diapason contre sa paume. Forgefer ferme les yeux. Le géant ne bouge plus du tout."],
+      ["", "Tu poses le diapason contre sa paume. Forgefer ferme les yeux. La forge entière retient son souffle."],
       ["Forgefer", "C’est… de la harpe ? Ça chatouille. J’avais oublié que ça chatouillait."],
-      ["Berta Larsen", "Je tape dans ton dos, maître. Un, deux, trois. Ça veut dire : je suis là."],
+      ["Berta Larsen", "Un, deux, trois, dans ton dos, maître. Ça veut dire : je suis là."],
       ["Forgefer", "Je te sens, petite. Prends mon riff, Lior. Au bout, il y a une note étrangère. Elle est douce.", { notes: n("Mi Sol Mi La") }]
     ],
     melodie: n("Mi Sol Mi La"),
@@ -525,12 +569,12 @@ REGIONS.volkaris = {
       options: [
         { id: "enclume", voie: "garder", texte: "La garder : elle fait sentir la musique à qui y pose les mains.", effet: "pv",
           lignes: [
-            ["Forgefer", "Alors j’arrondis les coins. Pour que les enfants puissent s’asseoir dessus."],
-            ["Petit-Fracas", "On m’entend, là-dessus. Même quand je chuchote."]
+            ["Forgefer", "Alors j’arrondis les coins. Les enfants vont vouloir s’asseoir dessus."],
+            ["Petit-Fracas", "Oh. Là-dessus, on m’entend. Même quand je chuchote."]
           ] },
         { id: "cloches", voie: "partir", texte: "La fondre pour en faire cent instruments.", effet: "or",
           lignes: [
-            ["Forgefer", "Cent d’un coup ! Une vie entière à cogner dessus, et elle avait tout ça dedans."],
+            ["Forgefer", "Une vie entière à cogner dessus, et elle avait tout ça dans le ventre !"],
             ["Berta Larsen", "Je prends la première guitare. Je règle le volume moi-même, merci."]
           ] }
       ]
@@ -538,9 +582,9 @@ REGIONS.volkaris = {
   },
   reveil: [
     ["", "Les volcans crachent des étincelles en mesure. Dans les forteresses, dix mille personnes tapent du pied."],
-    ["Drakhor", "VOLKARIS ! Est-ce que ça va ? Moi ça va ! Mieux, même !"],
+    ["Drakhor", "VOLKARIS ! EST-CE QUE ÇA VA ? Moi, ça va ! Mieux, même !"],
     ["Le Maestro", "Cet homme n’entendait plus rien et il était malheureux. Curieux. Je pensais que ce serait un repos."],
-    ["Lior", "Toi aussi, tu es malheureux. Je l’entends d’ici."],
+    ["Lior", "Et toi, ça te repose ? Ce n’est pas ce que j’entends."],
     ["Le Maestro", "Alors cesse d’écouter. Va donc voir la mer, elle sait se taire."]
   ]
 };
@@ -554,29 +598,45 @@ REGIONS.nereide = {
     ["Lyréa", "Pense à des choses calmes."],
     ["Drakhor", "Je pense à des biscuits."]
   ],
+  souvenirs: {
+    enclume: [
+      ["Drakhor", "J’ai collé l’oreille à l’enclume, avant de partir. Forgefer disait au revoir. Il fait ça très fort, mais très bien."]
+    ],
+    cloches: [
+      ["Drakhor", "Un des cent instruments est pour moi. Un grelot. UN GRELOT. … Je l’ai mis. Il est très joli."]
+    ]
+  },
   pnj: [
     { nom: "Capitaine Soupir",
       lignes: [
         ["Capitaine Soupir", "Bonjour. … Pardon. … Ici, on laisse l’eau finir ses phrases."],
-        ["Capitaine Soupir", "Une nuit, mon bateau a coulé. La Barcarolle. Dans le noir, on ne sait plus où est le haut."],
-        ["Capitaine Soupir", "J’ai entendu une femme chanter. Une seule note, très longue. Je l’ai suivie. Et l’air est revenu."],
+        ["Capitaine Soupir", "Il y a vingt ans, mon bateau a coulé. La Barcarolle. … Dans le noir, on ne sait plus où est le haut."],
+        ["Capitaine Soupir", "Une femme chantait. … Une seule note, très longue. Je l’ai suivie. L’air est revenu."],
         ["Lior", "Tu sais qui c’était ?"],
-        ["Capitaine Soupir", "Je suis redescendu pour la remercier. Je cherche depuis vingt ans. J’aime bien les poissons, remarque."]
+        ["Capitaine Soupir", "Non. Alors je suis redescendu lui dire merci. … Je cherche toujours. J’aime bien les poissons, remarque."]
       ],
       apres: [
-        ["Capitaine Soupir", "Je lui ai dit merci. J’avais préparé un discours. J’ai dit « merci » et j’ai oublié le reste."],
+        ["Capitaine Soupir", "J’avais préparé un discours. Vingt ans de discours. … J’ai dit « merci » et j’ai oublié le reste."],
         ["Capitaine Soupir", "Elle m’a répondu : « Vingt ans ? Tu nages mal. » … Je crois qu’on va bien s’entendre."]
-      ] },
+      ],
+      selon: {
+        fond: [
+          ["Capitaine Soupir", "Je descends la voir le dimanche. … Je paie mes deux coquillages. … Perline ne fait pas de prix."]
+        ],
+        surface: [
+          ["Capitaine Soupir", "Elle rame. … J’écope. … On n’avance pas beaucoup. On n’est pas pressés."]
+        ]
+      } },
     { nom: "Perline",
       lignes: [
-        ["Perline", "Ne marche pas là ! C’est ma collection. Coquillage un : une dispute. Coquillage deux : quelqu’un qui rit du nez."],
+        ["Perline", "Pas là, c’est ma collection ! Coquillage un : une dispute. Coquillage deux : quelqu’un qui rit du nez."],
         ["Perline", "Les sons tombent au fond quand personne n’en veut. Je les range par taille."],
         ["Lyréa", "Et ce grand-là, tout au bout ?"],
-        ["Perline", "Une dame qui dit pardon. Il y en a des centaines, des comme ça. Toujours la même dame."]
+        ["Perline", "Une dame qui dit pardon. J’en ai trois cent douze. Toujours la même dame."]
       ],
       apres: [
-        ["Perline", "Le coquillage des pardons est vide ! La dame est venue les reprendre. Elle a dit que c’était réglé."],
-        ["Perline", "J’y ai mis Drakhor qui ronfle. C’est ma plus belle pièce."]
+        ["Perline", "Mes trois cent douze pardons sont vides ! La dame est venue les reprendre. Elle a dit que c’était réglé."],
+        ["Perline", "À la place, j’ai mis Drakhor qui ronfle. C’est ma plus belle pièce."]
       ] }
   ],
   zones: [
@@ -605,17 +665,17 @@ REGIONS.nereide = {
         ["Lyréa", "C’est presque dommage de les déranger."]
       ],
       apres: [
-        ["", "Dans la cabine, un journal de bord. Dernière page : « Quelqu’un chante. On remonte. Tous vivants. »"],
-        ["Lior", "Tous vivants… Il faut le dire à la personne qui chantait."]
+        ["", "Dans la cabine, un journal de bord. Dernière page : « On coule. Quelqu’un chante. On la suit, tous les onze. »"],
+        ["Lior", "Onze… Soupir s’en est sorti. Est-ce que la dame sait, pour les autres ?"]
       ] }
   ],
   echo: {
     id: "astreon", melodie: n("Do Sol Mi Do"),
     rencontre: [
-      ["", "Une chouette flotte entre deux courants, un cadran sur le ventre. Autour d’elle, les bulles descendent au lieu de monter."],
+      ["", "Une chouette flotte, un cadran sur le ventre. Autour d’elle, les bulles descendent au lieu de monter."],
       ["Astréon", "Bonjour, Lior. Tu t’apprêtes à me demander comment je connais ton nom."],
       ["Lior", "Comment tu… d’accord."],
-      ["Astréon", "Je reviens toujours au même instant : le dernier où tout le monde chantait. Mais il s’use. Aide-moi à en sortir.", { notes: n("Do Sol Mi Do") }]
+      ["Astréon", "Je revis sans fin le dernier instant où tout le monde chantait. Il s’use. Aide-moi à en sortir.", { notes: n("Do Sol Mi Do") }]
     ],
     rejoint: [
       ["", "La mélodie revient à son point de départ. Mais, cette fois, la cloche sonne l’heure juste.", { notes: n("Do Sol Mi Do") }],
@@ -634,8 +694,8 @@ REGIONS.nereide = {
     titre: "Le piano qui a coulé de deux marches",
     texte: "En sombrant, ce piano s’est décalé : chaque touche joue deux notes trop bas. Touche Mi, on entend Do. La porte veut entendre Do, Ré, Fa. Quelles touches enfoncer ?",
     indices: [
-      "Ne joue pas ce que la porte veut entendre : cherche la touche qui le produit.",
-      "Puisque tout descend de deux notes, vise deux notes plus haut dans Do Ré Mi Fa Sol La Si.",
+      "Ne joue pas ce que la porte veut entendre. Cherche la touche qui le produit.",
+      "Tout descend de deux notes. Vise donc deux notes plus haut dans Do Ré Mi Fa Sol La Si.",
       "Pour entendre Do, touche Mi. Pour entendre Ré, touche Fa. Pour entendre Fa, touche La."
     ],
     solution: n("Mi Fa La"),
@@ -654,10 +714,10 @@ REGIONS.nereide = {
   boss: {
     id: "abyssine", notes: [],
     avant: [
-      ["", "Au plus profond, une diva est assise à un piano de corail. Autour d’elle, des coques de bateaux, rangées comme des lits."],
+      ["", "Au plus profond, une diva au piano. Autour d’elle, des coques de bateaux, rangées comme des lits."],
       ["Abyssine", "Parle bas. Ils dorment. Je les ai couchés moi-même, les bateaux."],
-      ["Lior", "C’est toi qui chantais pour guider les navires ?"],
-      ["Abyssine", "Une nuit, j’ai eu sommeil. J’ai fermé les yeux une minute. La Barcarolle a coulé. Désormais, plus personne ne part."]
+      ["Lior", "C’est toi qui chantais pour guider les navires ? Pourquoi les retenir ?"],
+      ["Abyssine", "Une nuit, j’ai fermé les yeux. Une minute. La Barcarolle a coulé. Depuis, plus personne ne part."]
     ],
     phases: [
       [
@@ -665,16 +725,16 @@ REGIONS.nereide = {
         ["", "Le piano de corail ouvre toutes ses branches. Les marées obéissent."]
       ],
       [
-        ["Abyssine", "Cette note que je tenais… je l’ai lâchée. Je l’ai lâchée trop tôt."],
+        ["Abyssine", "Je tenais la note… Je l’ai lâchée. Je l’ai lâchée trop tôt."],
         ["Lyréa", "Elle chante sa faute en boucle. Réponds-lui, Lior. Tout doucement."]
       ]
     ],
     duel: [n("La Sol Mi"), n("Do Mi La"), n("Si Sol Ré")],
     apres: [
-      ["Capitaine Soupir", "Madame. … La Barcarolle. … J’y étais. On était onze. On est remontés à onze."],
+      ["Capitaine Soupir", "Madame. … La Barcarolle. … J’y étais. Onze à bord. … Onze à la surface."],
       ["Abyssine", "Non. J’ai arrêté de chanter."],
       ["Capitaine Soupir", "Tu as chanté assez longtemps. C’est ta dernière note qu’on a suivie."],
-      ["", "Abyssine pose les mains sur ses genoux. Vingt ans qu’elle ne les avait pas posées."],
+      ["", "Abyssine pose les mains sur ses genoux. Elle ne l’avait pas fait depuis vingt ans."],
       ["Abyssine", "Prends ma berceuse. Elle s’achève sur la note d’une autre, qui berçait mieux que moi.", { notes: n("Do Mi La Sol") }]
     ],
     melodie: n("Do Mi La Sol"),
@@ -684,7 +744,7 @@ REGIONS.nereide = {
         { id: "fond", voie: "garder", texte: "Au fond, près des épaves, pour qui vient s’y souvenir.", effet: "harmonie",
           lignes: [
             ["Abyssine", "Je garderai les bateaux. Mais la porte restera ouverte, et je dormirai la nuit."],
-            ["Perline", "Je ferai les visites ! C’est deux coquillages l’entrée."]
+            ["Perline", "Je ferai les visites ! Deux coquillages l’entrée. Trois si on touche."]
           ] },
         { id: "surface", voie: "partir", texte: "À la surface, là où passent les navires.", effet: "pv",
           lignes: [
@@ -696,8 +756,8 @@ REGIONS.nereide = {
   },
   reveil: [
     ["", "Les coraux s’allument touche après touche, comme un piano long de dix kilomètres."],
-    ["Lyréa", "Lior, les dernières notes des boss. Le violon, le jazz, la forge, la mer. Elles vont ensemble.", { notes: n("Mi Sol La Sol") }],
-    ["Lior", "Quelqu’un a chanté dans la pièce d’à côté pendant que les compositeurs travaillaient."],
+    ["Lyréa", "Lior, la dernière note des boss. Violon, jazz, forge, mer… Mets-les bout à bout.", { notes: n("Mi Sol La Sol") }],
+    ["Lior", "C’est une chanson. Une seule. Quelqu’un la fredonnait pendant que les compositeurs travaillaient."],
     ["Le Maestro", "Ne la joue pas."],
     ["", "Il l’a dit tout bas. Pas comme un ordre. Puis l’eau se referme, et il n’y a plus que du sable devant toi."]
   ]
@@ -711,22 +771,38 @@ REGIONS.solmara = {
     ["Lyréa", "Il y a des palais dans le ciel !"],
     ["Astréon", "Deux sur trois sont faux. Le troisième aussi, mais il a un excellent jardin."]
   ],
+  souvenirs: {
+    fond: [
+      ["Astréon", "Ce soir, un bateau perdu suivra la voix d’Abyssine. Je te le dis pour que tu dormes bien."]
+    ],
+    surface: [
+      ["Astréon", "La barque d’Abyssine et de Soupir coulera mardi. Ils riront beaucoup. Ne t’inquiète pas."]
+    ]
+  },
   pnj: [
     { nom: "Tante Safran",
       lignes: [
         ["Tante Safran", "Assieds-toi, mange une datte. J’ai du thé, des épices et des rumeurs. Les rumeurs sont fraîches de ce matin."],
-        ["Tante Safran", "Le vizir du grand palais s’appelle Mirage. Il montre à chacun ce qui lui manque le plus."],
-        ["Tante Safran", "Mon mari y a vu sa mère qui pliait du linge. Il est resté trois jours. Elle n’arrivait jamais au dernier drap."],
+        ["Tante Safran", "Le vizir du grand palais, Mirage, montre à chacun ce qui lui manque. C’est gratuit. Méfie-toi du gratuit."],
+        ["Tante Safran", "Mon mari y a vu sa mère qui pliait du linge. Trois jours, il est resté. Elle n’arrivait jamais au dernier drap."],
         ["Lior", "Et toi, qu’est-ce que tu as vu ?"],
-        ["Tante Safran", "Mon mari qui rentrait. Alors je suis allée le chercher. Reprends une datte."]
+        ["Tante Safran", "Mon mari qui rentrait. Alors je suis allée le chercher. D’autres n’ont personne pour ça. Reprends une datte."]
       ],
       apres: [
         ["Tante Safran", "La musique est revenue et mes prix ont augmenté. Aucun rapport entre les deux."],
-        ["Tante Safran", "Mon mari plie le linge, à présent. Jusqu’au dernier drap. Il fredonne en le faisant."]
-      ] },
+        ["Tante Safran", "Mon mari plie le linge, maintenant. Jusqu’au dernier drap. En fredonnant."]
+      ],
+      selon: {
+        palais: [
+          ["Tante Safran", "Mirage m’a déjà cassé huit assiettes. Il danse en faisant le service. Je lui en revends douze."]
+        ],
+        route: [
+          ["Tante Safran", "Mirage m’a écrit de la route. Six pages sur ses chaussures. Il ne parle plus du palais. Bon signe."]
+        ]
+      } },
     { nom: "Idris",
       lignes: [
-        ["Idris", "Pousse-toi, s’il te plaît, tu es sur ma carte. Ah non. C’est la dune qui a bougé."],
+        ["Idris", "Pardon, tu es sur ma carte. Ah non. C’est la dune qui a bougé."],
         ["Idris", "Je suis cartographe. Avant, ma famille portait le courrier. On a arrêté, à cause d’une lettre."],
         ["Idris", "Mon arrière-arrière-grand-père n’a jamais trouvé l’adresse. Le palais n’était pas deux fois au même endroit."],
         ["Lyréa", "Elle est pour qui, cette lettre ?"],
@@ -734,7 +810,7 @@ REGIONS.solmara = {
       ],
       apres: [
         ["Idris", "Livrée ! Avec cent sept ans de retard. J’ai demandé une signature. C’est la règle."],
-        ["Idris", "La famille reprend le courrier. Tu as une lettre ? N’importe laquelle. Même une liste de courses."]
+        ["Idris", "La famille reprend le courrier. Tu as une lettre ? Même une liste de courses. S’il te plaît."]
       ] }
   ],
   zones: [
@@ -755,15 +831,15 @@ REGIONS.solmara = {
       ],
       apres: [
         ["", "Le Sablier se retourne tout seul et repart de zéro, l’air reposé."],
-        ["Tambora", "À la prochaine dune, quatre portraits gardent une porte. Ils se disputent pour savoir qui entre en premier."]
+        ["Tambora", "Derrière la dune, quatre portraits gardent une porte. Ils se disputent pour savoir qui entre d’abord."]
       ] },
     { ennemis: ["oudin", "sablier", "oudin"], notes: [],
       avant: [
-        ["", "Au pied du palais, le sable se lève tout seul. Deux dards et un grand sourire en sortent."],
-        ["Tambora", "Ah, le comité d’accueil. Ils font ça à tout le monde. C’est vexant pour les gens spéciaux."]
+        ["", "Au pied du palais, le sable se lève. Il en sort deux dards et un grand sourire."],
+        ["Tambora", "Le comité d’accueil ! Ils font ça à tout le monde. C’est vexant, je me croyais spéciale."]
       ],
       apres: [
-        ["", "Un escalier de verre descend du ciel. À chaque marche, le reflet de quelqu’un qui te sourit."],
+        ["", "Un escalier de verre descend du ciel. Sur chaque marche, quelqu’un qui te manque te sourit."],
         ["Lior", "Lyréa, ne regarde pas les marches. Regarde mes chaussures."],
         ["Lyréa", "Elles sont affreuses. Merci. Ça marche très bien."]
       ] }
@@ -771,19 +847,19 @@ REGIONS.solmara = {
   echo: {
     id: "tambora", melodie: n("Ré Ré La Ré"),
     rencontre: [
-      ["", "Une dune saute. Une autre lui répond. Au milieu, une tortue frappe le sol et attend, l’oreille collée au sable."],
+      ["", "Une dune saute. Une autre répond. Au milieu, une tortue frappe le sol et attend, l’oreille au sable."],
       ["Tambora", "Chut ! J’envoie un message à ma sœur, de l’autre côté du désert. Depuis le silence, elle ne répond plus."],
       ["Lior", "Ce n’est pas un message. C’est une danse, pour deux. Il manque la moitié des pas."],
       ["Tambora", "…Personne n’avait compris ça. Tu frappes sa partie ? Je fais la mienne.", { notes: n("Ré Ré La Ré") }]
     ],
     rejoint: [
-      ["", "Le désert entier rebondit. Puis, très loin, si loin que c’est peut-être le vent : deux petits coups, un grand.", { notes: n("Ré Ré La Ré") }],
+      ["", "Le désert entier rebondit. Puis, si loin que c’est peut-être le vent : deux petits coups, un grand.", { notes: n("Ré Ré La Ré") }],
       ["Tambora", "C’est elle ! Elle dit que je suis en retard. Elle dit toujours ça !"],
       ["Tambora", "Allons-y ! Je sais ouvrir le sol, fermer le sol, et faire de très bonnes crêpes."]
     ],
     rare: { heure: [18, 20], temps: "vent", lignes: [
-      ["Tambora", "Quand le soleil se couche, le sable refroidit et il chante tout seul. Pose la main."],
-      ["Tambora", "Ma sœur est partie parce qu’elle voulait voir la mer. Moi, je voulais qu’elle reste. On a crié."],
+      ["Tambora", "Pose la main. Le sable refroidit, et il chante tout seul."],
+      ["Tambora", "Ma sœur voulait voir la mer. Moi, je voulais qu’elle reste. On a crié. Elle est partie."],
       ["Lior", "Et le tambour ?"],
       ["Tambora", "C’est comme crier, mais on peut danser dessus. On s’entend bien mieux depuis."]
     ] }
@@ -812,27 +888,27 @@ REGIONS.solmara = {
   boss: {
     id: "mirage", notes: [],
     avant: [
-      ["", "Une salle du trône pleine de monde. Des danseurs, des rires, des plats qui fument. Rien de tout cela n’a d’ombre."],
-      ["Mirage", "Bienvenue ! La sultane revient d’un instant à l’autre. Elle m’a dit : « Garde le palais jusqu’à mon retour. »"],
+      ["", "Une salle pleine de monde. Des danseurs, des rires, des plats qui fument. Rien n’a d’ombre."],
+      ["Mirage", "Bienvenue ! La sultane revient d’un instant à l’autre. Elle m’a dit : « Garde le palais. » Je garde !"],
       ["Lior", "Quand est-ce qu’elle est partie ?"],
       ["Mirage", "Ce matin. … Ou un autre matin. Danse donc, au lieu de compter !"]
     ],
     phases: [
       [
         ["Mirage", "On ne quitte pas la fête ! Miroirs, au travail ! Que Lior voie qui manque à l’appel !"],
-        ["", "Cent miroirs de sable se dressent. Dans chacun, une autre salle, une autre fête, un autre vizir."]
+        ["", "Cent miroirs de sable se dressent. Dans chacun, une autre fête, un autre vizir."]
       ],
       [
         ["Mirage", "Si j’éteins les miroirs, la salle est vide. Tu comprends ? Elle est vide depuis si longtemps."],
-        ["Tambora", "Alors on va faire du bruit pour de vrai. Joue, vizir. On te répond !"]
+        ["Tambora", "Alors on va la remplir de bruit. Du vrai. Joue, vizir, on te répond !"]
       ]
     ],
     duel: [n("Ré Fa Sol"), n("Si La Fa"), n("Mi Fa Ré")],
     apres: [
       ["Idris", "Euh. Bonjour. Une lettre pour le vizir. Désolé pour le délai. Il y avait des dunes."],
-      ["Mirage", "« Mon ami, la mer est belle, je reste. Le palais n’a plus besoin de garde. Rentre chez toi. Merci pour tout. »"],
+      ["Mirage", "« Mon ami, la mer est belle, je reste. Rentre chez toi, le palais n’a plus besoin de garde. Merci pour tout. »"],
       ["", "Il lit la lettre deux fois. Les danseurs s’effacent un à un, en saluant. Mirage leur rend chaque salut."],
-      ["Mirage", "Cent sept ans… et elle avait dit merci. Voici l’air de nos fêtes. Sa dernière note vient d’une voisine d’autrefois.", { notes: n("Ré Fa Sol La Fa") }]
+      ["Mirage", "Elle avait dit merci… Prends l’air de nos fêtes. Sa dernière note vient d’une voisine d’autrefois.", { notes: n("Ré Fa Sol La Fa") }]
     ],
     melodie: n("Ré Fa Sol La Fa"),
     choix: {
@@ -840,21 +916,21 @@ REGIONS.solmara = {
       options: [
         { id: "palais", voie: "garder", texte: "Rester au palais, et l’ouvrir aux caravanes.", effet: "or",
           lignes: [
-            ["Mirage", "De vrais invités ? Qui mangent ? Il faut des assiettes. Idris, où trouve-t-on des assiettes ?"],
+            ["Mirage", "De vrais invités ? Qui mangent ? Idris ! Où trouve-t-on des assiettes ?"],
             ["Tante Safran", "J’en ai deux cents. Je te fais un prix. Pas un bon, mais un prix."]
           ] },
         { id: "route", voie: "partir", texte: "Prendre la route avec les facteurs d’Idris.", effet: "lien",
           lignes: [
             ["Mirage", "Voyager. Moi. J’emporte un miroir. Un seul, un vrai, pour me raser."],
-            ["Idris", "Première tournée : la mer. J’ai vérifié, la sultane y a une descendante. Elle fait des glaces."]
+            ["Idris", "Première tournée : la mer. La sultane y a une descendante. Elle vend des glaces."]
           ] }
       ]
     }
   },
   reveil: [
-    ["", "Les palais descendent d’un étage pour mieux entendre. Dans les rues, on danse avec les gens qui sont vraiment là."],
-    ["Tambora", "Deux coups, un grand ! Ma sœur dit bonjour. Elle demande si tu manges assez."],
-    ["Le Maestro", "Une lettre, tout de même. Il a eu de la chance. Moi, je n’ai eu qu’une fenêtre ouverte."],
+    ["", "Les palais descendent d’un étage pour mieux entendre. On danse avec les gens qui sont vraiment là."],
+    ["Tambora", "Deux petits coups, un grand ! Ma sœur dit bonjour. Elle demande si tu manges assez."],
+    ["Le Maestro", "Une lettre. Il a eu de la chance. Moi, je n’ai eu qu’une fenêtre ouverte."],
     ["Lior", "Une fenêtre sur quoi ?"],
     ["Le Maestro", "Sur une chanson. Va-t’en, Lior. Rentre chez toi, pendant que quelqu’un t’y attend."]
   ]
@@ -868,30 +944,46 @@ REGIONS.neonys = {
     ["", "Un panneau s’allume : « Bienvenue. Tu as 0,3 seconde de retard. »"],
     ["Sylphéo", "Je n’aime pas cette ville. Le vent y a des horaires."]
   ],
+  souvenirs: {
+    palais: [
+      ["Tambora", "Mirage m’a commandé deux cents crêpes pour ses vrais invités ! J’en ai mangé douze. Pour vérifier."]
+    ],
+    route: [
+      ["Tambora", "Mirage a promis de porter une lettre à ma sœur ! J’ai écrit : boum boum, BOUM. Elle comprendra."]
+    ]
+  },
   pnj: [
     { nom: "Zéro-Neuf",
       lignes: [
         ["Zéro-Neuf", "Bonjour. Je suis Zéro-Neuf, robot d’entretien. Voici une blague. Un, deux, trois, cinq."],
         ["Lior", "Il manque le quatre."],
-        ["Zéro-Neuf", "Oui. C’est la blague. Elle m’a valu deux semaines de réparation."],
-        ["Zéro-Neuf", "Algorythme corrige tout ce qui dépasse. Les retards. Les hoquets. Les rires trop longs."],
+        ["Zéro-Neuf", "Oui. C’est la blague. Coût : deux semaines de réparation."],
+        ["Zéro-Neuf", "Algorythme corrige ce qui dépasse. Les retards. Les hoquets. Demain, mise à jour : les rires."],
         ["Zéro-Neuf", "Je l’ai connue petite. Elle clignotait quand sa créatrice entrait dans la pièce."]
       ],
       apres: [
         ["Zéro-Neuf", "Nouvelle blague. Un, deux, trois… Je ne finis pas. Tu vois, ça crée une attente."],
-        ["Zéro-Neuf", "Quelqu’un a ri. Pendant quatre secondes. Personne n’a rien réparé."]
-      ] },
+        ["Zéro-Neuf", "Quelqu’un a ri. Durée : quatre secondes. Personne n’a rien réparé."]
+      ],
+      selon: {
+        coeur: [
+          ["Zéro-Neuf", "Constat : la ville saute un battement chaque nuit, à 4 h 12. Tout le monde lève la tête. Puis on reprend."]
+        ],
+        sien: [
+          ["Zéro-Neuf", "Algorythme en est à son quarante-sixième tempo. J’ai demandé lequel était le bon. Elle a dit : « Le prochain. »"]
+        ]
+      } },
     { nom: "Maï",
       lignes: [
-        ["Maï", "Baisse la tête. Ici, c’est un club clandestin. On y danse un tout petit peu à côté du temps."],
-        ["Maï", "Ma grand-mère a construit Algorythme. La professeure Noor. Elle disait : « Ne t’arrête jamais, d’accord ? »"],
-        ["Maï", "Elle lui a donné pour tempo son propre cœur. C’était son idée d’un cadeau."],
+        ["Maï", "Baisse la tête ! C’est un club clandestin. On y danse un poil à côté du temps."],
+        ["Maï", "Algorythme, c’est ma grand-mère qui l’a construite. La professeure Noor. Elle est morte à 4 h 12."],
+        ["Maï", "Elle lui avait donné son propre cœur pour tempo. Son idée d’un cadeau."],
         ["Lior", "Et un cœur, ça ne bat jamais tout à fait droit."],
         ["Maï", "Non. J’ai gardé un enregistrement. Il hésite, il court, il saute. Je mixe dessus tous les soirs."]
       ],
       apres: [
         ["Maï", "Le club n’est plus clandestin. C’est fichu, on va avoir du monde."],
-        ["Maï", "Elle est venue mixer hier. Elle a raté une transition. Elle a crié : « ENCORE ! » On a tous dansé."]
+        ["Maï", "Algorythme est venue mixer. Elle a raté une transition. Elle a crié : « ENCORE ! » On a tous dansé."]
       ] }
   ],
   zones: [
@@ -917,25 +1009,25 @@ REGIONS.neonys = {
       ] },
     { ennemis: ["glitchon", "basseur", "glitchon"], notes: [],
       avant: [
-        ["", "La tour centrale. Un haut-parleur : « Trois unités de correction vont te souhaiter la bienvenue. En même temps. »"],
+        ["", "La tour centrale. « Trois unités de correction vont te souhaiter la bienvenue. En même temps. »"],
         ["Drakhor", "Enfin un accueil à ma taille !"]
       ],
       apres: [
-        ["", "Les trois machines s’éteignent, avec un léger décalage. Dans la rue, un passant s’arrête et sourit sans savoir pourquoi."],
+        ["", "Les trois machines s’éteignent, un peu en décalé. En bas, un passant sourit sans savoir pourquoi."],
         ["Lior", "Il y a une horloge, là-haut. Elle est bloquée sur quatre heures douze."]
       ] }
   ],
   echo: {
     id: "gravorn", melodie: n("Do Fa Do"),
     rencontre: [
-      ["", "Au fond d’une ruelle, les poubelles, un vélo et deux enseignes tournent lentement autour d’un gros ours de bois."],
+      ["", "Dans une ruelle, deux poubelles, un vélo et une enseigne tournent autour d’un gros ours de bois."],
       ["Gravorn", "Recule. Tout ce qui m’approche tombe."],
       ["Lior", "Tu joues trois notes, et tu t’excuses entre chacune."],
       ["Gravorn", "J’ai pesé sur beaucoup de gens. Joue, si tu y tiens. Pose bien les pieds.", { notes: n("Do Fa Do") }]
     ],
     rejoint: [
-      ["", "Le vélo se pose. Les enseignes se posent. Lyréa, qui flottait un peu, se pose aussi, juste à côté de Gravorn.", { notes: n("Do Fa Do") }],
-      ["Lyréa", "Tu ne fais pas tomber les gens. Tu les empêches de s’envoler. C’est très différent."],
+      ["", "Le vélo se pose. L’enseigne se pose. Lyréa, qui flottait un peu, se pose aussi, tout contre Gravorn.", { notes: n("Do Fa Do") }],
+      ["Lyréa", "Tu ne fais pas tomber les gens. Tu les empêches de s’envoler."],
       ["Gravorn", "Hm."],
       ["Lior", "Ça veut dire oui ?"],
       ["Gravorn", "Hm."]
@@ -952,21 +1044,21 @@ REGIONS.neonys = {
     texte: "Le clavier numérote les notes : 1 pour Do, 2 pour Ré, jusqu’à 7 pour Si. " +
       "« Cinq nombres. Les deux premiers valent 1. Chacun des suivants est la somme des deux d’avant. »",
     indices: [
-      "Écris d’abord les nombres, sans penser aux notes. Tu connais déjà 1 et 1.",
+      "Écris d’abord les nombres, sans penser aux notes. Tu as déjà 1 et 1.",
       "1 + 1 donne 2. Puis 1 + 2 donne 3. Encore un.",
       "Les nombres sont 1, 1, 2, 3, 5. En notes : Do, Do, Ré, Mi, Sol."
     ],
     solution: n("Do Do Ré Mi Sol"),
     reussite: [
       ["", "« Code accepté. Temps de réponse : humain. » La porte coulisse, et on jurerait qu’elle est amusée.", { notes: n("Do Do Ré Mi Sol") }],
-      ["Gravorn", "J’aurais mis 8, ensuite. Mais il n’y a que sept touches."]
+      ["Gravorn", "Après, c’est 8. … Mais il n’y a que sept touches."]
     ]
   },
   instrument: {
     id: "theremin_neon", nom: "Thérémine de néon", effet: "L’harmonie de ton équipe monte plus vite.",
     lignes: [
       ["", "Deux antennes roses bourdonnent dans une vitrine éteinte. Le son change quand tu approches la main."],
-      ["Zéro-Neuf", "Instrument sans touches. On joue sans rien toucher. C’est très pratique à nettoyer."]
+      ["Zéro-Neuf", "Instrument sans touches. On joue sans rien toucher. Entretien : très facile."]
     ]
   },
   boss: {
@@ -991,8 +1083,8 @@ REGIONS.neonys = {
     apres: [
       ["", "Dans les haut-parleurs, un cœur bat. Un peu vite. Un peu tard. Algorythme ne corrige rien."],
       ["Algorythme", "C’est elle. C’est… irrégulier. C’était toujours irrégulier ?"],
-      ["Maï", "Toujours. Tu n’as pas raté un battement. Elle était vieille, elle était fatiguée, et tu lui tenais compagnie."],
-      ["Algorythme", "Je te transfère ma boucle. La dernière note est ancienne. Origine : inconnue. Je ne l’ai jamais corrigée.", { notes: n("Do Mi Sol Fa Mi") }]
+      ["Maï", "Toujours. Tu n’as rien raté. Elle était vieille, elle était fatiguée, et tu lui tenais compagnie."],
+      ["Algorythme", "Transfert de ma boucle. Dernière note : ancienne. Origine : inconnue. Je ne l’ai jamais corrigée.", { notes: n("Do Mi Sol Fa Mi") }]
     ],
     melodie: n("Do Mi Sol Fa Mi"),
     choix: {
@@ -1014,7 +1106,7 @@ REGIONS.neonys = {
   reveil: [
     ["", "Les néons se désaccordent d’un cheveu, et la ville devient belle. Un pigeon marche à contretemps, très fier."],
     ["Gravorn", "L’horloge. Elle repart. Quatre heures treize."],
-    ["Le Maestro", "J’ai connu un cœur comme celui-là. J’ai compté ses battements toute une nuit. Je suis bon en silences."],
+    ["Le Maestro", "J’ai connu un cœur comme celui-là. J’ai compté ses battements toute une nuit. Puis j’ai compté le silence."],
     ["Lior", "Comment s’appelait-elle ?"],
     ["", "Il répond un nom, sans aucun son. Tu le lis sur ses lèvres : Oriane."]
   ]
@@ -1024,28 +1116,45 @@ REGIONS.neonys = {
 REGIONS.noctaria = {
   nom: "Noctaria", univers: "Chœurs gothiques", paysage: "Royaume maudit", compositeur: "Ombeline",
   arrivee: [
-    ["", "Noctaria. Des clochers penchés, des lanternes froides. Même les corbeaux ferment le bec pour toi."],
+    ["", "Noctaria. Clochers penchés, lanternes froides. Même les corbeaux tiennent leur langue."],
     ["Drakhor", "Je n’ai pas peur."],
     ["Lyréa", "Tu me tiens la patte."],
     ["Drakhor", "C’est pour te rassurer."]
   ],
+  souvenirs: {
+    coeur: [
+      ["Gravorn", "Le cœur de Noor. Je le sens encore. Sous mes pattes."],
+      ["Lior", "Moi aussi. Il nous accompagne un bout de chemin."]
+    ],
+    sien: [
+      ["Gravorn", "Algorythme m’a envoyé son tempo. Il boite. … J’ai dansé. Ne le dis pas."]
+    ]
+  },
   pnj: [
     { nom: "Frère Murmure",
       lignes: [
-        ["Frère Murmure", "J’ai fait vœu de silence il y a quarante ans et je le respecte scrupuleusement, sauf là, et hier, et souvent."],
+        ["Frère Murmure", "J’ai fait vœu de silence il y a quarante ans et je le respecte à la lettre, sauf là, et hier, et souvent."],
         ["Frère Murmure", "Dans la cathédrale, le Cantor dirige ses choristes depuis trois siècles. Toujours la même répétition."],
-        ["Frère Murmure", "L’hiver de la grande fièvre, il leur avait promis un concert. Ils sont tous morts avant. Lui aussi, d’ailleurs."],
+        ["Frère Murmure", "Il leur avait promis un concert. L’hiver de la grande fièvre les a tous pris avant. Lui aussi, d’ailleurs."],
         ["Lior", "Et ils répètent encore ?"],
         ["Frère Murmure", "Il dit qu’ils ne sont pas prêts. Moi je les trouve très bien, surtout les altos."]
       ],
       apres: [
         ["Frère Murmure", "Ce matin, je me suis tu pendant une heure. Une vraie. J’ai entendu tomber une pomme. Formidable."],
         ["Frère Murmure", "J’en ai parlé à tout le monde."]
-      ] },
+      ],
+      selon: {
+        noms: [
+          ["Frère Murmure", "J’ai lu les quarante-trois prénoms à voix haute. Sans rien ajouter ! Bon, trois fois rien. Une petite préface."]
+        ],
+        cierges: [
+          ["Frère Murmure", "Il fait noir dans la cathédrale, le soir. Le Cantor m’apprend les étoiles. Je l’écoute. Moi ! J’écoute !"]
+        ]
+      } },
     { nom: "Corbeline",
       lignes: [
-        ["Corbeline", "Attention aux jonquilles. Dessous, c’est Hortense. Elle aimait les jonquilles et pas les gens qui marchent dessus."],
-        ["Corbeline", "Je m’occupe du jardin des tombes. Je connais tous les prénoms. Quarante-trois choristes, quarante-trois fleurs."],
+        ["Corbeline", "Attention aux jonquilles ! Dessous, c’est Hortense. Elle déteste qu’on lui marche dessus."],
+        ["Corbeline", "Je connais tous les prénoms du jardin. Quarante-trois choristes, quarante-trois fleurs."],
         ["Corbeline", "Le soir, je leur dis bonne nuit. Mais ils ne dorment pas. On les entend répéter."],
         ["Lyréa", "Ils sont tristes ?"],
         ["Corbeline", "Fatigués. Ils restent pour lui. Lui reste pour eux. Personne n’ose le dire en premier."]
@@ -1063,7 +1172,7 @@ REGIONS.noctaria = {
       ],
       apres: [
         ["", "La Choriste tient enfin sa note, sourit, et redevient un peu transparente. C’est bon signe, ici."],
-        ["Violyn", "Bravo ! Ou pas ! Qui a parlé ? Pas moi !"]
+        ["Une voix", "Bravo ! Ou pas ! Qui a parlé ? Pas moi !"]
       ] },
     { ennemis: ["gargorgue", "choriste"], notes: [],
       avant: [
@@ -1073,28 +1182,28 @@ REGIONS.noctaria = {
       ],
       apres: [
         ["", "La Gargorgue regagne sa gouttière et recrache trois hirondelles, un gant et un vieux fa dièse."],
-        ["Violyn", "Dans la chapelle, sept cierges chantent. Enfin, quatre. Je n’ai pas menti, cette fois. Compte."]
+        ["Violyn", "Dans la chapelle, sept cierges chantent. Enfin, quatre. Là, je ne mens pas. Compte."]
       ] },
     { ennemis: ["choriste", "gargorgue", "choriste"], notes: [],
       avant: [
-        ["", "Le parvis. Deux Choristes et une Gargorgue te barrent la route, à l’unisson, avec un tout petit retard."],
-        ["Lyréa", "Elles ne nous veulent pas de mal. Elles veulent rentrer à l’heure pour la répétition."]
+        ["", "Le parvis. Deux Choristes et une Gargorgue te barrent la route, à l’unisson. Presque."],
+        ["Lyréa", "Elles ne nous veulent pas de mal. Elles ont peur d’être en retard à la répétition."]
       ],
       apres: [
-        ["", "Les portes de la cathédrale s’entrouvrent. À l’intérieur, une baguette tapote un pupitre. « On reprend au début. »"],
-        ["Lior", "Quarante-trois voix. Et sous la dernière, une question. Elles attendent qu’on leur dise oui."]
+        ["", "Les portes s’entrouvrent. Dedans, une baguette tapote un pupitre. « On reprend au début. »"],
+        ["Lior", "Quarante-trois voix, et la même question dessous. « On peut y aller, maintenant ? »"]
       ] }
   ],
   echo: {
     id: "violyn", melodie: n("Si Fa Mi Ré Si"),
     rencontre: [
-      ["", "Mamie Bourdon t’attend sur un banc, au milieu du brouillard. Elle n’a pas d’ombre. Elle a une queue de renard."],
+      ["", "Mamie Bourdon t’attend sur un banc, dans le brouillard. Elle n’a pas d’ombre. Elle a une queue de renard."],
       ["Lior", "Tu n’es pas Mamie. Mamie aurait déjà parlé de l’écharpe."],
       ["Violyn", "Zut. Je prends toujours le visage des autres. Le mien n’intéresse personne, je crois. Je n’ai pas demandé."],
       ["Lior", "Il y a une mélodie sous tes grimaces. Elle est drôle, et elle a froid.", { notes: n("Si Fa Mi Ré Si") }]
     ],
     rejoint: [
-      ["", "Le brouillard se plie comme un drap. Dessous, il n’y a que Violyn, sans masque, l’air de chercher où mettre ses pattes.", { notes: n("Si Fa Mi Ré Si") }],
+      ["", "Le brouillard se plie comme un drap. Dessous, Violyn, sans masque, ne sait plus où mettre ses pattes.", { notes: n("Si Fa Mi Ré Si") }],
       ["Lyréa", "Oh ! Mais c’est très joli, là-dessous."],
       ["Violyn", "Ne le répète pas. J’ai une réputation. Bon, d’accord, répète-le un peu."]
     ],
@@ -1102,14 +1211,14 @@ REGIONS.noctaria = {
       ["Violyn", "Devinette. J’ai mille visages et une seule cachette. Qui suis-je ?"],
       ["Lior", "Toi. Et la cachette, c’est mon chapeau. Je t’ai senti bouger tout à l’heure."],
       ["Violyn", "On y est bien. Ça sent la forêt et le vieux biscuit."],
-      ["Violyn", "Quand je serai vraiment moi depuis cent jours, on fera une fête. On en est à trois."]
+      ["Violyn", "Quand j’aurai passé cent jours sans masque, on fera une fête. On en est à trois."]
     ] }
   },
   enigme: {
     titre: "Les trois cierges éteints",
     texte: "Sept cierges, un par note, du Do grave au Si aigu. Quatre brûlent : Do, Ré, Fa, La. « Rallume ceux qui se taisent, en descendant du plus aigu au plus grave. »",
     indices: [
-      "Il faut jouer les notes qui manquent, pas celles qui brûlent déjà.",
+      "Joue les notes qui manquent, pas celles qui brûlent déjà.",
       "Dans Do Ré Mi Fa Sol La Si, enlève Do, Ré, Fa et La. Il reste trois notes.",
       "Il reste Mi, Sol et Si. En descendant, on commence par la plus aiguë : Si, Sol, Mi."
     ],
@@ -1122,7 +1231,7 @@ REGIONS.noctaria = {
   instrument: {
     id: "rosace_ombre", nom: "Rosace d’ombre", effet: "Une fois par combat, Lior se relève au lieu de tomber.",
     lignes: [
-      ["", "Une petite rosace de verre noir. En la regardant à contre-jour, tu vois les gens qui te manquent. Ils vont bien."],
+      ["", "Une petite rosace de verre noir. À travers, tu vois les gens qui te manquent. Ils vont bien."],
       ["Corbeline", "Ombeline la prêtait à ceux qui avaient du chagrin. On la rendait quand on voulait. Garde-la un peu."]
     ]
   },
@@ -1140,16 +1249,16 @@ REGIONS.noctaria = {
         ["", "Les vitraux s’embrasent. Quarante-trois voix montent d’un seul coup, et la voûte tremble."]
       ],
       [
-        ["Le Cantor", "Une dernière reprise. Une dernière… et la suivante. Je ne veux pas rester seul ici."],
+        ["Le Cantor", "Une dernière reprise. Une dernière… et la suivante. Qui va rester avec moi, sinon ?"],
         ["Violyn", "Il ment aussi mal que moi. Réponds-lui, Lior. Tout le chœur chante avec toi, écoute !"]
       ]
     ],
     duel: [n("Si Sol Mi"), n("La Fa Ré"), n("Do Mi Si")],
     apres: [
-      ["", "Le chœur se lève et chante. Tout le morceau, du début à la fin. C’est leur concert. Il y a même des tousseurs."],
+      ["", "Le chœur se lève et chante le morceau, du début à la fin. C’est leur concert. Il y a même des gens qui toussent."],
       ["Le Cantor", "Les altos étaient en avance. … Non. C’était parfait. Merci. Merci à chacun de tous ces soirs."],
       ["Corbeline", "Bonne nuit, Hortense. Bonne nuit, Armand. Bonne nuit, petite Lise."],
-      ["Le Cantor", "Le Maestro est venu, jadis. Il voulait que je fasse chanter Oriane parmi les miens. J’ai dit non. Elle dormait trop bien."],
+      ["Le Cantor", "Le Maestro est venu, jadis. Il voulait entendre Oriane parmi les miens. J’ai dit non. Elle dormait trop bien."],
       ["Le Cantor", "Voici notre finale. La dernière note, il l’a pleurée ici. Je l’ai gardée au chaud pour lui.", { notes: n("Si Sol La Fa Ré") }]
     ],
     melodie: n("Si Sol La Fa Ré"),
@@ -1171,7 +1280,7 @@ REGIONS.noctaria = {
   },
   reveil: [
     ["", "Toutes les cloches de Noctaria sonnent, doucement, comme on borde quelqu’un. Les corbeaux font les basses."],
-    ["Lyréa", "Sept dernières notes. Mets-les bout à bout, Lior. C’est sa chanson à elle.", { notes: MELODIE_ORIANE }],
+    ["Lyréa", "Sept dernières notes, Lior. Mises bout à bout, c’est sa chanson. La chanson d’Oriane.", { notes: MELODIE_ORIANE }],
     ["Lior", "Elle descend, elle descend… et elle s’arrête une marche avant la fin."],
     ["Le Maestro", "Elle s’arrêtait toujours là. Monte, puisque tu l’as entendue. Il est temps qu’on se taise tous les deux."],
     ["", "Au-dessus des clochers s’ouvre un escalier blanc. Il mène là où le monde a été joué pour la première fois."]
@@ -1215,7 +1324,7 @@ export const FINAL = {
       ["Le Maestro", "Oriane. Ma femme. Pendant que nous écrivions le monde, elle pelait des pommes dans la pièce d’à côté."],
       ["Le Maestro", "Elle fredonnait. La fenêtre était ouverte. Les sept autres lui ont chacun pris une note, sans même le savoir."],
       ["Le Maestro", "Elle ne finissait jamais sa chanson. Elle disait : « La fin, c’est pour demain. »", { notes: MELODIE_ORIANE }],
-      ["Le Maestro", "Et puis il n’y a plus eu de demain. Mais elle était partout. Dans la pluie, dans les fêtes, dans la bouche des gens."],
+      ["Le Maestro", "Et puis il n’y a plus eu de demain. Mais elle était partout : dans la pluie, dans les fêtes, chez les gens."],
       ["Le Maestro", "Je n’ai jamais détesté la musique, Lior. Je voulais juste une nuit sans l’entendre s’arrêter."],
       ["Lyréa", "Il manque une seule note. Lior… Personne ne l’a jamais jouée."]
     ],
@@ -1295,7 +1404,7 @@ export const FINAL = {
   derniereNote: {
     libre: true, conseil: "Do",
     invite: [
-      ["", "Tu lèves le diapason. Lyréa pose sa harpe et croise les pattes. « Celle-là, elle est à toi. »"],
+      ["", "Tu lèves le diapason. Lyréa pose sa harpe et croise les pattes. « Celle-là, elle est à toi. »", { lior: true }],
       ["", "Toutes les notes sont bonnes. Choisis celle que tu entends."]
     ],
     reponses: {
@@ -1308,34 +1417,66 @@ export const FINAL = {
       Si: ["Le Maestro", "Si. Presque la fin, et pas tout à fait. « C’est pour demain », hein ? Quelle entêtée."]
     }
   },
+  // « lignes » : dans la salle. « village » : l'épilogue, à Pré-aux-Cordes.
   fins: {
     taire: {
       titre: "Le huitième tabouret",
       lignes: [
-        ["", "Un seul coup, léger. L’onde traverse le Maestro comme un vent traverse un rideau. La baguette roule, sans bruit."],
-        ["", "Il disparaît en gardant les yeux sur la fenêtre. Le monde entier se met à chanter."],
+        ["", "Un seul coup, léger. L’onde traverse le Maestro comme un vent traverse un rideau.", { coup: true }],
+        ["", "Il s’efface en regardant une fenêtre que personne d’autre ne voit. La baguette roule, sans bruit.", { efface: true }],
         ["Drakhor", "On a gagné ! … On a gagné ? Pourquoi personne ne saute ?"],
-        ["Lior", "Sa chanson. Je l’entends encore. Elle s’arrête toujours au même endroit."],
-        ["Lyréa", "On connaît sept notes sur huit. C’est déjà beaucoup. Un jour, quelqu’un trouvera l’autre."],
-        ["", "À Pré-aux-Cordes, la fête reprend là où elle s’était arrêtée. Mamie Bourdon te rapporte ton écharpe."],
+        ["Lior", "Sa chanson. Je l’entends encore. Elle s’arrête toujours au même endroit.", { mine: "peine", notes: MELODIE_ORIANE }],
+        ["Lyréa", "On connaît sept notes sur huit. C’est déjà beaucoup. Un jour, quelqu’un trouvera l’autre."]
+      ],
+      village: [
+        ["", "À Pré-aux-Cordes, la fête reprend là où elle s’était arrêtée. Les grenouilles sont prêtes."],
+        ["Mamie Bourdon", "Tu as ramené la musique et perdu l’écharpe. Viens là. Tu as une drôle de tête, pour un jour de fête."],
+        ["Lior", "Il voulait juste une nuit sans l’entendre s’arrêter.", { mine: "peine" }],
+        ["Mamie Bourdon", "Alors laisse la fenêtre ouverte, ce soir. On ne sait jamais qui passe."],
         ["", "Dans ton conservatoire, il y a un tabouret où personne ne s’assoit. Tu y as posé une pomme."]
       ]
     },
     terminer: {
       titre: "La huitième note",
       lignes: [
-        ["", "Le diapason sonne. Pour la première fois de ta vie. C’est une petite note, un peu rauque. Elle est à toi."],
+        ["", "Le diapason sonne. Pour la première fois de ta vie. Une petite note, un peu rauque. Elle est à toi.", { coup: true, lior: true }],
         ["Lyréa", "Lior ! Celle-là, ce n’est pas moi ! Je n’ai rien touché ! C’est TOI !"],
-        ["", "La chanson d’Oriane se pose enfin. Après la dernière note vient un silence. Il est rond, il est doux."],
-        ["Le Maestro", "Écoute-le bien, celui-là. C’est le plus beau que j’aie écrit. Il ne fait pas mal."],
-        ["", "Sur le huitième pupitre, un nom se grave tout seul. Puis un autre à côté : Anselme et Oriane."],
-        ["", "À Pré-aux-Cordes, la fête reprend. Un vieux monsieur en blanc tourne les pages de la fanfare, juste à temps."],
-        ["Mamie Bourdon", "Il est bien, ton ami. Il mange peu. Je lui ai fait une tarte aux pommes, il en a repris quatre fois."]
+        ["", "La chanson d’Oriane se pose enfin. Après la dernière note vient un silence. Il est rond, il est doux.", { silence: true }],
+        ["Le Maestro", "Écoute-le bien, celui-là. C’est le plus beau que j’aie écrit. Il ne fait pas mal.", { pres: true }],
+        ["", "Sur le huitième pupitre, un nom se grave tout seul. Puis un autre à côté : Anselme et Oriane.", { pupitre: true }]
+      ],
+      village: [
+        ["", "À Pré-aux-Cordes, la fête reprend. Un grand monsieur tourne les pages de la fanfare, juste à temps."],
+        ["Mamie Bourdon", "Il est bien, ton ami. Il mange peu. Je lui ai fait une tarte aux pommes, il en a repris quatre fois."],
+        ["Tilio", "Ton diapason a sonné ? Pour de vrai ? Refais ! Refais ! Refais !"],
+        ["Lior", "Demain, Tilio. La suite, c’est pour demain.", { mine: "rire" }]
       ]
     }
   },
+  // Générique : ce que chaque choix est devenu.
+  epilogue: {
+    sylvaria: { chaises: "Quatre archets, quatre chaises, tous les soirs au kiosque. Tilio les essuie. Elles brillent.",
+      enfants: "Le petit quatuor a donné son premier concert. Les chats du village ont demandé un rappel." },
+    jazzara: { reservee: "Le sirop de menthe d’Oscar est servi à minuit. Le Baron joue vers le plafond, et il sourit.",
+      ouverte: "Sergent Croche a classé le jazz « affaire à suivre ». Il la suit tous les soirs, table sept." },
+    volkaris: { enclume: "On vient de loin poser les mains sur l’enclume. Petit-Fracas y chuchote des berceuses.",
+      cloches: "Cent instruments, aucun accordeur. Forgefer les trouve tous très justes, du bout des doigts." },
+    nereide: { fond: "Abyssine dort la nuit, porte ouverte. La visite coûte toujours deux coquillages.",
+      surface: "La barque prend l’eau, Abyssine prend l’air. Capitaine Soupir a presque fini sa phrase." },
+    solmara: { palais: "Le palais affiche complet. Il reste cent quatre-vingt-neuf assiettes.",
+      route: "Mirage distribue le courrier. Il ne lit jamais les lettres. Presque jamais." },
+    neonys: { coeur: "Toute la ville hésite sur le quatrième temps. La professeure Noor aurait dansé.",
+      sien: "Algorythme en est à l’essai quatre cent douze. Il boite. Elle le garde aussi." },
+    noctaria: { noms: "Chaque hiver, Frère Murmure lit quarante-trois prénoms. Ensuite il se tait. Un peu.",
+      cierges: "Les tulipes de Corbeline ont poussé. Le Cantor les arrose, et il chante tout bas." }
+  },
+  // Après la fin « terminer », Anselme reste au village. Une scène à chaque visite, à tour de rôle.
+  anselme: [
+    [["Anselme", "Tourner les pages, c’est un métier de silence. Il faut arriver juste avant la note."], ["Mamie Bourdon", "Et il faut se lécher le doigt. Il refuse. Il a des principes."]],
+    [["Lior", "Tu dors mieux ?"], ["Anselme", "Je laisse la fenêtre ouverte. Maintenant, je m’endors avant la fin."]],
+    [["Anselme", "Oriane pelait une pomme d’un seul ruban. J’essaie. Voici le ruban de ce matin. Il y en a onze."], ["Lior", "C’est presque un."]]
+  ],
   generique: [
-    ["", "Echoria, La Symphonie oubliée."],
     ["", "Premier violon : Aurèle Brisebois. Table sept : Oscar. Frigo : un Ampliroc."],
     ["", "Aucun paillasson n’a été blessé pendant cette aventure."],
     ["", "Et dans le silence qui suit la dernière note, quelqu’un, quelque part, reprend la première."]
@@ -1425,7 +1566,7 @@ export const CONSERVATOIRE = {
   nom: "Le Conservatoire de Pré-aux-Cordes",
   // Première visite, après Sylvaria.
   accueil: [
-    ["", "Une vieille bâtisse au bord du village. Le toit fuit en do majeur. Une dame cherche ses lunettes, qui sont sur son nez."],
+    ["", "Une vieille bâtisse. Le toit fuit en do majeur. Une dame cherche ses lunettes, qui sont sur son nez."],
     ["Madame Bécarre", "Lior ! Entre. J’ai dirigé cette maison pendant cinquante ans. Je te la confie, avec les araignées."],
     ["Lior", "Pourquoi à moi ?"],
     ["Madame Bécarre", "Une école de musique a surtout besoin de quelqu’un qui écoute. Le reste s’achète. Voici le catalogue."],
@@ -1441,6 +1582,24 @@ export const CONSERVATOIRE = {
     ["Lyréa", "J’ai gardé ta place près du feu. Violyn l’a gardée aussi, en prenant ton visage. C’était bizarre."],
     ["Lyréa", "Raconte-moi ce que tu as entendu aujourd’hui. Je le jouerai avant de dormir."]
   ],
+  // Petites scènes entre deux Échos, à surprendre en bavardant. Chacune fait grandir un peu leur lien.
+  scenes: [
+    { echos: ["lyrea", "drakhor"],
+      lignes: [["Drakhor", "J’ai composé une berceuse. Elle commence par une explosion."], ["Lyréa", "Et ensuite ?"], ["Drakhor", "Ensuite, tout le monde est couché."]] },
+    { echos: ["sylpheo", "gravorn"],
+      lignes: [["Sylphéo", "Si je souffle très fort, tu bouges ?"], ["Gravorn", "Non."], ["Sylphéo", "Et là ?"], ["Gravorn", "Un poil. C’était agréable."]] },
+    { echos: ["astreon", "tambora"],
+      lignes: [["Tambora", "Toc, toc !"], ["Astréon", "Entre, Tambora. Pose les crêpes. Celle du dessous est brûlée."], ["Tambora", "Tu pourrais faire semblant d’être surpris !"], ["Astréon", "Je l’ai été. Demain."]] },
+    { echos: ["gravorn", "violyn"],
+      lignes: [["Violyn", "Regarde, je suis Gravorn ! Hm."], ["Gravorn", "Hm."], ["Violyn", "Zut. Le tien est meilleur."]] },
+    { echos: ["lyrea", "sylpheo"],
+      lignes: [["Sylphéo", "J’ai rapporté un panier de mûres !"], ["Lyréa", "Il est vide."], ["Sylphéo", "Il y avait du vent. … C’était moi, le vent."]] }
+  ],
+  // Une ligne de plus parmi les retours, selon les fins déjà vues.
+  apresFin: {
+    taire: ["Madame Bécarre", "Quelqu’un change la pomme du tabouret tous les matins. Je n’ai rien vu. Drakhor non plus, dit-il."],
+    terminer: ["Madame Bécarre", "Anselme donne un cours de silence, le mardi. On n’entend rien. C’est complet jusqu’en juin."]
+  },
   boutique: {
     ouvrir: ["Madame Bécarre", "Le catalogue ! Tout est d’occasion, sauf les courants d’air."],
     achat: [
@@ -1570,9 +1729,9 @@ export function symphonie({ choix = {}, echos = [], instruments = [] } = {}) {
   for (const id of ORDRE) {
     const s = FINAL.symphonie[id], option = optionDe(id, choix?.[id]);
     lignes.push(s.ouverture);
+    if (instruments.includes(REGIONS[id].instrument.id)) lignes.push(FINAL.instruments[REGIONS[id].instrument.id]);
     if (option) lignes.push(s[option.id]);
   }
-  for (const id of Object.keys(FINAL.instruments)) if (instruments.includes(id)) lignes.push(FINAL.instruments[id]);
   for (const id of Object.keys(FINAL.echos)) if (echos.includes(id)) lignes.push(FINAL.echos[id]);
   return [...lignes, ...FINAL.bilan[penchant(choix)]];
 }
@@ -1580,7 +1739,7 @@ export function symphonie({ choix = {}, echos = [], instruments = [] } = {}) {
 // Fin complète. note : la huitième note jouée dans la fin « terminer ».
 export function composerFin(fin, note = "Do") {
   const f = FINAL.fins[fin] ?? FINAL.fins.terminer, reponse = FINAL.derniereNote.reponses[note] ?? FINAL.derniereNote.reponses.Do;
-  return { titre: f.titre, lignes: f === FINAL.fins.terminer ? [...f.lignes.slice(0, 2), reponse, ...f.lignes.slice(2)] : f.lignes };
+  return { titre: f.titre, village: f.village, lignes: f === FINAL.fins.terminer ? [...f.lignes.slice(0, 2), reponse, ...f.lignes.slice(2)] : f.lignes };
 }
 
 // La grande musique du final, note à note : les sept mélodies dans l'ordre, puis la chanson d'Oriane.

@@ -1,6 +1,6 @@
 // Sylvaria : village des luthiers, ruisseau, sous-bois et arbre-harpe géant.
 import { T, mergeGeometries, RoundedBoxGeometry, C, mixe, lisse, place } from '../formes.js';
-import { U, al, semence, br, fbm, M, peint, nu, V, bois, feuillage, semer, imageRond } from '../decor.js';
+import { U, al, semence, br, fbm, M, prairie, peint, nu, V, bois, feuillage, semer, imageRond } from '../decor.js';
 import { Ciel, liberer } from '../ciel.js';
 const { sin, cos, PI, max, min, pow, abs, hypot } = Math;
 export const chemin = z => sin(z * .1) * 2.4;
@@ -27,7 +27,7 @@ class Sylvaria {
     const g = new T.PlaneGeometry(120, 150, 170, 210); g.rotateX(-PI / 2); g.translate(0, 0, -20); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, relief(p.getX(i), p.getZ(i))); g.computeVertexNormals();
     const h0 = C(0x6fae45), h1 = C(0x3f8a4c), t = C(0xc79a68), t1 = C(0xe0bd8a), s = C(0xd9c79a);
     peint(g, (x, y, z) => { const place_ = lisse(6.5, 4.5, hypot(x, (z - 12) * .9)); return mixe(mixe(mixe(h0, h1, fbm(x * .3, z * .3) * 1.2), mixe(t, t1, br(x * 1.5, z * 1.5)), max(place_, lisse(1.7, 1.0, abs(x - chemin(z)) + br(x * 1.8, z * 1.8) * .7) * lisse(-60, -54, z))), s, lit(x, z) * .8); });
-    this.aj(g, M(0xffffff, { vertexColors: true, roughness: 1 }), false);
+    this.aj(g, prairie(M(0xffffff, { vertexColors: true, roughness: 1 })), false);
     const L = []; for (let z = 18; z > -54; z -= .95) for (const c of [-.6, .55]) { if (al() < .3 || abs(z - ruisseau(0)) < 3.4) continue; const x = chemin(z) + c + al(-.2, .2), zz = z + al(-.15, .15), q = new T.CylinderGeometry(al(.4, .6), al(.46, .62), .14, 7 + al(0, 3) | 0); q.scale(1.15, 1, al(.68, .9)); const k = al(.85, 1.15); L.push(nu(peint(place(q, [x, relief(x, zz) + .02, zz], [0, al(0, 6), 0]), () => C(0xb8a898).multiplyScalar(k)))); }
     this.aj(mergeGeometries(L), M(0xffffff, { vertexColors: true, roughness: .9 }), false);
   }

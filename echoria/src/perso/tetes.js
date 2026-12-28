@@ -31,9 +31,11 @@ function oeil(d, o, s, m, enc) {
   const { iris, cils = 2, lourd = 0 } = o, w = .2 * pow(o.l / .04, .7), h = .225 * pow(o.h / .05, .75), yeux = m.yeux ?? 'ouverts', trait = min(1.15, .75 + cils * .14);
   d.save(); d.translate(s * (o.x / .079) * .36, .115 - (o.y + .012) * 3); d.scale(s, 1); d.rotate(-.03 - (o.penche - .05) * .7); d.lineCap = d.lineJoin = 'round';
   if (yeux !== 'ouverts') {
-    d.strokeStyle = enc; d.lineWidth = .046 * trait; d.beginPath();
-    if (yeux === 'croix') { d.moveTo(w * .85, -h * .45); d.lineTo(-w * .6, 0); d.lineTo(w * .85, h * .45); d.stroke(); }
-    else { const k = yeux === 'plisses' ? -1 : 1; d.moveTo(-w, h * .2 * k); d.quadraticCurveTo(0, h * .85 * k, w * 1.1, h * .05 * k); d.stroke();
+    const k = yeux === 'plisses' ? -1 : 1; d.beginPath();
+    if (yeux === 'croix') { d.moveTo(w * .85, -h * .45); d.lineTo(-w * .6, 0); d.lineTo(w * .85, h * .45); }
+    else { d.moveTo(-w, h * .2 * k); d.quadraticCurveTo(0, h * .85 * k, w * 1.1, h * .05 * k); }
+    d.strokeStyle = 'rgba(255,205,165,.13)'; d.lineWidth = .105 * trait; d.stroke(); d.strokeStyle = enc; d.lineWidth = .052 * trait; d.stroke(); // liseré clair : lisible aussi sur peau foncée
+    if (yeux !== 'croix') {
       if (cils > 1) { d.lineWidth = .026; d.beginPath(); d.moveTo(w * .85, h * .2 * k); d.lineTo(w * 1.24, h * (k > 0 ? .4 : -.02)); d.stroke(); } }
     d.restore(); return;
   }

@@ -6,7 +6,8 @@ import { temps } from '../formes.js';
 import { grille, corps, meche, FEUILLE, boule, cyl, tore, boite, cone, fil, tour, plaque, etoile, mailles, crane, calotte, calque, visage, expression, cles, noms,
   humeur } from './echos2.js';
 import { formeTete, visageAnime, FENETRE } from './tetes.js';
-const { sin, cos, PI, max, min, abs, pow, sqrt, floor } = Math, D = 2 * PI;
+import { pied as foulee } from './lior.js';
+const { sin, cos, PI, max, min, abs, pow, sqrt, floor, exp } = Math, D = 2 * PI;
 const OR = C(0xf0b445), ARGENT = C(0xcfd6e6), BOIS = C(0x9a5a30), BOISC = C(0xe0a865), EBENE = C(0x33202e), CREME = C(0xfff0d8), CUIR = C(0x9c5c34), CUIRF = C(0x5e3426),
   ROSE = '#ff8f86';
 
@@ -14,13 +15,42 @@ const OR = C(0xf0b445), ARGENT = C(0xcfd6e6), BOIS = C(0x9a5a30), BOISC = C(0xe0
 const galon = (L, c, e = .03) => (u, v) => [c, .5 + (e - min(...L.map(q => abs(v - q)))) * 26];
 const rayures = (n, c, l = .25) => u => [c, .5 + (l - abs((u * n) % 1 - .5)) * 7];
 const pois = (n, m, c, r = .26) => (u, v) => { const b = v * m, k = floor(b), a = u * n + (k % 2) * .5; return [c, .5 + (r - Math.hypot((a % 1) - .5, (b - k) - .5)) * 5]; };
-// jupe, robe ou basque : tombe de la taille ; ouvre = demi-ouverture devant
-function jupe(h, r0, r1, c0, c1, { plis = 8, amp = .07, prof = .8, ouvre = 0, lis, y = .06, onde = .35, K = 64, N = 16, bosseV = 0 } = {}) {
-  return grille(K, N, (u, v) => { const a = ouvre + u * (D - 2 * ouvre), R = (r0 + (r1 - r0) * pow(v, .8) + bosseV * sin(v * PI)) * (1 + amp * v * cos(a * plis));
-    return [sin(a) * R, y - (h + y) * v + .012 * v * sin(a * plis), cos(a) * R * (prof + (1 - prof) * v * .7)]; },
-    { coul: (u, v) => { const a = ouvre + u * (D - 2 * ouvre); return mixe(c0, c1, v).multiplyScalar(1 + .1 * v * cos(a * plis)); }, lis, onde: (u, v) => v * v * onde,
-      ferme: !ouvre });
+// jupe, robe ou basque : tombe de la taille en plis irréguliers, ourlet replié vers l'intérieur ; ouvre = demi-ouverture devant
+const plisse = (a, n) => .78 * cos(a * n + .7 * sin(a * 2)) + .3 * cos(a * n * 2 + 1.3);
+const surJupe = (h, r0, r1, { plis = 8, amp = .085, prof = .8, y = .06, bosseV = 0, serre = 0 }, a, v, e = 0) => {
+  const R = (- serre * pow(max(0, 1 - v * 7), 1.5) + r0 + (r1 - r0) * pow(v, .8) + bosseV * sin(v * PI)) * (1 + amp * pow(v, .85) * plisse(a, plis)) + e;
+  return [sin(a) * R, y - (h + y) * v + .012 * v * sin(a * plis), cos(a) * R * (prof + (1 - prof) * v * .7)]; };
+function jupe(h, r0, r1, c0, c1, o = {}) {
+  const { plis = 8, ouvre = 0, lis, onde = .35, K = 64, N = 18 } = o, M = N - 2, bas = v => min(1, v * N / M), S = mixe(c1, C(0x2a1a3e), .35);
+  return grille(K, N, (u, v) => { const k = max(0, v * N - M), p = surJupe(h, r0, r1, o, ouvre + u * (D - 2 * ouvre), bas(v), -.011 * k); p[1] += .016 * k * k; return p; },
+    { coul: (u, v) => { const a = ouvre + u * (D - 2 * ouvre), b = bas(v); return v * N > M + 1 ? S : mixe(c0, c1, b).multiplyScalar(1 + .17 * pow(b, .7) * plisse(a, plis)); },
+      lis: lis && ((u, v) => v * N > M + .5 ? [c1, 0] : lis(u, bas(v))), onde: (u, v) => pow(bas(v), 2) * onde, ferme: !ouvre });
 }
+// tablier posé sur une jupe : suit les mêmes plis, de la taille à v1, large de deux fois demi
+const tablier = (h, r0, r1, o, c, { demi = .95, v0 = .02, v1 = .78, lis } = {}) => grille(24, 14, (u, v) =>
+  surJupe(h, r0, r1, o, (u - .5) * 2 * demi * (1 - .1 * v), v0 + (v1 - v0) * v, .017), { coul: (u, v) => c.clone().multiplyScalar(1 + .06 * v * plisse((u - .5) * 2 * demi,
+    o.plis ?? 8)),
+  ferme: false, lis, onde: (u, v) => pow(v0 + (v1 - v0) * v, 2) * .35 });
+// ceinture ovale, à la forme de la taille
+const ceinture = (R, e, y, c, prof = .8, z = 0) => tore(R, e, null, c, DRESSE, D, 34).scale(1, 1.25, prof).translate(0, y, z);
+// courbe douce passant par une table [y, …valeurs]
+const courbe = L => y => { let i = 0; while (i < L.length - 2 && y > L[i + 1][0]) i++; const q = k => L[max(0, min(L.length - 1, k))], a = q(i), b = q(i + 1), h = b[0] - a[0],
+  s = max(0, min(1, (y - a[0]) / h)), s2 = s * s, s3 = s2 * s, m = (k, c) => (q(k + 1)[c] - q(k - 1)[c]) / (q(k + 1)[0] - q(k - 1)[0]) * h;
+  return a.slice(1).map((_, c) => (2 * s3 - 3 * s2 + 1) * a[c + 1] + (s3 - 2 * s2 + s) * m(i, c + 1) + (3 * s2 - 2 * s3) * b[c + 1] + (s3 - s2) * m(i + 1, c + 1)); };
+// point du buste à l'angle a : poitrine et omoplates un peu plates, creux du dos
+const surBuste = (B, a, y, e = 0) => { const [w, av, ar] = B(y), s = sin(a), c = cos(a), dos = c < 0 ? -.008 * bosse(s, y, 0, .3, .2, .22) + .007 * bosse(abs(s), y, .5, .42,
+  .28, .09) : 0;
+  return [Math.sign(s) * pow(abs(s), .9) * (w + e), y, Math.sign(c) * pow(abs(c), .92) * ((c > 0 ? av : ar) + e + dos)]; };
+// bretelle ou bride : monte devant depuis y0, passe l'épaule et descend dans le dos jusqu'à y1
+const bretelle = (B, s, c, r, y0, y1, { x = .1, dos = .05, e = .006 } = {}) => { const z = (x, y, k) => { const q = B(y); return (k > 0 ? q[1] : -q[2]) * pow(max(.1,
+  1 - pow(abs(x) / q[0], 2.2)), .46) + k * e; },
+  L = [0, .5, 1].map(k => mixte(y0, .47, k)).map(y => [s * x, y, z(x, y, 1)]), d = [0, .5, 1].map(k => { const y = mixte(.47, y1, k), X = mixte(x, dos,
+    .3 + .7 * k); return [s * X, y, z(X, y, -1)]; });
+  return fil([...L, [s * x, .565, .045], [s * x, .578, -.02], [s * x * .97, .55, -.075], ...d], r, c, 34); };
+// gilet ouvert devant : épouse le buste, s'évase en bas, bord replié
+const gilet = (B, c, { ouvre = .4, y0 = .585, y1 = -.05, e = .02, evase = .03, lis } = {}) => grille(48, 20, (u, v) => { const k = max(0, v * 20 - 18), b = min(1, v / .9),
+  p = surBuste(B, ouvre * (.75 + .25 * b) + u * (D - 2 * ouvre * (.75 + .25 * b)), y0 + (y1 - y0) * b, e + evase * pow(b, 2.2) - .012 * k); p[1] += .014 * k * k; return p; },
+  { coul: (u, v) => c.clone().multiplyScalar(1 + .1 * v * plisse(u * D, 5)), ferme: false, lis: lis && ((u, v) => lis(u, min(1, v / .9))) });
 // col, écharpe ou collerette autour du cou
 const col = (c, r = .1, y = .64, e = .035) => tore(r, e, [0, y, .005], c, [PI / 2 + .12, 0, 0], D, 24);
 const boutons = (n, y0, y1, z, c) => Array.from({ length: n }, (_, i) => boule([.014, .014, .008], [0, y0 + (y1 - y0) * i / (n - 1), z(y0 + (y1 - y0) * i / (n - 1))], c, null,
@@ -60,9 +90,19 @@ const mecheT = (f, P, w, c0, c1, o = {}) => { const L = surCrane(f, P), m = L[L.
 const nuque = (f, c, bas = -.5, { n = 9, de = 1.75, l = .085 } = {}) => { const s = mixe(c, C(0x2a1a3e), .28), cl = c.clone().multiplyScalar(1.12), L = [];
   for (const [m, h0, b, e] of [[n, .15, bas - .13, .026], [n - 1, .5, bas + .22, .036]]) for (let i = 0; i < m; i++) { const a = de + i / (m - 1) * (D - 2 * de), k = .05 * sin(i * 2.4 + m);
     L.push(mecheT(f, [[a, h0, e * .5], [a, mixte(h0, b, .4), e], [a, mixte(h0, b, .75), e + .006], [a + (a - PI) * .04, b + k, e + .012]], l, cl, s, { e: .02, N: 9, K: 7 })); } return L; };
+// cheveux tirés vers un chignon ou une tresse : but = [angle, hauteur] sur le crâne ; les mèches partent du bord et se serrent en arrivant
+const tirees = (f, c, [at, yt], { n = 11, de = 1.25, bas = -.46, tempe = .05, l = .062, e = .036, tiers = .92 } = {}) => {
+  const s = mixe(c, C(0x2a1a3e), .2), cl = c.clone().multiplyScalar(1.1), dir = (a, y) => new T.Vector3(sin(a) * sqrt(1 - y * y), y, cos(a) * sqrt(1 - y * y)), but = dir(at,
+    yt), L = [];
+  for (let i = 0; i < n; i++) { const a = de + i / (n - 1) * (D - 2 * de), d0 = dir(a, mixte(bas, tempe, pow(abs(i / (n - 1) * 2 - 1), 3)) + .03 * sin(i * 2.4)), P = [0, .35,
+    .7, tiers].map((k, q) => {
+      const d = d0.clone().lerp(but, k).normalize(), h = q ? e + .006 * (i % 2) : e * .7; return f(d.x, d.y, d.z).map((v, j) => v + d.getComponent(j) * h); }),
+        m = d0.lerp(but, .5);
+    L.push(meche(P, l, .02, i % 2 ? c : cl, i % 2 ? s : c, { dehors: m.toArray(), profil: t => pow(sin(min(1, t * 5 + .12) * PI / 2), .8) * (1 - .55 * t), N: 9, K: 7 })); }
+  return L; };
 const mixte = (a, b, k) => a + (b - a) * k;
-const boucles = (f, c0, c1, { n = 90, r = .055, y0 = -.4, ep = .05, front = .42, tempe = 0 } = {}) => { // tête bouclée : spirale de boules sur le crâne
-  const b = bordCheveux(front, tempe, y0), L = []; for (let i = 0; i < n; i++) { const y = 1 - 1.6 * (i + .5) / n, a = ((i * 2.39996) % D) - PI; if (y < b(a)) continue;
+const boucles = (f, c0, c1, { n = 90, r = .055, y0 = -.4, ep = .05, front = .42, tempe = 0, haut = 1 } = {}) => { // tête bouclée : spirale de boules sur le crâne
+  const b = bordCheveux(front, tempe, y0), L = []; for (let i = 0; i < n; i++) { const y = 1 - 1.6 * (i + .5) / n, a = ((i * 2.39996) % D) - PI; if (y < b(a) || y > haut) continue;
     L.push(boule(r * (.9 + .25 * sin(i * 7)), surCrane(f, [[a, y, ep]])[0], i % 3 ? c0 : c1, null, 10)); } return L; };
 const tresse = (P, r, c0, c1, n = 9) => { const cr = new T.CatmullRomCurve3(P.map(p => new T.Vector3(...p))), L = []; for (let i = 0; i < n;
   i++) { const p = cr.getPoint(i / (n - 1)), k = 1 - .35 * i / n;
@@ -98,6 +138,12 @@ function chapeau(c0, c1, { h = .5, bord = .4, r = .215, penche = [.12, .0, -.2],
 // poses de bras : [avance, écarte, coude, vers l'intérieur, pli latéral] ; négatif = vers l'avant
 const POSES = { libre: [.05, .13, -.28, .1, 0], hanche: [.25, .72, -.15, 0, 1.7], porte: [-.3, .24, -1.35, .75, 0], tient: [-.2, .2, -1.3, .1, 0], bas: [-.1, .16, -.75, .25,
   0], leve: [-1.9, .25, -.75, .1, 0], croise: [-.45, .2, -1.5, 1.15, 0], epaule: [-.5, .3, -2.15, -.1, 0], archet: [-.55, .5, -1.85, -.1, 0] };
+// chaussure tournée un peu vers l'extérieur, semelle plate posée au sol
+function pied(s, sol, c, pointe = 0) {
+  const g = corps([[0, sol + .052, -.045, .048, .05, c], [0, sol + .044, .02, .053, .05, c], [0, sol + .032, .1, .058, .042, c], [0, sol + .026 + pointe, .165, .042, .032, c]],
+    { K: 18, bouts: .7, lis: (u, v, p) => [mixe(c, EBENE, .6), .5 + (sol + .016 - p[1]) * 90] }), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setY(i, max(sol, P.getY(i))); g.computeVertexNormals(); return g.rotateY(s * .15);
+}
 function humain(g, o) {
   const p = { taille: 1, gros: 0, tete: 1, jambes: 1, epaules: 1, peau: C(0xf0b98e), haut: C(0x5a8a6a), bas: C(0x5a4a6a), chaussures: CUIRF, poseG: 'libre', poseD: 'libre',
     geste: 'D', ...o }, b = p.gros, S = {}, J = p.jambes *= p.formeF ? 1 : 1.06;
@@ -107,10 +153,17 @@ function humain(g, o) {
   p.hanche = H; te.scale.setScalar((robot ? 1.12 : .74) * p.tete); const G = { tout: z, bassin: ba, torse: to, tete: te }, sh = p.manche || p.haut, haut2 = p.haut2 || mixe(p.haut, EBENE, .12),
     E = p.epaules;
   // buste
-  const zv = y => cles(y, [[-.05, .125 + .15 * b], [.14, .118 + .2 * b], [.4, .138 + .08 * b], [.55, .1], [.64, .08]]); p.zv = zv;
-  lot('torse', 'tissu', corps([[0, -.07, 0, .165 + .09 * b, .12 + .13 * b, p.bas], [0, .02, 0, .168 + .12 * b, .125 + .16 * b, haut2], [0, .16, .0 + .02 * b, .148 + .15 * b,
-    .112 + .19 * b, p.haut], [0, .36, .005, .182 * E + .07 * b, .135 + .07 * b, p.haut], [0, .5, -.005, .19 * E + .02 * b, .115, p.haut], [0, .585, -.005, .115 * E, .085,
-    p.haut], [0, .62, 0, .07, .066, p.haut]], { K: 30, pas: 5, bouts: .3, lis: p.motif }));
+  const zv = y => cles(y, [[-.05, .125 + .15 * b], [.14, .118 + .2 * b + .05 * b * b], [.4, .138 + .08 * b], [.55, .1], [.64, .08]]), B = courbe([[-.07, .152 + .1 * b,
+    .113 + .13 * b,
+    .11 + .13 * b], [.02, .157 + .12 * b, .12 + .16 * b, .112 + .14 * b], [.13, .148 + .155 * b, .114 + .19 * b + .05 * b * b, .096 + .15 * b], [.27, .163 + .13 * b,
+      .128 + .14 * b + .03 * b * b, .114 + .1 * b],
+    [.39, .181 * E + .07 * b, .137 + .08 * b, .13 + .07 * b], [.47, .184 * E + .045 * b, .126 + .05 * b, .13 + .05 * b], [.535, .16 * E + .02 * b, .103, .114], [.585,
+      .108 * E, .085, .096],
+    [.62, .069, .067, .076], [.65, .06, .06, .064]]); p.zv = zv; p.buste = B;
+  const ym = [-.07, .02, .16, .36, .5, .585, .62], rang = y => { let i = 0; while (i < 5 && y > ym[i + 1]) i++; return min(1, (i + (y - ym[i]) / (ym[i + 1] - ym[i])) / 6); };
+  lot('torse', 'tissu', grille(34, 26, (u, v) => surBuste(B, PI / 2 - u * D, -.07 + .72 * v, -.5 * max(0, .02 - .72 * v + .03)), { coul: (u, v) => mixe(haut2, p.haut,
+    lisse(.02, .1, -.07 + .72 * v)),
+    lis: p.motif && ((u, v) => p.motif(u, rang(-.07 + .72 * v))) }));
   lot('torse', 'tissu', corps([[0, .57, 0, .062, .062, p.peau], [0, robot ? .75 : .8, .012, .053, .055, p.peau]], { K: 16, bouts: 0 }));
   // tête et visage
   const f = p.formeF || formeTete(p.forme), cr = crane(f, { coul: (x, y, zz) => mixe(p.peau, p.ombre || mixe(p.peau, C(0xd06a5a), .35), .5 * lisse(-.45, -.95,
@@ -128,12 +181,17 @@ function humain(g, o) {
   for (const s of [-1, 1]) {
     const L = s > 0 ? 'G' : 'D', br = G['bras' + L] = grp(to, 'bras' + L, [s * (.185 * E + .035 * b), .515, -.005]), av = G['av' + L] = grp(br, 'av' + L, [0, -.27, 0]),
       k = p.bras || 1, bouf = p.bouffant || 0, nue = p.courtes;
-    lot('bras' + L, 'tissu', corps([[0, .015, 0, .058 * k, .062 * k, sh], [s * .01, -.08, 0, (.06 + bouf * .06) * k, (.064 + bouf * .06) * k, sh], [0, -.2, 0,
+    lot('bras' + L, 'tissu', corps([[-s * .032, .042, 0, .042 * k, .052 * k, sh], [s * .002, -.012, 0, (.058 + bouf * .03) * k, (.063 + bouf * .03) * k, sh], [s * .012, -.09,
+      0, (.059 + bouf * .06) * k,
+      (.063 + bouf * .06) * k, sh], [0, -.2, 0,
       (.05 + bouf * .035) * k, (.052 + bouf * .035) * k, sh], [0, -.27, 0, .045 * k, .046 * k, sh]], { K: 16 }));
     lot('av' + L, 'tissu', corps(nue ? [[0, 0, 0, .043 * k, .044 * k, p.peau], [0, -.1, 0, .044 * k, .046 * k, p.peau], [0, -.27, 0, .028, .032, p.peau]] : [[0, 0, 0, .046 * k,
       .047 * k, sh], [0, -.12, 0, (.046 + (p.evase || 0) * .3) * k, (.047 + (p.evase || 0) * .4) * k, sh], [0, -.235, 0, .038 + (p.evase || 0), .042 + (p.evase || 0) * 1.5,
-      p.poignet || sh]], { K: 16, bouts: nue || !p.evase ? .4 : 0 }), nue ? tore(.049 * k, .014, [0, -.01, 0], p.poignet || sh, [PI / 2, 0, 0], D,
-      18) : corps([[0, -.2, 0, .026, .03, p.gants || p.peau], [0, -.27, 0, .027, .032, p.gants || p.peau]], { K: 12 }), main(s, p.gants || p.peau, p['prise' + L] ?? .35));
+      sh]], { K: 16, bouts: nue || !p.evase ? .4 : 0, lis: !nue && p.evase && p.poignet ? (u, v) => [p.poignet, .5 + (v - .84) * 14] : null }), nue ? [tore(.049 * k, .014,
+        [0, -.01, 0],
+      p.poignet || sh, [PI / 2, 0, 0], D, 18), p.gants && corps([[0, -.19, 0, .041, .044, p.gants], [0, -.26, 0, .034, .038, p.gants]], { K: 14, pas: 2, bouts: .2 })]
+      : [corps([[0, -.2, 0, .026, .03, p.gants || p.peau], [0, -.27, 0, .027, .032, p.gants || p.peau]], { K: 12 }), !p.evase && p.poignet
+      && corps([[0, -.185, 0, .046, .05, p.poignet], [0, -.24, 0, .046, .05, p.poignet]], { K: 16, pas: 2, bouts: .15 })], main(s, p.gants || p.peau, p['prise' + L] ?? .35));
   }
   // jambes
   if (!p.sansJambes) for (const s of [-1, 1]) {
@@ -142,42 +200,122 @@ function humain(g, o) {
     lot('jambe' + L, 'tissu', corps([[0, .04, 0, .092 + .04 * b, .1 + .05 * b, c], [0, -.12, .005, (.09 + .03 * b) * w, (.098 + .03 * b) * w, c], [0, -.32 * J - .02, .005,
       .068 * w * w, .074 * w * w, c], [0, -.43 * J, 0, .058 * w, .062 * w, c]], { K: 16 }));
     lot('mollet' + L, 'tissu', corps([[0, 0, 0, .058 * w, .062 * w, c], [0, -.13 * J, -.008, .062 * w * (p.ample ? 1.15 : 1), .068 * w * (p.ample ? 1.15 : 1), c], [0, -.3 * J,
-      0, .05, .054, cb === c ? c : c], [0, -.4 * J, 0, .044, .048, c]], { K: 16, pas: 6, lis: cb === c ? null : (u, v) => [cb, .5 + (v - .34) * 30] }),
-      corps([[0, -.44 * J + .04, -.045, .048, .04, p.chaussures], [0, -.44 * J + .03, .02, .054, .047, p.chaussures], [0, -.44 * J + .018, .1, .057, .036, p.chaussures], [0,
-      -.44 * J + .014 + (p.babouche ? .03 : 0), .165, .04, .026, p.chaussures]], { K: 14, bouts: .7 }), bo ? tore(.066 * w, .016, [0, -.14 * J, -.005],
+      0, .05, .054, cb === c ? c : c], [0, -.4 * J - .03, 0, .044, .048, c]], { K: 16, pas: 6, lis: cb === c ? null : (u, v) => [cb, .5 + (v - .34) * 30] }),
+      bo ? tore(.066 * w, .016, [0, -.14 * J, -.005],
       p.revers || mixe(p.chaussures, CREME, .2), [PI / 2, 0, 0], D, 20) : null);
-    if (p.babouche) lot('mollet' + L, 'tissu', meche([[0, -.41 * J, .17], [0, -.4 * J, .22], [0, -.35 * J, .235], [0, -.32 * J, .205]], .024, .02, p.chaussures, OR, { N: 8 }));
+    // la chaussure a son propre groupe, à la cheville, pour que le pied se pose et se déroule
+    G['pied' + L] = grp(mo, 'pied' + L, [0, -.38 * J, 0]); lot('pied' + L, 'tissu', pied(s, -.06 * J - .054, p.chaussures, p.babouche ? .03 : 0));
+    if (p.babouche) lot('pied' + L, 'tissu', meche([[0, -.42 * J - .035, .165], [0, -.41 * J - .035, .22], [0, -.36 * J - .035, .235], [0, -.33 * J - .035, .205]], .024,
+      .02, p.chaussures, OR, { N: 8 }).rotateY(s * .15).translate(0, .38 * J, 0));
   }
-  const groupe = (parent, nom, pos, rot) => G[nom] = grp(G[parent], nom, pos, rot); p.faire?.({ lot: (n, m, ...L) => lot(n, m, ...L), groupe, f, p, zv, H, te });
+  const groupe = (parent, nom, pos, rot) => G[nom] = grp(G[parent], nom, pos, rot); p.faire?.({ lot: (n, m, ...L) => lot(n, m, ...L), groupe, f, p, B, zv, H, te });
+  // bassin du pantalon : une seule forme des hanches à l'entrejambe, avec sa ceinture
+  if (!p.sansJambes && (!G.jupe || p.pantalon)) lot('bassin', 'tissu', corps([[0, .045, 0, .164 + .12 * b, .126 + .155 * b, p.bas], [0, -.01, 0, .177 + .1 * b,
+    .125 + .14 * b, p.bas], [0, -.06, 0, .158 + .09 * b,
+    .106 + .1 * b, p.bas], [0, -.1, 0, .1 + .05 * b, .08 + .05 * b, p.bas], [0, -.135, 0, .02, .04, p.bas]], { K: 26, pas: 3, bouts: .15,
+    lis: (u, v) => [mixe(p.bas, EBENE, .3), .5 + (.13 - v) * 20] }));
   // objet tenu : à l'horizontale de l'avant-bras, l'axe y de l'objet pointe vers le haut
   for (const [n, l] of Object.entries(S)) { for (const k in l) l[k] = l[k].filter(Boolean); mailles(G[n], l); }
 }
 const enMain = [0, -.31, 0], DRESSE = [PI / 2, 0, 0];
 
+// caractère de chacun : L longueur du pas, v vitesse (unités par seconde), St part du pas au sol, lev lever du pied, roulis, ecart des pieds, bras balancés, saut de joie, vif et gestes quand il parle
+const CARACTERE = { sylvaria0: { gestes: ['offre', 'coeur', 'bat'] }, jazzara0: { L: 1.05, roulis: 1.6, gestes: ['large', 'coeur', 'offre'] },
+  jazzara1: { roulis: 1.6, gestes: ['montre', 'bat', 'hausse'] }, volkaris0: { ecart: 1.25, gestes: ['bat', 'montre'] },
+  volkaris1: { L: .95, v: .85, St: .66, lev: 1.1, roulis: 2.6, ecart: 1.5, amp: .017, saut: .4, vif: .7, gestes: ['bat', 'offre'] },
+  nereide0: { roulis: 1.8, ecart: 1.2, gestes: ['montre', 'large', 'hausse'] }, solmara0: { gestes: ['offre', 'coeur'] }, solmara1: { gestes: ['large', 'montre', 'offre'] },
+  neonys0: { L: .72, v: .8, St: .6, lev: .9, roulis: 1.8, amp: .012, raide: 1, saut: .5, cote: .42, gestes: ['bat', 'montre'] }, neonys1: { L: .85, bras: .5, gestes: ['hausse', 'bat', 'offre'] },
+  noctaria0: { L: .7, v: .6, vif: .65, gestes: ['coeur', 'offre'] }, noctaria1: { gestes: ['coeur', 'offre', 'montre'] }, becarre: { gestes: ['montre', 'bat', 'offre'], vif: 1.15 } };
+// gestes de la main : [avance, écarte, coude, vers l'intérieur], ajoutés à la pose ; toujours sous le menton
+const GESTES = { offre: [-.38, .24, -.62, -.35], bat: [-.34, .1, -.8, .05], montre: [-.72, .5, -.12, -.1], coeur: [-.22, .02, -1.5, 1.05], hausse: [-.1, .3, -1.1, -.6], large: [-.42, .62, -.5, -.35] };
+const melange = (a, b, k) => a + (b - a) * k, hasard = (i, g) => { const x = sin(i * 127.1 + g * 311.7) * 43758.5453; return x - floor(x); };
+// suite de positions tenues puis quittées en douceur, entre -1 et 1 : regards, transferts de poids
+const tenue = (t, T, g, d = .4) => { const x = t / T + g, i = floor(x), h = k => hasard(k, g) * 2 - 1; return melange(h(i - 1), h(i), lisse(0, d / T, x - i)); };
+// du bout du pied [z, y, inclinaison] à la cheville [y, z]
+const cheville = (al, [z, y, i]) => [y + .075 * max(0, sin(-i)) + al.hc * cos(i) + al.zb * sin(i), z + al.hc * sin(i) - al.zb * cos(i)];
+// foulée propre au gabarit, préparée une fois : longueur du pas bornée par la robe, hauteur du bassin que les jambes peuvent tenir
+function allure(p, n) {
+  const id = (p.cle || '').slice(7), J = p.jambes, petit = p.taille < .8, jeune = p.taille < .9 && !p.age;
+  const c = { L: p.age ? .8 : 1, v: p.age ? .8 : petit ? 1.2 : 1.1, St: p.age ? .66 : .6, lev: petit ? 1.25 : p.age ? .7 : 1, roulis: 1, ecart: 1, amp: .016, bras: 1, saut: p.age ? .25 : jeune ? 1.2 : .8,
+    vif: p.age ? .85 : 1, raide: 0, cote: 0, gestes: jeune ? ['large', 'montre', 'bat', 'offre'] : ['offre', 'bat', 'coeur'], ...CARACTERE[id] };
+  let jupe = null;
+  if (n.jupe) { const b = new T.Box3; for (const o of n.jupe.children) if (o.isMesh) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox); }
+    jupe = { bas: -b.min.y, prof: min(b.max.z, -b.min.z) }; }
+  let L = 1.32 * J * c.L; if (jupe && jupe.bas > .5 * J) { L = min(L, (jupe.prof * 1.12 + .02) / (.52 * c.St)); c.lev *= .8; } const k = L / 1.45, f = min(1, pow(k, .8));
+  const A = { L, St: c.St, zf: .04 + L * c.St * .5, fin: .72 * f, pose: -.24 * f,
+    vol: [[.3, -.36 * k, .12 * c.lev * f, .8 * f], [.6, .1 * k, .075 * c.lev, .2 * f], [.85, .43 * k, .06 * c.lev, -.26 * f]] };
+  const al = { ...c, A, L, jupe, la: .43 * J, lb: .38 * J, hc: .06 * J + .054, zb: .15, hx: .088 + .05 * p.gros, x: (.075 + .045 * p.gros) * c.ecart }; let y = 9;
+  for (let u = 0; u < A.St * .92; u += .02) { const [Y, Z] = cheville(al, foulee(A, u)); y = min(y, Y + sqrt((.99 * (al.la + al.lb)) ** 2 - Z * Z) - c.amp * cos(4 * PI * (u - A.St / 2))); }
+  al.y = min(p.hanche - .012, y); return al;
+}
+
 function animHumain(g, n, t, s, te) {
-  const p = g.userData.def, m = s.m, pas = t * 7.2, r = sin(t * 1.9 + (p.dec || 0)), v = s.v, H = p.hanche, J = p.jambes, vole = p.vole || 0, gen = v * (1 - vole),
-    coup = max(0, s.a), arme = max(0, -s.a);
-  n.tout.position.set(0, vole * (.14 + .05 * sin(t * 1.6)) + s.j * abs(sin(t * 6)) * .1 - v * vole * .1, s.a * .3 - s.h * .26);
-    n.tout.rotation.set(-s.h * .16 + s.a * .12 + m * .05, 0, s.c * sin(t * 40) * .01 + m * sin(pas) * .025);
-  n.bassin.position.y = H - gen * (.47 * J) + m * abs(cos(pas)) * .025; n.bassin.rotation.set(0, m * sin(pas) * .08, 0);
-    n.torse.rotation.set((p.voute || 0) + r * .012 + gen * .32 + vole * v * .5 + s.c * .16 - s.h * .12 + coup * .12,
-    -arme * .5 + coup * .3 + s.p * sin(t * 1.7) * .08 - m * sin(pas) * .12, sin(t * .95 + (p.dec || 0)) * .015 + s.j * sin(t * 6) * .06); n.torse.scale.y = 1 + r * .006;
-  n.tete.rotation.set(-(p.voute || 0) * .7 + (p.penche || 0) + r * .018 + v * .5 - s.h * .28 + s.c * .12 + s.p * sin(t * 4.7) * .05,
-    sin(t * .63 + (p.dec || 0)) * .2 * (1 - v) * (1 - s.e) + arme * .4 - coup * .25 + s.h * .3, sin(t * .8 + (p.dec || 0)) * .05 + v * .12 + s.p * sin(t * 2.6) * .05);
-  for (const [L, k] of [['G', 1], ['D', -1]]) {
-    const P = POSES[p['pose' + L]], fixe = p['pose' + L] === 'libre' ? 1 : .25, ge = (p.geste === L || p.geste === 'deux') ? s.p : 0, q = sin(t * 3.1 + (k > 0 ? 1.3 : 0)),
-      at = p.joue ? 0 : 1, bas = v * .85;
-    const w = (a, b) => a * (1 - bas) + b * bas, frappe = (p.frappe || 'D') === L || p.frappe === 'deux' ? 1 : .35;
-    const tend = at * frappe * coup, x0 = P[0] + (-1.25 - P[0]) * tend, x2 = P[2] + (-.2 - P[2]) * tend; // à l'impact, le bras se tend vers la cible
-    n['bras' + L].rotation.set(w(x0, .1) - ge * (.45 + .12 * q) + m * fixe * sin(pas + (k > 0 ? 0 : PI)) * .5 - at * frappe * arme * 1.9 - s.h * .4 - s.c * .3 - s.j * (P[2] < -.9 ? .1 : 1.2), 0,
-      k * (w(P[1], .12) + r * .012 + ge * (.12 + .1 * q) + s.h * .4 + s.j * (P[2] < -.9 ? .5 : .55)));
-    n['av' + L].rotation.set(w(x2, -.2) - ge * (.75 + .25 * sin(t * 4.3)) * (fixe === 1 ? 1 : .15) - at * frappe * arme * .5 - m * fixe * .3, -k * w(P[3],
-      .1) * (1 - tend) + k * ge * .5 * q, -k * P[4] * (1 - bas) * (1 - s.e));
+  const p = g.userData.def, al = p.al ??= allure(p, n), H = p.hanche, J = p.jambes, vole = p.vole || 0, dec = p.dec || 0, v = s.v, gen = v * (1 - vole), coup = max(0, s.a), arme = max(0, -s.a);
+  // déplacement réel, lu sur la scène ; sur place (visionneuse), vitesse habituelle
+  const e = g.matrixWorld.elements, ech = Math.hypot(e[0], e[1], e[2]) || 1, cap = Math.atan2(e[8], e[10]), w = g.userData.pas ??= { t, x: e[12], z: e[14], r: cap, ph: dec, v: 0, tour: 0, q: 1 };
+  const dt = max(0, min(.1, t - w.t)); w.t = t;
+  if (dt > 0) {
+    let d = Math.hypot(e[12] - w.x, e[14] - w.z); if (d > 1.2) d = 0; const dr = Math.atan2(sin(cap - w.r), cos(cap - w.r)); w.x = e[12]; w.z = e[14]; w.r = cap;
+    w.v += (d / dt - w.v) * (1 - exp(-dt * 14)); w.tour += (min(1, abs(dr) / dt * .6) - w.tour) * (1 - exp(-dt * 8)); const place = w.v < .05; if (place && s.m > .3) d = al.v * dt;
+    w.q = max(.45, min(1.2, sqrt((place ? al.v : w.v) / al.v))); w.ph += (d / ech / (al.L * w.q) + (place ? w.tour * dt * 1.6 : 0)) * D; }
+  const raide = al.raide, ph = w.ph, pivote = s.m < .5 ? w.tour * (1 - s.m) : 0, m = max(s.m, pivote) * (1 - v), c0 = cos(ph), sv = m * (1 - pivote), St = al.A.St, r = sin(t * 1.9 + dec), calme = (1 - m) * (1 - v) * (1 - s.e), sol = 1 - vole;
+  // vie au repos : le poids passe d'une jambe à l'autre, le regard se pose ici puis là, ou sur la personne qui approche
+  const poids = calme * sol * (raide ? 0 : tenue(t, p.age ? 7 : 5.2, dec, 1.1)), haut = tenue(t, 4.3, dec + 3, .35) * .07,
+    vu = melange(tenue(t, 3.1, dec + 7, .32) * .42 * (1 - .75 * s.p), g.userData.regard ?? 0, g.userData.attention ?? 0);
+  // joie : on plie les genoux, on saute, on se reçoit
+  const saut = s.j * al.saut, f = (t * (1.35 + .1 * al.saut) + dec) % 1, air = lisse(.28, .3, f) * (1 - lisse(.84, .86, f)), u = max(0, min(1, (f - .29) / .56)),
+    tasse = s.j * .09 * (f < .29 ? sin(PI * f / .29) : f > .85 ? .5 * sin(PI * (f - .85) / .15) : 0), avance = s.a * .3 - s.h * .26;
+  n.tout.position.set(0, vole * (.14 + .05 * sin(t * 1.6) + .03 * sv * sin(t * 3.1)) + saut * 4 * u * (1 - u) * .13 - v * vole * .1, avance);
+  n.tout.rotation.set(-s.h * .16 + s.a * .1 + vole * sv * .16, 0, s.c * sin(t * 40) * .01 + vole * sin(t * 1.3 + dec) * .03);
+  // bassin : monte et descend de quelques centimètres, se porte au-dessus du pied d'appui
+  const phA = ph - PI * St, bx = sol * (sv * .017 * al.roulis * cos(phA) + poids * .03), roul = sol * (sv * .022 * al.roulis * cos(phA) + poids * .045), lacet = -sol * sv * .09 * c0 * min(1, al.L), cible = {};
+  let by = melange(H - .008 - .003 * (1 + r), al.y + al.amp * cos(2 * phA), m * sol) - tasse - s.c * .05 - coup * .07 - arme * .04 - s.h * .04;
+  if (n.jambeG) for (const [L, k, o] of [['G', 1, 0], ['D', -1, .5]]) {
+    const P = foulee(al.A, ph / D + o), av = (p.frappe || 'D') === L ? -1 : 1; P[0] *= w.q * (1 - pivote * .9); P[1] *= 1 - .3 * pivote;
+    const [Y, Z] = cheville(al, P), z0 = (k * (dec % 2 > 1 ? -1 : 1) > 0 ? .035 : -.03) * (1 - raide), pend = air * saut;
+    // au combat, les pieds restent plantés pendant que le corps recule puis se fend
+    const zr = z0 + s.c * k * .1 + s.e * (av > 0 ? -avance * (1 - coup) + .16 * coup : -avance), yr = al.hc + s.e * (av > 0 ? .07 * sin(PI * min(1, coup)) : 0);
+    const c = cible[L] = { x: k * melange(al.hx + .014 + s.c * .05 + s.j * .02, al.x, m), y: melange(yr, Y, m), z: melange(zr, Z, m), i: melange(pend * .55, P[2], m), dy: k * al.hx * sin(roul), dz: -k * al.hx * sin(lacet) };
+    const X = c.x - k * al.hx - bx, Q = c.z - c.dz; by = min(by, c.y - c.dy + sqrt(max(.01, (.999 * (al.la + al.lb)) ** 2 - X * X - Q * Q)));
   }
-  if (n.jambeG) for (const [L, d] of [['G', 0], ['D', PI]]) { const a = sin(pas + d); n['jambe' + L].position.y = n.bassin.position.y;
-    n['jambe' + L].rotation.set(-m * a * .5 - gen * .12 + (p.voute || 0) * 0 + s.e * (d ? .12 : -.2) * abs(s.a) - s.h * .1, 0, (d ? -1 : 1) * (.03 + gen * .1));
-    n['mollet' + L].rotation.x = m * max(0, sin(pas + d + 1.7)) * .75 + gen * 1.68 + s.e * abs(s.a) * .1; }
-  if (n.jupe) { n.jupe.scale.set(1 + gen * .28, 1 - gen * (p.jupeBas || .5), 1 + gen * .35); n.jupe.rotation.x = m * sin(pas * 2) * .03; n.jupe.rotation.z = m * sin(pas) * .05; }
+  by = melange(by, H - .47 * J, gen); n.bassin.position.set(bx, by, 0); n.bassin.rotation.set(sv * .03 * sol, lacet, roul);
+  // parole : un geste après l'autre, choisi selon le caractère
+  const parle = s.p * (1 - v), xG = t * al.vif / 2.3 + dec, iG = floor(xG), env = parle * lisse(0, .22, xG - iG) * (1 - lisse(.7, .98, xG - iG)), nom = al.gestes[floor(hasard(iG, dec) * al.gestes.length)], GE = GESTES[nom],
+    scande = sin(t * 5.2 * al.vif), crante = raide ? x => Math.round(x * 6) / 6 : x => x;
+  n.torse.rotation.set((p.voute || 0) + r * .012 + gen * .32 + vole * v * .5 + s.c * .16 - s.h * .12 + coup * .14 - arme * .1 + sv * .035 * sol + tasse * 2 - saut * air * .1,
+    -arme * .5 + coup * .3 + crante(vu * .28 * calme + parle * .07 * sin(t * 1.1 + dec)) - lacet * 2.1, -roul * 1.25 + r * .004 + s.j * sin(t * 4.2) * .05); n.torse.scale.y = 1 + r * .006;
+  n.tete.rotation.set(-(p.voute || 0) * .7 + (p.penche || 0) + r * .014 + haut * calme + v * .5 - s.h * .28 + s.c * .12 - saut * air * .12 + parle * (.045 * scande * env + .05 * sin(t * 1.7 + dec)),
+    crante(vu * .75 * (1 - v) * (1 - s.e)) + arme * .4 - coup * .25 + s.h * .3 - lacet * .9, -roul * .5 + calme * .05 * tenue(t, 6.1, dec + 11, .6) + v * .12 + parle * .06 * tenue(t, 1.9, dec + 5, .4));
+  // le bras qui parle est le plus libre des deux ; celui qui tient un objet accompagne à peine
+  const libre = L => p['pose' + L] === 'libre' || p['pose' + L] === 'hanche', autre = p.geste === 'D' ? 'G' : 'D', dit = p.geste === 'deux' || libre(p.geste) || !libre(autre) ? p.geste : autre,
+    deux = dit === 'deux' || nom === 'large' || nom === 'hausse';
+  for (const [L, k] of [['G', 1], ['D', -1]]) {
+    const nomP = p['pose' + L], P = POSES[nomP], li = libre(L), fixe = nomP === 'libre' ? 1 : .2, ge = env * (dit === L ? 1 : deux ? .85 : 0) * (li ? 1 : nom === 'coeur' ? 0 : .3) * (p.joue ? .4 : 1), at = p.joue ? 0 : 1, bas = v * .85;
+    const mi = (a, b) => a * (1 - bas) + b * bas, frappe = (p.frappe || 'D') === L || p.frappe === 'deux' ? 1 : .35, bal = sol * sv * fixe * al.bras * (raide ? .3 : .4) * c0 * k * min(1, al.L), porte = P[2] < -.9;
+    const tend = at * frappe * coup, x0 = P[0] + (-1.25 - P[0]) * tend, x2 = P[2] + (-.2 - P[2]) * tend, z1 = nomP === 'hanche' ? melange(P[1], .16, ge) : P[1]; // à l'impact, le bras se tend vers la cible
+    n['bras' + L].rotation.set(crante(mi(x0, .1) + ge * (GE[0] + .07 * scande)) + bal - at * frappe * arme * 1.9 - s.h * .4 - s.c * .3 - s.j * (porte ? .1 : 1.15 + .25 * sin(t * 7 + k)) + vole * sv * .35 + (li ? .03 : .012) * r, 0,
+      k * (mi(z1 + (porte ? al.cote * -.3 : 0), .12) + r * .012 + ge * GE[1] + s.h * .4 + s.j * (porte ? .12 : .6)) - roul * .6);
+    n['av' + L].rotation.set(mi(x2, -.2) + ge * (GE[2] + .16 * scande) - at * frappe * arme * .5 - sv * fixe * .22 + min(0, bal) * .4 - s.j * (porte ? 0 : .35), -k * mi(P[3] - (porte ? al.cote * 1.3 : 0), .1) * (1 - tend) - k * ge * GE[3],
+      -k * P[4] * (1 - bas) * (1 - s.e) * (1 - ge));
+  }
+  // jambes : la cheville suit la foulée, la cuisse et le genou en découlent
+  const Q = [], B = al.jupe, { la, lb } = al;
+  if (n.jambeG) for (const [L, k] of [['G', 1], ['D', -1]]) {
+    const c = cible[L], X = c.x - k * al.hx - bx, Y = c.y - by - c.dy, Z = c.z - c.dz, l = min((la + lb) * .9995, max(.2, Math.hypot(X, Y, Z))), pli = Math.acos(max(-1, min(1, (l * l - la * la - lb * lb) / (2 * la * lb)))),
+      y1 = la + lb * cos(pli), ga = Math.asin(max(-.5, min(.5, X / y1))), a = melange(Math.atan2(-Z, -Y) - Math.atan2(lb * sin(pli), y1 * cos(ga)), -.12, gen), b = melange(pli, 1.68, gen);
+    n['jambe' + L].position.set(bx + k * al.hx, by + c.dy, c.dz); n['jambe' + L].rotation.set(a, 0, melange(ga, k * .13, gen)); n['mollet' + L].rotation.x = b;
+    if (n['pied' + L]) n['pied' + L].rotation.x = melange(c.i - a - b, 1.2, gen);
+    if (B) { const zk = -la * sin(a), yk = la * cos(a), za = zk - lb * sin(a + b), ya = yk + lb * cos(a + b); // cuisse, genou, tibia : [profondeur sous la taille, avancée], tant que la jupe les couvre
+      for (const [y, z] of [[yk * .55, zk * .55], [yk, zk], [(yk + ya) / 2, (zk + za) / 2], [ya, za]]) if (y < B.bas * 1.02) Q.push([y, z]); else { const [y0, z0] = Q.length && Q[Q.length - 1][2] === L ? Q[Q.length - 1] : [0, 0]; Q.push([B.bas, z0 + (z - z0) * (B.bas - y0) / (y - y0), L]); break; }
+      for (const q of Q) q[2] = L; }
+  }
+  // la jupe s'ouvre juste assez pour contenir la foulée, et traîne derrière le mouvement
+  if (n.jupe) {
+    let hi = 0, lo = 0, ouvre = 1; const pas = (1 - gen * gen) * min(1, m * 1.6 + s.e + s.c + gen * 3); for (const [y, z] of Q) { hi = max(hi, z / max(.2, y)); lo = min(lo, z / max(.2, y)); }
+    const pente = Q.length ? (hi + lo) / 2 * (1 - gen * gen) : 0; for (const [y, z] of Q) ouvre = max(ouvre, 1 + pas * ((abs(z - pente * y) + .1) / (.13 + (B.prof - .13) * pow(min(1, y / B.bas), .8)) - 1));
+    n.jupe.scale.set(1 + gen * .28 + (ouvre - 1) * .15, 1 - gen * (p.jupeBas || .5), melange(ouvre, 1.35, gen * gen));
+    n.jupe.rotation.set(-Math.atan(max(-.4, min(.4, pente))) + vole * (sv * .3 + .05 * sin(t * 1.6 - 1)) - s.a * .08, sv * sol * .05 * sin(ph - .6), sol * sv * .035 * cos(phA - .7) - poids * .035);
+  }
   p.bouge?.(n, t, s, te);
 }
 
@@ -185,19 +323,18 @@ function animHumain(g, n, t, s, te) {
 const HABITANTS = {
   // Mamie Bourdon, apicultrice : écharpe rayée, pot de miel, abeilles familières
   sylvaria0: { peau: C(0xf2c19c), haut: C(0x6f9a5c), bas: C(0x6b4a3a), chaussures: CUIRF, courtes: 1, age: 1, poseG: 'porte', poseD: 'tient', prisD: 1, priseG: .8, priseD: 1,
-    geste: 'D', forme: { joue: .5, machoire: .3 }, dec: 1, bouge(n, t, s) { n.abeilles.rotation.y = t * .9; n.abeilles.position.y = .22 + .04 * sin(t * 3.1); },
+    geste: 'G', forme: { joue: .5, machoire: .3 }, dec: 1, bouge(n, t, s) { n.abeilles.rotation.y = t * .9; n.abeilles.position.y = .22 + .04 * sin(t * 3.1); },
     visage: { yeux: { iris: ['#3a5a32', '#8fc06a'], cils: 2, h: .046 }, sourcils: { c: '#7a5a48', e: .008 }, bouche: { sourire: .6 } },
     faire({ lot, groupe, f, zv }) {
       const c = C(0xe6dde4), c1 = C(0xbfb0c4), h = [calotte(f, bordCheveux(.5, .12, -.5), .028, { coul: (a, v) => mixe(c, c1, abs(a) > .9 && abs(a) < 1.7 ? v : .1) }),
-        boule([.1, .09, .1], [0, .24, -.12], c), tore(.07, .03, [0, .25, -.12], c1, [1.1, 0, 0], D, 20), [-1,
+        tirees(f, c, [PI, .72]), boule([.1, .09, .1], [0, .24, -.12], c), tore(.07, .03, [0, .25, -.12], c1, [1.1, 0, 0], D, 20), [-1,
         1].map(s => mecheT(f, [[s * .05, .78, .03], [s * .55, .55, .04], [s * 1.15, .2, .025], [s * 1.4, -.25, .02]], .06, c, c1)), cyl(.009, .009, .24, [.03, .27, -.1],
         C(0xf2b632), [.4, 0, 1.1], 8)]; lot('tete', 'tissu', h); lot('tete', 'metal', lunettes(f, .052, OR));
       lot('torse', 'tissu', grille(20, 14, (u, v) => { const a = (u - .5) * 2.1, y = .46 - v * .5;
         return [sin(a) * (.2 + .02 * v) * (.72 + .28 * lisse(0, .5, v)), y, cos(a) * (zv(y) + .022)]; }, { coul: C(0xc98a4a), ferme: false }), [-1,
         1].map(s => fil([[s * .1, .46, .14], [s * .1, .6, .06], [s * .05, .62, -.08]], .012, CUIR, 10)), boite([.13, .07, .02], .008, [.02, .1, zv(.1) + .03], CUIR));
-      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.62, .175, .29, C(0x8a5140), C(0x6e3d38), { lis: galon([.93], C(0xe8b860), .025) }), grille(20, 10,
-        (u, v) => { const a = (u - .5) * (2.0 - .3 * v), R = .185 + .115 * v; return [sin(a) * R, .03 - v * .5, cos(a) * R * (.8 + .14 * v) + .02]; }, { coul: C(0xc98a4a),
-        ferme: false, lis: galon([.95], CUIR, .03) }), tore(.175, .016, [0, .03, 0], CUIR, [PI / 2, 0, 0], D, 30));
+      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.62, .175, .29, C(0x8a5140), C(0x6e3d38), { lis: galon([.93], C(0xe8b860), .025) }), tablier(.62, .175, .29, {},
+        C(0xc98a4a), { lis: galon([.95], CUIR, .03) }), ceinture(.183, .018, .03, CUIR, .86));
       const M = C(0xf2a51e), pot = groupe('avG', 'objet', [-.02, -.33, .0], DRESSE);
         lot('objet', 'tissu', corps([[0, -.03, 0, .075, .075, M], [0, .06, 0, .095, .095, M], [0, .14, 0, .07, .07, M]], { K: 22, bouts: .1,
         lis: (u, v) => [CREME, .5 + (.13 - abs(v - .5)) * 14] }), corps([[0, .15, 0, .085, .085, C(0xd8483c)], [0, .18, 0, .08, .08, C(0xd8483c)]], { K: 20 }), tore(.078, .008,
@@ -213,7 +350,7 @@ const HABITANTS = {
     } },
   // Sergent Croche : képi, moustache en guidon, carnet de suspects
   jazzara1: { peau: C(0xf6c4a4), haut: C(0x34508c), bas: C(0x2a3c70), gros: .85, taille: .97, chaussures: C(0x2a2030), poseG: 'porte', poseD: 'tient', priseG: .3, priseD: 1,
-    geste: 'D', poignet: C(0xd8483c), forme: { joue: 1, machoire: .12, nez: 1.35 }, dec: 2.2,
+    geste: 'G', poignet: C(0xd8483c), forme: { joue: 1, machoire: .12, nez: 1.35 }, dec: 2.2,
     visage: { yeux: { iris: ['#2a4a7a', '#7ab6e6'], h: .044, l: .038 }, sourcils: { c: '#a8552a', e: .014, y: .07 }, bouche: { y: -.146, l: .04 }, joues: { r: .046,
       c: '#ff6f66' } },
     faire({ lot, groupe, f, zv }) {
@@ -225,14 +362,16 @@ const HABITANTS = {
         (u, v) => { const a = (u - .5) * 2.1, R = .22 + .11 * v * cos(a * .75); return [sin(a) * R, .115 - .045 * v, cos(a) * R]; }, { coul: EBENE, ferme: false }));
         lot('tete', 'metal', plaque(etoile(5, .045, .02), .01, OR, [0, .21, .2], [-.08, 0, 0]));
       lot('torse', 'tissu', corps([[0, .55, 0, .1, .095, RG], [0, .63, .0, .09, .088, RG]], { K: 24 }), [-1,
-        1].map(q => [corps([[q * .1, .555, 0, .035, .07, OR], [q * .2, .54, 0, .05, .075, OR]], { K: 14, ref: [0, 0, 1] }), Array.from({ length: 7 },
-        (_, m) => cyl(.009, .012, .05, [q * (.21 + .03 * cos((m - 3) * .5)), .5, (m - 3) * .021], OR, null, 6))]));
+        1].map(q => corps([[q * .08, .592, 0, .02, .035, OR], [q * .2, .562, 0, .022, .05, OR]], { K: 12, ref: [0, 1, 0] })));
+        for (const [L, q] of [['G', 1], ['D', -1]]) lot('bras' + L, 'tissu', boule([.075, .02, .078], [q * .012, .052, 0], OR, [0, 0, -q * .3], 18), Array.from({ length: 9 },
+        (_, m) => { const a = (m - 4) * .36; return cyl(.012, .009, .05, [q * (.012 + .072 * cos(a)), .012, sin(a) * .076], C(0xffd070), null, 6); }));
         lot('torse', 'metal', [-1, 1].map(q => boutons(4, .44, .1, y => zv(y) + .008, OR).map(b => b.translate(q * .055, 0, -.004))),
         fil([[.17, .5, .1], [.12, .36, .24], [.02, .42, .2]], .007, OR, 14));
-      lot('bassin', 'tissu', jupe(.17, .27, .315, B0, C(0x2a3c70), { prof: .95, amp: .02, y: 0, onde: 0, lis: galon([.93], RG, .06) }), tore(.275, .026, [0, .015, .02], CUIR,
-        DRESSE, D, 36)); lot('bassin', 'metal', boite([.09, .07, .02], .01, [0, .015, .31], OR));
-        for (const L of ['G', 'D']) lot('jambe' + L, 'tissu', meche([[(L === 'G' ? 1 : -1) * .125, .0, 0], [(L === 'G' ? 1 : -1) * .115, -.2, 0], [(L === 'G' ? 1 : -1) * .078,
-        -.42, 0]], .016, .008, RG, RG, { dehors: [L === 'G' ? 1 : -1, 0, .01], profil: () => 1 }));
+      lot('bassin', 'tissu', jupe(.17, .27, .315, B0, C(0x2a3c70), { prof: .95, amp: .02, y: 0, onde: 0, lis: galon([.93], RG, .06) }), ceinture(.275, .026, .015, CUIR, .95,
+        .02)); lot('bassin', 'metal', boite([.09, .07, .02], .01, [0, .015, .31], OR));
+        for (const [L, q] of [['G', 1], ['D', -1]]) { const ga = (n, P) => lot(n, 'tissu', meche(P.map(([x, y]) => [q * x, y, 0]), .016, .008, RG, RG, { dehors: [q, 0, .01],
+          profil: () => 1, N: 14 })); ga('jambe' + L, [[.125, 0], [.117, -.12], [.078, -.35], [.063, -.455]]); ga('mollet' + L, [[.062, .01], [.066, -.13], [.054, -.3],
+            [.047, -.44]]); }
       groupe('avG', 'carnet', [-.03, -.33, .03], DRESSE); lot('carnet', 'tissu', boite([.15, .02, .2], .006, null, RG, [.5, 0, 0]), boite([.135, .02, .18], .004,
         [0, .014, .006], CREME, [.5, 0, 0]), [0, 1, 2, 3].map(q => boite([.1, .004, .007], .001, [0, .045 - q * .017, -.03 + q * .031], C(0x5a5a8a), [.5, 0, 0])));
         groupe('avD', 'objet', enMain, DRESSE); lot('objet', 'tissu', cyl(.011, .011, .16, [0, .03, 0], C(0xf2c832), null, 8), cone(.011, .03, [0, -.065, 0], EBENE, [PI, 0, 0],
@@ -243,7 +382,7 @@ const HABITANTS = {
     priseG: .8, geste: 'D', jambes: 1.05, forme: { machoire: .22, menton: .6, nez: 1.2 }, dec: .4,
     visage: { yeux: { iris: ['#2e1a12', '#8a5230'], h: .042, lourd: .7, cils: 1 }, sourcils: { c: '#24141a', e: .012 }, bouche: { encre: '#4a1c24', sourire: .7 },
       joues: { c: '#b04a38' }, nez: 'rgba(60,20,20,.6)' },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0x2c1a26), c1 = C(0x5a3444); lot('tete', 'tissu', calotte(f, bordCheveux(.6, .1, -.3), .03, { coul: c }), Array.from({ length: 13 },
         (_, i) => { const a = 1.25 + i / 12 * (D - 2.5), L = .2 + .06 * (i % 3);
         return corps([...surCrane(f, [[a, .35, .02], [a, -.1, .045]]), surCrane(f, [[a, -.4, .06]])[0]].concat([[sin(a) * .26, -.1 - L, cos(a) * .24 - .02]]).map((q,
@@ -251,8 +390,7 @@ const HABITANTS = {
       const v0 = C(0x2f8f8a); lot('tete', 'tissu', corps([[0, .1, .0, .225, .23, v0], [0, .17, .01, .24, .255, v0], [0, .235, .03, .16, .19, v0], [0, .25, .03, .04, .05, v0]],
         { K: 30, lis: (u, v) => [C(0x1f5f66), .5 + (.13 - v) * 9] }), grille(20, 4,
         (u, v) => { const a = (u - .5) * 2.2, R = .22 + .11 * v * cos(a * .7); return [sin(a) * R, .12 - .03 * v, cos(a) * R + .01]; }, { coul: C(0x1f5f66), ferme: false }));
-      lot('torse', 'tissu', grille(36, 14, (u, v) => { const a = .3 + u * (D - .6), y = .53 - v * .56; return [sin(a) * (.2 - .025 * sin(v * PI)), y, cos(a) * (zv(y) + .018)];
-        }, { coul: C(0x7a3a5e), ferme: false, lis: (u, v) => [OR, .5 + (.012 - min(u, 1 - u)) * 40] }), [-1,
+      lot('torse', 'tissu', gilet(B, C(0x7a3a5e), { ouvre: .42, lis: (u, v) => [OR, .5 + (.012 - min(u, 1 - u)) * 40] }), [-1,
         1].map(s => meche([[0, .62, .085], [s * .04, .625, .1], [s * .07, .61, .1]], .035, .02, C(0xd84a3c), C(0xd84a3c), { profil: t => .3 + t * .7 })),
         boule([.02, .02, .015], [0, .62, .1], C(0xb83030)));
       groupe('tout', 'basse', [.46, .16, .34], [-.1, -.35, -.1]); const k = violon(1.0, C(0xb5582a), EBENE, { ep: .2 });
@@ -263,19 +401,19 @@ const HABITANTS = {
   jazzara0: { peau: C(0x9c5f40), haut: C(0x1f8a6e), bas: C(0x1f8a6e), chaussures: C(0xe8b03c), poseG: 'hanche', poseD: 'tient', priseD: .1, geste: 'D', courtes: 1,
     manche: C(0x9c5f40), gros: .22, poignet: OR, forme: { joue: .7, machoire: .28, nez: 1.05 }, dec: 3,
     visage: { yeux: { iris: ['#3a1c10', '#b06a2a'], cils: 3, h: .048, l: .044, penche: .16, lourd: .35 }, sourcils: { c: '#2a1420', e: .008, penche: .16, y: .074 },
-      bouche: { encre: '#8a1c3a', dedans: '#a02040', ep: .009, l: .044, sourire: .7 }, joues: { c: '#c8503c' }, dessus: x => { x.fillStyle = '#3a1420'; x.beginPath();
-      x.arc(.066, -.112, .0045, 0, 7); x.fill(); x.fillStyle = 'rgba(80,200,170,.35)'; for (const s of [-1, 1]) { x.beginPath();
+      bouche: { encre: '#8a1c3a', dedans: '#a02040', ep: .009, l: .044, sourire: .7 }, joues: { c: '#c8503c' }, dessus: (x, e) => { x.fillStyle = '#3a1420'; x.beginPath();
+      x.arc(.066, -.112, .0045, 0, 7); x.fill(); x.fillStyle = 'rgba(80,200,170,.35)'; if (![1, 4, 6, 7].includes(e)) for (const s of [-1, 1]) { x.beginPath();
       x.ellipse(s * .082, .046, .036, .011, s * .15, 0, 7); x.fill(); } } },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0x3a1c28), c1 = C(0x6a3040); lot('tete', 'tissu', calotte(f, bordCheveux(.55, .1, -.5), .04, { coul: c }), boucles(f, c, c1,
         { n: 120, r: .085, ep: .1, front: .42, tempe: -.1, y0: -.55 }), Array.from({ length: 7 },
         (_, i) => { const a = i / 7 * D; return meche([[-.19, .15, .15], [-.19 + cos(a) * .05, .15 + sin(a) * .05, .185], [-.19 + cos(a) * .1, .15 + sin(a) * .1, .175]], .034,
         .012, C(0xffb03c), C(0xffe08a), { N: 6 }); }), boule(.03, [-.19, .15, .19], C(0xd8483c)));
         lot('tete', 'metal', [-1, 1].map(s => [tore(.036, .007, [s * .222, -.105, .01], OR, [0, .5, 0], D, 20), boule(.014, [s * .222, -.15, .01], OR)]));
       lot('torse', 'tissu', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const a = -2.5 + i / 11 * 5, x = sin(a), z = cos(a);
-        return boule([.075, .06, .07], [x * .2, .53 - .05 * z, z * .13], i % 2 ? C(0xb04a9a) : C(0xd873b4), null, 12); }), [.42, .31,
-        .2].map((y, k) => tore(.186 + (k === 2 ? .008 : 0), .01, [0, y - .02, .005], OR, [PI / 2, 0, 0], D, 30))); 
-      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.8, .2, .33, C(0x1f8a6e), C(0x125a58),
+        return boule([.075, .06, .07], [x * .2, .53 - .05 * z, z * .13], i % 2 ? C(0xb04a9a) : C(0xd873b4), null, 12); }), [.4, .29,
+        .18].map(y => { const [w, z] = B(y); return ceinture(w + .003, .009, y, OR, (z + .004) / w); })); 
+      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.8, .188, .33, C(0x1f8a6e), C(0x125a58),
         { lis: (u, v) => { const q = (v * 4) % 1, k = abs((u * 26) % 1 - .5);
         return [OR, v < .1 ? 0 : max(.5 + (.07 - abs(q - .1)) * 14, q > .1 && q < .55 ? .5 + (.13 - k) * 6 : 0)]; }, amp: .05, K: 156, N: 40 }));
       groupe('avD', 'objet', [0, -.33, .035], DRESSE); lot('objet', 'metal', cyl(.17, .18, .018, [0, 0, 0], OR, null, 30));
@@ -287,44 +425,43 @@ const HABITANTS = {
     taille: 1.03, poseG: 'hanche', poseD: 'tient', priseD: 1, priseG: .8, geste: 'D', forme: { machoire: .18, menton: .6, joue: .4 }, dec: 1.7,
     visage: { yeux: { iris: ['#7a3a10', '#f0a030'], cils: 1, h: .045 }, sourcils: { c: '#a8371e', e: .014, penche: .02 }, bouche: { sourire: .75, l: .05 },
       dessus: x => { taches('rgba(160,70,40,.75)')(x); x.fillStyle = 'rgba(60,40,50,.45)'; x.beginPath(); x.ellipse(-.115, -.105, .024, .009, .5, 0, 7); x.fill(); } },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0xd8502a), c1 = C(0x9a2c22); lot('tete', 'tissu', calotte(f, bordCheveux(.52, .1, -.55), .03, { coul: (a, v) => mixe(c, c1, v * .6) }), [[-.1, .4],
         [.35, .55], [-.5, .35]].map(([a, d], i) => mecheT(f, [[a, .85, .03], [a + d * .5, .6, .06], [a + d * 1.2, .34, .04], [a + d * 1.9, .12, .02]], .055, c, c1)), [-1,
         1].map(s => mecheT(f, [[s * 1.1, .4, .03], [s * 1.3, .0, .035], [s * 1.25, -.35, .03]], .035, c, c1)),
-        tresse([[0, -.02, -.24], [.04, -.16, -.3], [.12, -.3, -.24], [.2, -.42, -.02], [.21, -.52, .12]], .062, c, c1, 10));
+        tirees(f, c, [PI, -.02], { bas: -.5, tempe: -.1, n: 12, e: .044 }), tirees(f, c, [PI, .1], { bas: .8, tempe: .5, de: 1.7, n: 7, e: .044, l: .075 }), tresse([[0, -.02,
+          -.24], [.04, -.16, -.3], [.12, -.3, -.24], [.2, -.42, -.02], [.21, -.52, .12]], .062, c, c1, 10));
       lot('tete', 'tissu', [-1, 1].map(s => cyl(.058, .05, .05, [s * .245, -.02, -.01], C(0xf2c832), [0, 0, -s * PI / 2], 20)), tore(.222, .016, [0, .1, -.005], CUIRF,
         [PI / 2 - .12, 0, 0], D, 36)); lot('tete', 'metal', [-1, 1].map(s => [tore(.05, .016, [s * .062, .125, .2], OR, [-.35, s * .28, 0], D, 24)]));
         lot('tete', 'tissu', [-1, 1].map(s => boule([.046, .046, .018], [s * .062, .125, .2], C(0x4fd0c8), [-.35, s * .28, 0], 16)));
       lot('torse', 'tissu', grille(24, 14, (u, v) => { const a = (u - .5) * 2.4, y = .47 - v * .5;
         return [sin(a) * .215 * (.7 + .3 * lisse(0, .45, v)), y, cos(a) * (zv(y) + .025)]; }, { coul: C(0xa8683a), ferme: false,
-        lis: (u, v) => [CUIRF, .5 + (.03 - min(u, 1 - u, v)) * 30] }), [-1, 1].map(s => fil([[s * .11, .47, .15], [s * .13, .6, .03], [s * .05, .55, -.11]], .017, CUIRF, 10)),
+        lis: (u, v) => [CUIRF, .5 + (.03 - min(u, 1 - u, v)) * 30] }), [-1, 1].map(s => bretelle(B, s, CUIRF, .016, .45, .06, { x: .11, dos: -.07, e: .012 })),
         corps([[0, .56, 0, .085, .08, C(0xd8483c)], [0, .64, .005, .08, .078, C(0xd8483c)]], { K: 18 }), meche([[.03, .6, .08], [.06, .52, .15], [.05, .42, .19]], .05, .015,
         C(0xd8483c), C(0xf2a03c)));
-      lot('bassin', 'tissu', grille(24, 10, (u, v) => { const a = (u - .5) * 2.7, R = .195 + .05 * v; return [sin(a) * R, .02 - v * .5, cos(a) * R * .9 + .025]; },
-        { coul: C(0xa8683a), ferme: false, lis: (u, v) => [CUIRF, .5 + (.03 - min(u, 1 - u, 1 - v)) * 30], onde: (u, v) => v * v * .15 }), tore(.185, .022, [0, .02, 0], CUIRF,
-        [PI / 2, 0, 0], D, 32)); lot('bassin', 'metal', boite([.08, .06, .02], .01, [0, .02, .16], OR), [cyl(.012, .012, .2, [.2, -.08, .06], ARGENT, [0, 0, .2], 8),
+      lot('bassin', 'tissu', grille(24, 10, (u, v) => { const a = (u - .5) * 2.7, R = .19 + .05 * v; return [sin(a) * R, .02 - v * .5, cos(a) * R * (.74 + .1 * v) + .022]; },
+        { coul: C(0xa8683a), ferme: false, lis: (u, v) => [CUIRF, .5 + (.03 - min(u, 1 - u, 1 - v)) * 30], onde: (u, v) => v * v * .15 }), ceinture(.186, .02, .02, CUIRF,
+          .84, .022)); lot('bassin', 'metal', boite([.08, .06, .02], .01, [0, .02, .2], OR), [cyl(.012, .012, .2, [.2, -.08, .06], ARGENT, [0, 0, .2], 8),
         tore(.03, .009, [.18, .03, .06], ARGENT)]);
-      groupe('avD', 'objet', enMain, [PI / 2, 0, .45]); lot('objet', 'tissu', cyl(.019, .022, .56, [0, .13, 0], BOIS, null, 12));
-        lot('objet', 'metal', boite([.13, .13, .26], .025, [0, .42, 0], C(0x8a90a8)), tore(.05, .014, [0, .33, 0], OR, [PI / 2, 0, 0], D, 20));
+      groupe('avD', 'objet', enMain, [PI / 2, 0, .45]); lot('objet', 'tissu', cyl(.019, .022, .56, [0, .05, 0], BOIS, null, 12));
+        lot('objet', 'metal', boite([.13, .13, .26], .025, [0, .34, 0], C(0x8a90a8)), tore(.05, .014, [0, .25, 0], OR, [PI / 2, 0, 0], D, 20));
     } },
   // batteur à la retraite : bandana, queue de cheval blanche, gilet à badges
   passant1: { peau: C(0xe8b08c), haut: C(0x2f2c3e), bas: C(0x5a6a8a), chaussures: C(0x2c2430), bottes: 1, courtes: 1, age: 1, voute: .13, poseG: 'epaule', poseD: 'tient',
     priseG: 1, priseD: 1, geste: 'D', epaules: .98, forme: { machoire: .3, nez: 1.5, menton: .5, joue: .1, long: 1.05 }, dec: 4.4, motif: (u, v) => [C(0xe85a3a),
     .5 + (.05 - abs(abs(v - .56) + abs(u - .25) * 1.1 - .04)) * 14],
     visage: { yeux: { iris: ['#3a4a6a', '#8fb0d8'], h: .038, l: .037, cils: 0, lourd: .5 }, sourcils: { c: '#e8e2ea', e: .017, y: .066 }, bouche: { y: -.136, sourire: .55 } },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0xf0ecf4), c1 = C(0xc3bcd4); lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, a => abs(a) < 1.1 ? .5 : bordCheveux(.5, .05, -.5)(a), .02, { coul: c }), calotte(f,
         a => .42 + .03 * cos(a), .036, { coul: C(0xd8402f), lis: (a, v) => [CREME, .5 + (.2 - Math.hypot(((a * 3) % 1 + 1) % 1 - .5, (v * 4) % 1 - .5)) * 6] }), [-1,
         1].map(s => meche([[s * .02, .1, -.24], [s * .09, .02, -.32], [s * .11, -.1, -.33]], .045, .014, C(0xd8402f), C(0xa82a28))),
         corps([[0, .02, -.22, .06, .05, c], [0, -.1, -.3, .075, .06, c], [0, -.3, -.3, .06, .05, c1], [0, -.46, -.27, .01, .01, c1]], { K: 12 }), barbe(f, c, c1,
         { l: .11, n: 9, w: .05 }), moustache(f, c, .085, .03, .03));
       lot('tete', 'metal', tore(.03, .006, [.217, -.085, .005], OR, [0, .5, 0], D, 18)); const G0 = C(0x6a3430);
-      lot('torse', 'tissu', grille(40, 14, (u, v) => { const a = .62 + u * (D - 1.24), y = .55 - v * .6;
-        return [sin(a) * (.215 - .02 * sin(v * PI)), y, cos(a) * (zv(y) + .026)]; }, { coul: G0, ferme: false,
-        lis: (u, v) => [C(0xe0b070), .5 + (.014 - min(u, 1 - u, (1 - v) * .5)) * 40] }));
+      lot('torse', 'tissu', gilet(B, G0, { ouvre: .7, e: .024, lis: (u, v) => [C(0xe0b070), .5 + (.014 - min(u, 1 - u, (1 - v) * .5)) * 40] }));
         lot('torse', 'metal', [[.14, .42, OR], [.155, .34, ARGENT], [-.14, .4, C(0x4fd0c8)], [-.155, .3, C(0xff8a5a)]].map(([x, y, q]) => boule([.022, .022, .01],
         [x, y, zv(y) * sqrt(max(.1, 1 - pow(x / .23, 2))) + .035], q, [0, x * 4, 0], 12)));
-      lot('bassin', 'tissu', tore(.172, .02, [0, .02, 0], CUIRF, [PI / 2, 0, 0], D, 32)); lot('bassin', 'metal', boite([.08, .055, .02], .01, [0, .02, .135], ARGENT));
+      lot('bassin', 'tissu', ceinture(.172, .02, .02, CUIRF)); lot('bassin', 'metal', boite([.08, .055, .02], .01, [0, .02, .135], ARGENT));
         for (const L of ['G', 'D']) { groupe('av' + L, 'objet' + L, enMain, DRESSE);
         lot('objet' + L, 'tissu', cyl(.012, .009, .44, [0, .13, 0], BOISC, null, 10), boule([.017, .026, .017], [0, .36, 0], CREME, null, 10));
         lot('av' + L, 'tissu', corps([[0, -.19, 0, .036, .038, C(0xd8402f)], [0, -.245, 0, .034, .038, C(0xd8402f)]], { K: 14 })); }
@@ -334,7 +471,7 @@ const HABITANTS = {
     ample: .12, gants: C(0x2f7f8f), poignet: C(0x2f7f8f), forme: { joue: .3, machoire: .22, nez: 1.4, menton: .4 }, dec: 2.7, motif: galon([.34], CREME, .02),
     visage: { yeux: { iris: ['#17525c', '#6fd0d8'], cils: 0, h: .042, l: .039, lourd: .55 }, sourcils: { c: '#f2f0f6', e: .015, penche: -.18, y: .066 }, bouche: { y: -.138,
       l: .036, sourire: .5 }, joues: { c: '#d8604a' }, nez: 'rgba(100,40,30,.6)' },
-    faire({ lot, groupe, f }) {
+    faire({ lot, groupe, f, p }) {
       const c = C(0xf6f3fa), c1 = C(0xc3cfe0), B0 = C(0x2a4a6a);
         lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, bordCheveux(.6, .05, -.5), .024, { coul: c }), barbe(f, c, c1, { l: .07, n: 13, w: .05 }), moustache(f, c, .085, .03, .02),
         corps([[0, .1, 0, .222, .226, B0], [0, .16, 0, .22, .225, B0], [0, .2, -.01, .285, .285, CREME], [0, .26, -.01, .24, .24, CREME], [0, .275, -.01, .1, .1, CREME]],
@@ -344,9 +481,9 @@ const HABITANTS = {
       lot('torse', 'metal', tore(.135, .035, [0, .58, 0], OR, [PI / 2 + .1, 0, 0], D, 32), Array.from({ length: 6 },
         (_, i) => boule(.018, [sin(i + .3) * .15, .61, cos(i + .3) * .15], CREME, null, 8)));
         lot('torse', 'tissu', [-1, 1].map(s => corps([[s * .085, .06, -.16, .06, .06, C(0x2f7f8f)], [s * .085, .42, -.18, .06, .06, C(0x2f7f8f)]], { K: 16,
-        lis: (u, v) => [OR, .5 + (.05 - abs(v - .72)) * 20] })), tore(.165, .02, [0, .04, 0], C(0x2f7f8f), [PI / 2, 0, 0], D, 30));
-      for (const L of ['G', 'D']) lot('mollet' + L, 'tissu', meche([[0, -.425, .1], [0, -.42, .22], [0, -.43, .33]], .1, .014, C(0x2f7f8f), C(0x5fc0b8), { dehors: [0, 1, 0],
-        profil: t => .55 + .45 * t }));
+        lis: (u, v) => [OR, .5 + (.05 - abs(v - .72)) * 20] })), ceinture(.165, .02, .04, C(0x2f7f8f)));
+      for (const L of ['G', 'D']) lot('pied' + L, 'tissu', meche([[0, -.475, .1], [0, -.475, .22], [0, -.495, .33]], .1, .014, C(0x2f7f8f), C(0x5fc0b8), { dehors: [0, 1, 0],
+        profil: t => .55 + .45 * t }).translate(0, .38 * p.jambes, 0));
       groupe('avG', 'objet', [.03, -.3, .0], [PI / 2, 0, 0]); lot('objet', 'metal', boule([.17, .17, .17], [.02, .13, .02], OR, null, 28), tore(.13, .024, [.02, -.02, .02],
         C(0xc98a30), [PI / 2, 0, 0], D, 28), tore(.085, .02, [.02, .14, .175], C(0xc98a30), null, D, 24), [-1,
         1].map(s => tore(.055, .015, [.02 + s * .165, .14, .03], C(0xc98a30), [0, PI / 2, 0], D, 18)));
@@ -370,8 +507,8 @@ const HABITANTS = {
         return boule(r * (1 + .5 * max(0, cos(a))), [sin(a) * R, y - .1 * (1 + cos(a)) * q, cos(a) * R * .85 + .02], [CREME, C(0xffd6dc), C(0xcfe8f4)][i % 3], null, 12); });
         lot('torse', 'tissu', per(18, .021, .15, .6, 1), per(22, .024, .19, .55, 1.7));
       groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.8, .175, .31, C(0x8fd0c8), C(0x4f98a8),
-        { lis: (u, v) => { const w = .8 + .035 * sin(u * D * 10); return [CREME, max(.5 + (.02 - abs(v - w)) * 26, .5 + (.014 - abs(v - w - .08)) * 26)]; } }), tore(.17, .035,
-        [0, .06, 0], C(0xf29a94), [PI / 2, 0, 0], D, 30), ruban([[.05, .05, .15], [.08, -.15, .21], [.05, -.35, .25], [.1, -.55, .28]], .08, C(0xf29a94), C(0xffc8b8), 0));
+        { lis: (u, v) => { const w = .8 + .035 * sin(u * D * 10); return [CREME, max(.5 + (.02 - abs(v - w)) * 26, .5 + (.014 - abs(v - w - .08)) * 26)]; } }), ceinture(.17,
+          .035, .06, C(0xf29a94)), ruban([[.05, .05, .15], [.08, -.15, .21], [.05, -.35, .25], [.1, -.55, .28]], .08, C(0xf29a94), C(0xffc8b8), 0));
       groupe('avD', 'objet', enMain, DRESSE); lot('objet', 'metal', cyl(.01, .01, .16, [0, .06, 0], ARGENT, null, 8),
         fil([[-.04, .34, 0], [-.04, .2, 0], [0, .14, 0], [.04, .2, 0], [.04, .34, 0]], .011, ARGENT, 24)); lot('objet', 'lueur', boule(.024, [0, .3, 0], C(0xbff6ff)));
     } },
@@ -380,15 +517,14 @@ const HABITANTS = {
     priseD: .9, geste: 'D', forme: { nez: 1.4, joue: .2, machoire: .32, menton: .5 }, dec: .9,
     visage: { yeux: { iris: ['#33200f', '#9a6a30'], h: .045, cils: 1 }, sourcils: { c: '#2e1a1e', e: .017, y: .068 }, bouche: { y: -.133, l: .045, sourire: .7 },
       joues: { c: '#e8705a' } },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0x3a2028), c1 = C(0x5a3038); lot('tete', 'tissu', nuque(f, c, -0.45), calotte(f, bordCheveux(.6, .1, -.45), .02, { coul: c }), barbe(f, c, c1, { l: .035, n: 5, w: .032 }));
         const tb = [C(0x3a6ac0), C(0x5a90e0)];
       lot('tete', 'tissu', [0, 1, 2, 3, 4].map(i => tore(.2 - i * .022 - (i > 3 ? .03 : 0), .062 - i * .004, [0, .12 + i * .052, -.01], tb[i % 2],
         [PI / 2 + (i % 2 ? .22 : -.2), 0, (i % 2 ? .12 : -.12)], D, 36)), boule([.13, .08, .13], [0, .32, -.01], tb[1]),
         meche([[.03, .28, .19], [.04, .4, .2], [.02, .54, .14], [-.03, .62, .04]], .05, .018, C(0x35b5ab), OR));
         lot('tete', 'metal', boule([.034, .045, .02], [0, .2, .225], C(0x35c5bb), null, 14), tore(.04, .011, [0, .2, .222], OR, null, D, 20));
-      lot('torse', 'tissu', grille(44, 14, (u, v) => { const a = .5 + u * (D - 1), y = .55 - v * .6; return [sin(a) * (.225 + .055 * sin(v * 2.4)), y, cos(a) * (zv(y) + .024)];
-        }, { coul: C(0x2f8f9a), ferme: false, lis: (u, v) => [OR, .5 + (.018 - min(u, 1 - u, (1 - v) * .6)) * 36] }),
+      lot('torse', 'tissu', gilet(B, C(0x2f8f9a), { ouvre: .58, e: .024, evase: .055, y1: -.08, lis: (u, v) => [OR, .5 + (.018 - min(u, 1 - u, (1 - v) * .6)) * 36] }),
         corps([[0, -.04, .0, .185, .145, C(0xe8923c)], [0, .1, .0, .175, .142, C(0xe8923c)]], { K: 28, lis: rayures(1, OR, 0) }),
         ruban([[.12, .0, .2], [.18, -.16, .24], [.15, -.34, .25], [.2, -.5, .24]], .11, C(0xe8923c), C(0xd8483c), 0));
       const roule = (x, y, r, q, q1, rz) => { const e = grp(new T.Group, '');
@@ -397,7 +533,7 @@ const HABITANTS = {
         Array.from({ length: 8 }, (_, i) => { const a = i / 8 * D;
         return cyl(.007, .012, .07, [x - sin(rz) * .42 + cos(a) * r * .7, y + .46, -.24 + sin(a) * r * .7], CREME, null, 6); })]; };
       lot('torse', 'tissu', roule(-.09, .5, .05, CREME, C(0xd8483c), .35), roule(.09, .5, .045, C(0xf2dcae), C(0x3a6ac0), -.3), roule(.0, .56, .05, C(0xe8c890), C(0x7a3f8a),
-        .05), fil([[-.2, .5, .06], [0, .3, zv(.3) + .035], [.22, .1, .1]], .016, CUIR, 16));
+        .05), fil([0, 1, 2, 3, 4, 5, 6].map(k => surBuste(B, -1.3 + k * .44, .5 - k * .062, .034)), .015, CUIR, 24));
       groupe('torse', 'objet', [0, .27, .4], [-.75, 0, 0]); lot('objet', 'tissu', grille(40, 30,
         (u, v) => [(u - .5) * .5, .02 * sin(u * 9) + .05 * pow(abs(u - .5) * 2, 3), (v - .5) * .34], { coul: C(0xf6e4b8), ferme: false,
         lis: (u, v) => { const ch = abs(v - .5 - .22 * sin(u * 7)), croix = min(abs(u - .8 - (v - .25)), abs(u - .8 + (v - .25)));
@@ -414,7 +550,8 @@ const HABITANTS = {
       const v0 = C(0x2fa8a8), v1 = C(0x1f7f8f), c = C(0xe8e0ea);
         lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.4), .012, { coul: c }), [-1,
         1].map(s => mecheT(f, [[s * .02, .68, .02], [s * .5, .42, .025], [s * .95, .1, .02]], .045, c, C(0xc0b4c8))));
-      lot('tete', 'tissu', calotte(f, a => cles(abs(a), [[0, .62], [.7, .45], [1.15, -.1], [1.45, -.75], [3.2, -.8]]), .05, { coul: (a, v) => mixe(v0, v1, v * .4),
+      lot('tete', 'tissu', calotte(f, a => cles(abs(a), [[0, .62], [.7, .45], [1.15, -.1], [1.45, -.75], [3.2, -.8]]), .05, { coul: (a, v) => mixe(v0, v1,
+        v * .4 + .22 * pow(v, 2) * cos(a * 11)), relief: (a, v) => .011 * v * v * cos(a * 11) * lisse(1.2, 1.8, abs(a)),
         lis: (a, v) => [OR, .5 + (v - .9) * 18], N: 20 }), grille(48, 14, (u, v) => { const a = .75 + u * (D - 1.5), R = .2 + .17 * v;
         return [sin(a) * R, -.1 - .36 * v + .02 * cos(a * 7), cos(a) * R * .9 - .03]; }, { coul: (u, v) => mixe(v0, v1, v), ferme: false, onde: (u, v) => v * v * .25,
         lis: (u, v) => [OR, .5 + (.03 - min(u, 1 - u, 1 - v)) * 24] }));
@@ -422,8 +559,8 @@ const HABITANTS = {
         return cyl(.016, .016, .006, [q[0], q[1] - .015, q[2] + .004], OR, [PI / 2 - .3, 0, -a], 12); }), lunettes(f, .036, OR, { y: -.03 }));
       groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.8, .25, .4, C(0xe8823c), C(0xc0462f), { plis: 10, prof: .9,
         lis: (u, v) => { const k = abs((u * 18) % 1 - .5) + abs((v * 9) % 1 - .5) * .9;
-        return [v > .72 && v < .9 ? OR : C(0xffd98a), max(.5 + (.014 - min(abs(v - .7), abs(v - .93))) * 30, v > .72 && v < .9 ? .5 + (.32 - k) * 5 : 0)]; } }), tore(.24, .04,
-        [0, .05, .02], C(0x7a3f8a), [PI / 2, 0, 0], D, 32));
+        return [v > .72 && v < .9 ? OR : C(0xffd98a), max(.5 + (.014 - min(abs(v - .7), abs(v - .93))) * 30, v > .72 && v < .9 ? .5 + (.32 - k) * 5 : 0)]; } }), ceinture(.24,
+          .04, .05, C(0x7a3f8a), .9, .02));
       groupe('torse', 'plateau', [0, .27, .44]); lot('plateau', 'metal', cyl(.2, .22, .02, null, OR, null, 36),
         tour([[0, 0], [.055, .005], [.075, .05], [.06, .1], [.03, .125], [.012, .14], [.016, .155], [0, .165]], ARGENT, [-.05, .012, -.02], null, 24),
         fil([[.01, .05, -.02], [.05, .07, -.02], [.065, .13, -.02]], .01, ARGENT, 10), tore(.04, .008, [-.125, .07, -.02], ARGENT, null, D, 16));
@@ -438,22 +575,22 @@ const HABITANTS = {
   passant3: { peau: C(0xf6d2b4), haut: C(0xf4f0fa), bas: C(0x33447e), chaussures: C(0xf2c832), bottes: 1, courtes: 1, poseG: 'porte', poseD: 'tient', priseD: 1, geste: 'D',
     gants: null, poignet: C(0x3fd8d0), forme: { joue: .55, machoire: .34, nez: .8 }, dec: 1.2, motif: galon([.62, .72], C(0x3fd8d0), .02),
     visage: { yeux: { iris: ['#6a2a7a', '#e87ad0'], cils: 2, h: .053, l: .042, penche: .12 }, sourcils: { c: '#b03a80', e: .009 }, bouche: { sourire: .6, l: .04 } },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0xf25aa0), c1 = C(0x8a5af0); lot('tete', 'tissu', calotte(f, bordCheveux(.45, -.1, -.68), .038, { coul: (a, v) => mixe(c, c1, v * .35) }),
         Array.from({ length: 13 }, (_, i) => { const a = 1.0 + i / 12 * (D - 2.0), g = a < PI;
         return mecheT(f, [[a, .35, .04], [a, -.15, .06], [a, g ? -.6 : -.5, .075], [a * .97 + .1, g ? -.86 : -.62, .1]], .07, c, c1, { e: .028 }); }), [[-.62, .5], [-.3, .42],
         [.02, .42], [.34, .44], [.66, .52]].map(([a, y]) => mecheT(f, [[a * .5 + .2, .92, .035], [a * .85 + .1, .62, .06], [a, y - .08, .045], [a * 1.05, y - .27, .022]], .06,
         c, c1)));
-      lot('tete', 'tissu', fil([[-.235, .0, 0], [-.225, .2, 0], [0, .325, 0], [.225, .2, 0], [.235, .0, 0]], .02, C(0x33447e), 30), [-1,
-        1].map(s => [cyl(.062, .062, .05, [s * .243, -.02, .0], C(0xf2c832), [0, 0, PI / 2], 22)]));
-        lot('tete', 'lueur', [-1, 1].map(s => tore(.04, .008, [s * .27, -.02, 0], C(0x5ff4ea), [0, PI / 2, 0], D, 20)), boule(.012, [.2, -.115, .2], C(0x5ff4ea)));
-        lot('tete', 'tissu', fil([[.245, -.05, .03], [.24, -.11, .12], [.2, -.115, .19]], .006, C(0x33447e), 10));
+      lot('tete', 'tissu', fil([[-.272, .0, 0], [-.255, .2, 0], [0, .335, 0], [.255, .2, 0], [.272, .0, 0]], .02, C(0x33447e), 30), [-1,
+        1].map(s => [cyl(.062, .062, .06, [s * .285, -.02, .0], C(0xf2c832), [0, 0, PI / 2], 22)]));
+        lot('tete', 'lueur', [-1, 1].map(s => tore(.04, .008, [s * .317, -.02, 0], C(0x5ff4ea), [0, PI / 2, 0], D, 20)), boule(.012, [.2, -.115, .2], C(0x5ff4ea)));
+        lot('tete', 'tissu', fil([[.285, -.06, .03], [.265, -.115, .12], [.2, -.115, .19]], .006, C(0x33447e), 10));
       lot('torse', 'tissu', grille(24, 12, (u, v) => { const a = (u - .5) * 2.3, y = .42 - v * .46;
         return [sin(a) * .2 * (.68 + .32 * lisse(0, .5, v)), y, cos(a) * (zv(y) + .022)]; }, { coul: C(0x33447e), ferme: false,
         lis: (u, v) => [C(0xf2c832), .5 + (.022 - min(u, 1 - u, v)) * 36] }), [-1,
-        1].map(s => [fil([[s * .1, .42, .145], [s * .115, .58, .05], [s * .07, .54, -.1], [s * .04, .3, -.15]], .017, C(0x33447e), 14), boule([.02, .02, .01],
-        [s * .1, .4, .165], C(0xf2c832), null, 10)]), boite([.12, .08, .02], .008, [0, .26, zv(.26) + .03], C(0x4a5ea8)), tore(.17, .02, [0, .02, 0], CUIR, [PI / 2, 0, 0], D,
-        30)); lot('torse', 'lueur', boite([.05, .012, .008], .003, [-.02, .28, zv(.26) + .045], C(0xff7ad8)), boite([.03, .012, .008], .003, [.035, .25, zv(.26) + .045],
+        1].map(s => [bretelle(B, s, C(0x33447e), .016, .4, .05, { e: .012 }), boule([.02, .02, .01],
+        [s * .1, .4, .165], C(0xf2c832), null, 10)]), boite([.12, .08, .02], .008, [0, .26, zv(.26) + .03], C(0x4a5ea8)), ceinture(.175, .02, .02, CUIR, .86,
+          .02)); lot('torse', 'lueur', boite([.05, .012, .008], .003, [-.02, .28, zv(.26) + .045], C(0xff7ad8)), boite([.03, .012, .008], .003, [.035, .25, zv(.26) + .045],
         C(0x5ff4ea)));
       groupe('avG', 'objet', [.0, -.33, .02], [PI / 2, 0, -.2]);
         lot('objet', 'tissu', boite([.5, .16, .05], .015, [-.05, .0, .03], C(0xe8e4f4)), Array.from({ length: 11 },
@@ -473,7 +610,8 @@ const HABITANTS = {
       const c = C(0x33264a), c1 = C(0x5a4a90), k = C(0xa58ae8), k1 = C(0x7a5ed0);
         lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.3), .02, { coul: c }), [[-.7, .3], [-.38, .22], [-.08, .3], [.22, .1], [.45, -.12],
         [.7, -.1]].map(([a, y], i) => mecheT(f, [[a * .4, .88, .035], [a * .75, .6, .06], [a, .3 + y * .3, .05], [a * 1.08, y - .06, .028]], .064, c, c1)));
-      lot('tete', 'tissu', calotte(f, a => cles(abs(a), [[0, .66], [.7, .5], [1.1, -.0], [1.35, -.7], [3.2, -.85]]), .062, { coul: (a, v) => mixe(k, k1, v * .3),
+      lot('tete', 'tissu', calotte(f, a => cles(abs(a), [[0, .66], [.7, .5], [1.1, -.0], [1.35, -.7], [3.2, -.85]]), .062, { coul: (a, v) => mixe(k, k1,
+        v * .3 + .3 * v * lisse(1.3, 2, abs(a)) * cos(a * 8)), relief: (a, v) => .012 * v * cos(a * 8) * lisse(1.3, 2, abs(a)),
         lis: (a, v) => [k1, .5 + (v - .88) * 18], N: 20 })); 
       lot('tete', 'tissu', fil([[-.27, -.0, .01], [-.26, .2, .01], [0, .37, .01], [.26, .2, .01], [.27, -.0, .01]], .022, C(0xf4f0fa), 30), [-1,
         1].map(s => [cyl(.075, .075, .055, [s * .28, -.02, .01], C(0xf25aa0), [0, 0, PI / 2], 24), meche([[s * .14, .3, .01], [s * .19, .4, .01], [s * .22, .47, .01]], .075,
@@ -481,7 +619,8 @@ const HABITANTS = {
         lot('tete', 'lueur', [-1, 1].map(s => tore(.05, .009, [s * .31, -.02, .01], C(0xff9ae8), [0, PI / 2, 0], D, 20)));
       lot('torse', 'tissu', corps([[0, .54, -.02, .13, .13, k1], [0, .62, -.02, .125, .12, k]], { K: 24 }), [-1,
         1].map(s => corps([[s * .035, .55, .13, .008, .008, CREME], [s * .045, .42, .175, .008, .008, CREME], [s * .04, .34, .18, .011, .011, C(0xf25aa0)]], { K: 8 })));
-        lot('bassin', 'tissu', corps([[0, -.1, .0, .195, .16, k1], [0, -.03, 0, .205, .17, k]], { K: 26 }));
+        lot('bassin', 'tissu', corps([[0, -.1, .0, .192, .155, k1], [0, -.05, 0, .212, .176, k1], [0, .01, 0, .212, .176, k], [0, .06, 0, .204, .168, k], [0, .12, 0, .165,
+          .135, k]], { K: 26, bouts: .2 }));
       groupe('torse', 'disque', [0, .27, .29], [-.12, 0, 0]); lot('disque', 'tissu', cyl(.19, .19, .012, null, C(0x2a2440), DRESSE, 40), [.17, .145, .12,
         .095].map(r => tore(r, .0025, [0, 0, .007], C(0x5a5088), null, D, 40)), cyl(.068, .068, .016, null, C(0xf25aa0), DRESSE, 24), cyl(.012, .012, .02, null, CREME, DRESSE,
         12)); lot('disque', 'lueur', notes(-.01, -.02, .012, C(0xffe9a0), .55));
@@ -493,17 +632,19 @@ const HABITANTS = {
       l: .038, sourire: .45 }, joues: { c: '#d89aa0', r: .03 }, fond: x => { x.fillStyle = 'rgba(120,80,130,.22)';
       for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * .08, -.05, .038, .018, 0, 0, 7); x.fill(); } } },
     faire({ lot, groupe, f, zv }) {
-      const c = C(0xa8a0b8), c1 = C(0x7a7290); lot('tete', 'tissu', calotte(f, a => abs(a) < 1.0 ? .8 : bordCheveux(.8, .05, -.5)(a), .018, { coul: c }),
+      const c = C(0xa8a0b8), c1 = C(0x7a7290); lot('tete', 'tissu', calotte(f, a => cles(abs(a), [[0, .6], [.35, .62], [.75, .7], [1.15, .1], [1.75, -.1], [2.15, -.5]]), .02,
+        { coul: c }),
         Array.from({ length: 11 }, (_, i) => { const a = 1.3 + i / 10 * (D - 2.6);
-        return mecheT(f, [[a, .4, .02], [a, .0, .04], [a, -.42, .05], [a, -.6, .1 + .03 * (i % 2)]], .055, c, c1); }), [-.25, .1,
-        .4].map(a => mecheT(f, [[-.6, .72, .02], [a * .5, .82, .03], [a + .3, .74, .02]], .03, c, c1)),
+        return mecheT(f, [[a, .4, .02], [a, .0, .04], [a, -.42, .05], [a, -.6, .12 + .03 * (i % 2)]], .055, c, c1); }), [-.62, -.37, -.12, .13, .38,
+        .63].map((a, i) => mecheT(f, [[a, abs(a) > .5 ? .7 : .585, .008], [a * 1.05, .74, .036], [a * 1.3, .9, .03], [a * 2.2, .96, .02]], .05, i % 2 ? c : mixe(c, CREME,
+          .3), c1, { N: 9 })),
         corps([[0, .2, -.03, .12, .12, C(0x5a2f5e)], [0, .25, -.03, .125, .125, C(0x8a3a6a)], [0, .27, -.03, .02, .02, OR]], { K: 20 }));
       lot('torse', 'tissu', grille(30, 5, (u, v) => { const a = .35 + u * (D - .7), R = .082 + .05 * v; return [sin(a) * R, .58 + .13 * v, cos(a) * R - .015]; },
         { coul: C(0x8a3a6a), ferme: false }), boite([.05, .05, .02], .006, [0, .61, .085], CREME), jupe(.2, .105, .245, C(0x4d406c), C(0x3d3358),
         { y: 0, prof: .75, plis: 6, amp: .04, lis: galon([.93], C(0x8a3a6a), .05), onde: .05 }).translate(0, .57, 0));
         lot('torse', 'metal', boutons(6, .4, .02, y => zv(y) + .01, OR));
-      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.86, .17, .27, C(0x3d3358), C(0x2c2444), { plis: 7, lis: galon([.95], C(0x8a3a6a), .03) }), tore(.17, .02,
-        [0, .05, 0], C(0xc9a050), [PI / 2, 0, 0], D, 30), fil([[.06, .05, .145], [.08, -.15, .19], [.07, -.35, .21]], .01, C(0xc9a050), 10));
+      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.86, .17, .27, C(0x3d3358), C(0x2c2444), { plis: 7, lis: galon([.95], C(0x8a3a6a), .03) }), ceinture(.17, .02, .05,
+        C(0xc9a050)), fil([[.06, .05, .145], [.08, -.15, .19], [.07, -.35, .21]], .01, C(0xc9a050), 10));
       groupe('avD', 'lanterne', enMain, DRESSE); lot('lanterne', 'metal', fil([[0, .02, 0], [0, -.05, 0]], .008, OR, 4), tore(.045, .008, [0, -.06, 0], OR, null, PI, 16),
         cone(.085, .07, [0, -.09, 0], C(0xc9a050), [0, PI / 4, 0], 4), [0, 1, 2,
         3].map(i => cyl(.007, .007, .16, [cos(i * PI / 2) * .062, -.2, sin(i * PI / 2) * .062], OR, null, 6)), cyl(.078, .078, .022, [0, -.29, 0], C(0xc9a050), [0, PI / 4, 0],
@@ -546,7 +687,7 @@ const SORCIERS = {
       ouverte: .8, l: .046 }, joues: { r: .05, c: '#ff5a80' } },
     faire({ lot, groupe, f, zv }) {
       const c = C(0xf4e6f4), c1 = C(0xd8a8dc); lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.5), .03, { coul: c }), boucles(f, c, c1,
-        { n: 80, r: .06, ep: .05, front: .38, tempe: -.35, y0: -.6 }), chapeau(C(0x8a3fb0), C(0x5a2a80),
+        { n: 80, r: .06, ep: .05, front: .38, tempe: -.35, y0: -.6, haut: .5 }), chapeau(C(0x8a3fb0), C(0x5a2a80),
         { h: .52, bord: .5, penche: [-.14, 0, -.12], ruban: C(0xffd05a), y: .13 }));
       lot('tete', 'tissu', Array.from({ length: 11 }, (_, i) => { const a = i / 11 * D, q = [sin(a) * .29, .19, cos(a) * .29], h = [C(0xff7a5a), C(0xffd05a), C(0xff9ac8),
         CREME][i % 4]; return [0, 1, 2, 3, 4].map(k => boule([.034, .02, .034], [q[0] + sin(k * 1.257) * .036, q[1], q[2] + cos(k * 1.257) * .036], h, null,
@@ -566,20 +707,22 @@ const SORCIERS = {
     }, bouge(n, t, s) { const o = (1 + .32 * sin(t * 2.4) + s.e * .5 * sin(t * 16)) * (1 - s.v * .35), x = .17 * o; n.boiteG.position.x = x; n.boiteD.position.x = -x;
       n.soufflet.scale.x = o; n.brasG.rotation.z += (o - 1) * .45; n.brasD.rotation.z -= (o - 1) * .45; n.accordeon.position.y = .3 + s.e * .05; } },
   // Rufus Pompadour, vedette au saxophone : mèche impeccable
-  sorcier2: { peau: C(0x7a4632), haut: C(0x1f8f96), bas: C(0x1f7f8c), chaussures: CREME, taille: 1.1, jambes: 1.1, epaules: 1.04, poseG: 'porte', poseD: 'bas', priseG: .7,
+  sorcier2: { pantalon: 1, peau: C(0x7a4632), haut: C(0x1f8f96), bas: C(0x1f7f8c), chaussures: CREME, taille: 1.1, jambes: 1.1, epaules: 1.04, poseG: 'porte', poseD: 'bas',
+    priseG: .7,
     priseD: .7, geste: 'G', joue: 1, forme: { machoire: .3, long: 1.12, menton: .8, nez: 1.3, joue: 0 }, dec: 2.5, motif: rayures(26, C(0x4fc0bc), .08), poignet: CREME,
     visage: { yeux: { iris: ['#6a3a08', '#ffb52e'], h: .038, l: .042, lourd: .8, penche: .14, cils: 0 }, sourcils: { c: '#1f121c', e: .011, penche: .12 },
       bouche: { encre: '#3a141c', sourire: .6, x: .008, l: .042, y: -.136 }, joues: { c: '#a03c30', r: .03 }, nez: 'rgba(50,16,16,.7)' },
     faire({ lot, groupe, f, zv }) {
       const c = C(0x2a1826); lot('tete', 'tissu', nuque(f, c, -0.42), calotte(f, bordCheveux(.55, .1, -.3), .016, { coul: c }), barbe(f, c, c, { l: .09, n: 3, w: .03 }), moustache(f, c, .062,
         .013, -.012), chapeau(C(0x2aa0a0), C(0x155a68), { h: .85, bord: .37, penche: [.16, -.02, -.1], ruban: C(0xff8a3a), y: .19, mou: .03 }), mecheT(f,
-        [[-.9, .4, .02], [-.4, .42, .07], [.1, .46, .11], [.5, .4, .09], [.75, .28, .05]], .065, C(0x4a2a5a), C(0x8a4fa0), { e: .06, N: 16 }),
+        [[-.95, .34, .02], [-.45, .36, .05], [.05, .4, .075], [.5, .33, .07], [.8, .18, .045]], .062, C(0x4a2a5a), C(0x8a4fa0), { e: .06, N: 16 }),
         meche([[.2, .2, .08], [.3, .34, .02], [.33, .5, -.08], [.26, .6, -.14]], .05, .015, C(0xff8a3a), C(0xffd05a)));
         lot('tete', 'metal', tore(.03, .006, [.218, -.085, .005], OR, [0, .5, 0], D, 18));
       lot('torse', 'tissu', [-1, 1].map(s => meche([[s * .03, .62, .09], [s * .1, .48, .15], [s * .07, .3, .165], [s * .02, .14, .15]], .05, .014, C(0xff8a3a), C(0xd85a2a),
         { dehors: [s * .3, 0, 1] })), boite([.05, .3, .015], .006, [0, .45, .135], CREME, [-.05, 0, 0]), meche([[0, .6, .1], [0, .5, .155], [.01, .36, .175]], .03, .012,
         C(0x5a2a80), C(0x8a3fb0), { profil: t => .4 + .6 * t - (t > .85 ? (t - .85) * 5 : 0) })); groupe('bassin', 'jupe');
-        lot('jupe', 'tissu', jupe(.52, .18, .27, C(0x1f8f96), C(0x166a78), { ouvre: .55, plis: 5, lis: (u, v) => [C(0xff8a3a), .5 + (.014 - min(u, 1 - u, (1 - v) * .6)) * 36] }));
+        lot('jupe', 'tissu', jupe(.52, .18, .27, C(0x1f8f96), C(0x166a78), { y: .09, serre: .03, ouvre: .55, plis: 5, lis: (u, v) => [C(0xff8a3a), .5 + (.014 - min(u, 1 - u,
+          (1 - v) * .6)) * 36] }));
       groupe('torse', 'sax', [.0, .2, .26], [.12, -.25, .3]); const O2 = C(0xffc24a);
         lot('sax', 'metal', corps([[-.02, .4, -.02, .014, .014, EBENE], [-.02, .42, .05, .016, .016, O2], [-.03, .36, .1, .022, .022, O2], [-.02, .2, .1, .03, .03, O2], [0, .0,
         .1, .04, .04, O2], [.03, -.16, .11, .052, .052, O2], [.1, -.22, .13, .062, .062, O2], [.17, -.14, .15, .075, .075, O2], [.2, .0, .17, .1, .1, O2], [.22, .09, .19, .15,
@@ -594,14 +737,14 @@ const SORCIERS = {
     visage: { yeux: { iris: ['#2a5a30', '#8fe05a'], h: .058, l: .044, cils: 1 }, sourcils: { c: '#c8501e', e: .012, y: .078 }, bouche: { ouverte: 1.0, l: .05 },
       joues: { c: '#ff7a66', r: .042 }, dessus: x => { taches('rgba(190,90,50,.8)')(x); x.fillStyle = '#fff'; x.strokeStyle = '#d8a890'; x.lineWidth = .003;
       x.fillRect(.06, -.102, .045, .016); x.strokeRect(.06, -.102, .045, .016); } },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0xe8662a), c1 = C(0xb03c1c); lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.5), .035, { coul: c }), Array.from({ length: 15 },
         (_, i) => { const a = -PI + .42 * i + .15, dev = abs(a) < 1.1;
         return mecheT(f, [[a, .6, .04], [a, dev ? .42 : .1, .06], [a + .1, dev ? .22 : -.35, .06], [a + .2, dev ? .12 : -.5, .13]], .06, c, c1); }));
       lot('tete', 'tissu', chapeau(C(0xf28a2a), C(0xb0501a), { h: .8, bord: .52, r: .25, penche: [-.2, -.12, -.16], ruban: C(0x4a7a4a), y: .155, mou: .07, plis: 2 }),
         boite([.11, .11, .012], .004, [.13, .26, .215], C(0xffd98a), [-.15, .5, .12]), boule(.045, [-.42, .73, -.24], C(0xffd98a)));
-      lot('torse', 'tissu', [-1, 1].map(s => fil([[s * .1, .02, .13], [s * .1, .4, .155], [s * .1, .57, .05], [s * .06, .5, -.11], [s * .05, .05, -.13]], .018, C(0x4a7a4a),
-        18)), corps([[0, .57, 0, .09, .085, C(0xd8403a)], [0, .63, .005, .085, .082, C(0xd8403a)]], { K: 18 }), meche([[.0, .6, .09], [.03, .52, .14], [.02, .43, .16]], .05,
+      lot('torse', 'tissu', [-1, 1].map(s => bretelle(B, s, C(0x4a7a4a), .017, .03, .03)), corps([[0, .57, 0, .09, .085, C(0xd8403a)], [0, .63, .005, .085, .082,
+        C(0xd8403a)]], { K: 18 }), meche([[.0, .6, .09], [.03, .52, .14], [.02, .43, .16]], .05,
         .014, C(0xd8403a), C(0xf2a03c)));
       groupe('torse', 'banjo', [-.02, .16, .27], [0, 0, -.95]);
         lot('banjo', 'tissu', cyl(.17, .17, .06, null, BOIS, DRESSE, 36), cyl(.15, .15, .012, [0, 0, .033], C(0xfff4de), DRESSE, 32), boite([.04, .5, .03], .008, [0, .38, .02],
@@ -631,7 +774,7 @@ const SORCIERS = {
         CREME]], { K: 8 })));
       lot('torse', 'tissu', Array.from({ length: 22 }, (_, i) => { const r = i % 2, a = i / 22 * D;
         return meche([[sin(a) * .11, .6, cos(a) * .1], [sin(a) * .235, .54 - r * .02, cos(a) * .19], [sin(a) * .285, .42 - r * .05, cos(a) * .235]], .06, .028,
-        r ? CREME : C(0xd8c0a0), r ? C(0xe8d4b8) : C(0xb89a78), { dehors: [sin(a), .4, cos(a)], N: 8 }); }), tore(.175, .024, [0, .04, .005], CUIR, [PI / 2, 0, 0], D, 30));
+        r ? CREME : C(0xd8c0a0), r ? C(0xe8d4b8) : C(0xb89a78), { dehors: [sin(a), .4, cos(a)], N: 8 }); }), ceinture(.175, .024, .04, CUIR, .8, .005));
         lot('torse', 'metal', boule([.045, .045, .02], [0, .5, .215], OR, null, 16), boite([.07, .06, .02], .01, [0, .04, .16], OR));
       groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.42, .185, .28, C(0x4a6a3e), C(0x3a5434), { plis: 8,
         lis: (u, v) => [C(0xffd98a), v > .74 && v < .92 ? .5 + (.4 - abs((u * 16) % 1 - .5) - abs((v - .83) * 5.5)) * 5 : .5 + (.012 - min(abs(v - .72), abs(v - .94))) * 30] }));
@@ -684,15 +827,15 @@ const HISTOIRE = {
     geste: 'D', forme: { joue: 1, machoire: .24, nez: .75 }, dec: 2.2,
     visage: { yeux: { iris: ['#4a2a18', '#c8843c'], h: .06, l: .044, cils: 1 }, sourcils: { c: '#5a3020', e: .011, y: .08, penche: -.12 }, bouche: { l: .036, sourire: .55 },
       joues: { c: '#ff7a66', r: .042 }, dessus: taches('rgba(170,90,50,.6)') },
-    faire({ lot, groupe, f, zv }) {
+    faire({ lot, groupe, f, zv, B }) {
       const c = C(0x6a3a26), c1 = C(0x9a5a34), V0 = C(0x3f8f78);
         lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.55), .035, { coul: c }), [[-.7, .2], [-.4, .3], [-.1, .2], [.22, .32], [.5, .18],
         [.8, .1]].map(([a, y]) => mecheT(f, [[a * .3, .9, .04], [a * .8, .62, .065], [a, y + .1, .05], [a * 1.15 + .08, y - .02, .05]], .062, c, c1)), Array.from({ length: 9 },
         (_, i) => { const a = 1.2 + i / 8 * (D - 2.4); return mecheT(f, [[a, .4, .035], [a, 0, .06], [a + .1, -.3, .05], [a + .15, -.42, .06]], .068, c, c1); }),
         corps([[-.02, .13, -.03, .2, .2, V0], [-.04, .19, -.04, .27, .27, V0], [-.07, .25, -.05, .2, .2, V0], [-.08, .275, -.05, .04, .04, V0]], { K: 30,
           lis: (u, v) => [C(0x2a6a5e), .5 + (.13 - v) * 12] }), cyl(.012, .01, .05, [-.08, .3, -.05], V0, null, 8));
-      lot('torse', 'tissu', [-1, 1].map(s => fil([[s * .09, .02, .14], [s * .1, .4, .155], [s * .1, .57, .05], [s * .06, .5, -.11], [s * .05, .05, -.13]], .015, C(0xd8483c),
-        18)), meche([[0, .6, .08], [-.06, .61, .11], [-.11, .59, .11]], .045, .016, C(0xd8483c), C(0xd8483c), { profil: t => .3 + .7 * t }),
+      lot('torse', 'tissu', [-1, 1].map(s => bretelle(B, s, C(0xd8483c), .014, .03, .03)), meche([[0, .6, .08], [-.06, .61, .11], [-.11, .59, .11]], .045, .016, C(0xd8483c),
+        C(0xd8483c), { profil: t => .3 + .7 * t }),
         meche([[0, .6, .08], [.06, .61, .11], [.11, .59, .11]], .045, .016, C(0xd8483c), C(0xd8483c), { profil: t => .3 + .7 * t }));
       for (const [L, s] of [['G', 1], ['D', -1]]) { lot('jambe' + L, 'tissu', corps([[0, .03, 0, .105, .115, C(0x9a5a3a)], [s * .008, -.22, 0, .112, .118, C(0x9a5a3a)]],
         { K: 18, bouts: .1, lis: galon([.93], C(0x6a3a2a), .05) }));
@@ -702,7 +845,8 @@ const HISTOIRE = {
         { profil: t => .5 + .5 * t, onde: .1 }));
     } },
   // Petit-Fracas : trois mètres d'armure, une toute petite voix
-  volkaris1: { taille: 1.3, tete: .88, epaules: 1.5, bras: 1.75, gros: .55, jambes: .92, ample: .3, peau: C(0xd8a07a), haut: C(0x5a5468), bas: C(0x4a3a48), manche: C(0x8a3a34),
+  volkaris1: { pantalon: 1, taille: 1.3, tete: .88, epaules: 1.5, bras: 1.75, gros: .55, jambes: .92, ample: .3, peau: C(0xd8a07a), haut: C(0x5a5468), bas: C(0x4a3a48),
+    manche: C(0x8a3a34),
     chaussures: C(0x3a3040), bottes: 1, gants: C(0x5e3426), poseG: 'croise', poseD: 'tient', priseD: 1, geste: 'G', voute: .06, revers: C(0xd98a3a), forme: { joue: .9,
     machoire: .1, nez: 1.2, menton: .3 }, dec: 4.4,
     visage: { yeux: { iris: ['#4a3a1a', '#c8a04a'], h: .052, l: .042, cils: 1 }, sourcils: { c: '#7a3a20', e: .016, penche: -.32, y: .078 }, bouche: { l: .024, sourire: .5,
@@ -723,10 +867,10 @@ const HISTOIRE = {
         1].map(s => cone(.035, .12, [s * .33, .67, 0], L0, [0, 0, -s * .5], 10)));
       groupe('bassin', 'jupe'); lot('jupe', 'tissu', Array.from({ length: 11 }, (_, i) => { const a = i / 11 * D, k = i % 2;
         return meche([[sin(a) * .26, .05, cos(a) * .24], [sin(a) * .3, -.12, cos(a) * .28], [sin(a) * .33, -.32, cos(a) * .31]], .085, .014, k ? C(0x8a3a34) : C(0x6a4a42),
-        k ? C(0x8a3a34) : C(0x6a4a42), { dehors: [sin(a), 0, cos(a)], profil: () => 1, lis: (u, v) => [L0, .5 + (v - .88) * 16] }); }), tore(.27, .035, [0, .04, .01], CUIRF,
-        DRESSE, D, 36)); lot('jupe', 'metal', boule([.07, .07, .025], [0, .04, .29], OR, null, 18));
+        k ? C(0x8a3a34) : C(0x6a4a42), { dehors: [sin(a), 0, cos(a)], profil: () => 1, lis: (u, v) => [L0, .5 + (v - .88) * 16] }); }), ceinture(.27, .035, .04, CUIRF, .93,
+          .01)); lot('jupe', 'metal', boule([.07, .07, .025], [0, .04, .29], OR, null, 18));
         for (const L of ['G', 'D']) lot('av' + L, 'metal', corps([[0, -.05, 0, .085, .09, F], [0, -.2, 0, .068, .074, F]], { K: 18, bouts: .1, lis: galon([.1, .9], L0, .05) }));
-      groupe('avD', 'hallebarde', enMain, [PI / 2, 0, .2]); lot('hallebarde', 'tissu', cyl(.02, .024, 1.75, [0, .12, 0], BOIS, null, 12)); const H = new T.Shape;
+      groupe('avD', 'hallebarde', enMain, [PI / 2, 0, .48]); lot('hallebarde', 'tissu', cyl(.02, .024, 1.75, [0, .12, 0], BOIS, null, 12)); const H = new T.Shape;
         H.moveTo(0, -.13); H.quadraticCurveTo(.12, -.12, .24, -.2); H.quadraticCurveTo(.32, 0, .24, .2); H.quadraticCurveTo(.12, .12, 0, .13);
         lot('hallebarde', 'metal', plaque(H, .025, F, [-.01, .8, .012], [0, PI, 0]), cone(.05, .24, [0, 1.12, 0], F, null, 8), meche([[.02, .8, 0], [.1, .82, 0], [.16, .76, 0]], .05,
         .015, F, L0), tore(.03, .012, [0, .64, 0], OR, DRESSE, D, 16));
@@ -747,7 +891,7 @@ const HISTOIRE = {
       lot('torse', 'tissu', Array.from({ length: 13 }, (_, i) => { const a = (i - 6) * .32;
         return boule(.02 + .008 * cos(a), [sin(a) * .13, .57 - .07 * max(0, cos(a)), cos(a) * .125 + .02], [CREME, C(0xffd6dc), C(0xbfeef0)][i % 3], null, 10); }));
         groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.38, .165, .33, C(0xff9a86), C(0xf0705f), { plis: 9, amp: .1, y: .1, K: 96,
-        lis: (u, v) => { const w = .84 + .04 * abs(sin(u * D * 7)); return [CREME, .5 + (v - w) * 18]; } }), tore(.168, .02, [0, .08, 0], C(0x5fc0b8), DRESSE, D, 28));
+        lis: (u, v) => { const w = .84 + .04 * abs(sin(u * D * 7)); return [CREME, .5 + (v - w) * 18]; } }), ceinture(.168, .02, .08, C(0x5fc0b8)));
       groupe('avG', 'panier', [-.02, -.36, -.02], DRESSE); const O = C(0xd8a45a);
         lot('panier', 'tissu', corps([[0, -.2, 0, .1, .08, O], [0, -.08, 0, .15, .12, O]], { K: 24, bouts: .1,
         lis: (u, v) => [CUIR, .5 + (.1 - abs((v * 4 + floor(u * 12) * .5) % 1 - .5)) * 8] }), tore(.15, .018, [0, -.07, 0], O, [PI / 2, 0, 0], D, 26), tore(.14, .012,
@@ -770,7 +914,7 @@ const HISTOIRE = {
       lot('torse', 'tissu', boite([.22, .17, .03], .015, [0, .3, zv(.3) + .005], C(0x35b5c0)), [-1,
         1].map(s => tore(.075, .012, [s * .235, .515, 0], O, [0, PI / 2, 0], D, 20)));
         lot('torse', 'lueur', [0, 1, 2, 4].map(i => boite([.022, .03 + .02 * ((i * 3) % 4), .01], .003, [-.07 + i * .035, .3, zv(.3) + .025], [C(0x5ffce8), C(0xffe070),
-        C(0xff9ad8), 0, C(0x5ffce8)][i]))); lot('bassin', 'tissu', tore(.21, .03, [0, .0, 0], O, DRESSE, D, 32), [-1,
+        C(0xff9ad8), 0, C(0x5ffce8)][i]))); lot('bassin', 'tissu', ceinture(.21, .03, .03, O, .93), [-1,
         1].map(s => cyl(.03, .03, .16, [s * .21, -.1, 0], [C(0xff7ab0), 0, C(0x5fc8f0)][s + 1], null, 12)));
       groupe('avD', 'balai', enMain, DRESSE); lot('balai', 'tissu', cyl(.014, .014, 1.2, [0, .1, 0], BOISC, null, 10), boite([.26, .05, .07], .015, [0, -.5, 0], C(0xd8483c)),
         Array.from({ length: 9 }, (_, i) => meche([[-.11 + i * .0275, -.51, 0], [-.115 + i * .029, -.57, .005], [-.12 + i * .03, -.63, .01]], .019, .03, O, C(0xffe890),
@@ -797,9 +941,9 @@ const HISTOIRE = {
       lot('torse', 'tissu', [-1, 1].map(s => meche([[0, .605, .08], [s * .07, .6, .12], [s * .12, .56, .12]], .055, .012, C(0xf4eefa), C(0xf4eefa),
         { profil: t => .5 + .5 * sin(t * PI) })), grille(20, 12, (u, v) => { const a = (u - .5) * 2, y = .42 - v * .42;
         return [sin(a) * .19 * (.7 + .3 * v), y, cos(a) * (zv(y) + .02)]; }, { coul: C(0x5f9a6a), ferme: false })); groupe('bassin', 'jupe');
-        lot('jupe', 'tissu', jupe(.6, .17, .33, C(0x4a3f78), C(0x342a60), { plis: 9, lis: galon([.93], C(0xa890f0), .03) }), grille(20, 10,
-        (u, v) => { const a = (u - .5) * 1.9, R = .18 + .13 * v; return [sin(a) * R, .04 - v * .42, cos(a) * R * (.8 + .14 * v) + .02]; }, { coul: C(0x5f9a6a), ferme: false,
-        lis: (u, v) => [C(0x3f7a5a), .5 + (.035 - min(u, 1 - u, 1 - v)) * 28] }), tore(.172, .018, [0, .03, 0], C(0x3f7a5a), DRESSE, D, 28));
+        lot('jupe', 'tissu', jupe(.6, .17, .33, C(0x4a3f78), C(0x342a60), { plis: 9, lis: galon([.93], C(0xa890f0), .03) }), tablier(.6, .17, .33, { plis: 9 }, C(0x5f9a6a),
+          { v1: .68,
+        lis: (u, v) => [C(0x3f7a5a), .5 + (.035 - min(u, 1 - u, 1 - v)) * 28] }), ceinture(.18, .018, .03, C(0x3f7a5a), .86));
       groupe('avG', 'bouquet', enMain, DRESSE); lot('bouquet', 'tissu', [[0, .2, 0], [.07, .16, .02], [-.07, .17, .02], [.02, .13, .06]].map(q => jonq(...q, 1.1)),
         meche([[0, -.06, 0], [0, .02, .01], [.0, .08, .01]], .04, .035, C(0x4f9a54), C(0x7ac070)));
       groupe('avD', 'arrosoir', [0, -.34, 0], DRESSE); const A = C(0x5fa8b8);
@@ -816,20 +960,21 @@ const HISTOIRE = {
       const c = C(0xf2ecf6), c1 = C(0xb8a8cc), V0 = C(0x2f8f86), V1 = C(0x1f6a70);
         lot('tete', 'tissu', calotte(f, bordCheveux(.52, .1, -.5), .032, { coul: (a, v) => mixe(c, c1, v * .5) }), [-1,
         1].flatMap(s => [mecheT(f, [[s * .03, .74, .035], [s * .5, .56, .05], [s * 1.05, .28, .04], [s * 1.5, -.1, .025]], .062, c, c1), mecheT(f,
-        [[s * .03, .85, .035], [s * .7, .7, .05], [s * 1.3, .4, .04]], .06, c1, c)]), boule([.115, .1, .11], [0, .29, -.07], c, null, 22), tore(.085, .036, [0, .27, -.07], c1,
+        [[s * .03, .85, .035], [s * .7, .7, .05], [s * 1.3, .4, .04]], .06, c1, c)]), tirees(f, c, [PI, .86], { n: 12, bas: -.47 }), boule([.115, .1, .11], [0, .29, -.07], c,
+          null, 22), tore(.085, .036, [0, .27, -.07], c1,
         [1.35, 0, 0], D, 28), mecheT(f, [[1.15, .1, .02], [1.2, -.2, .035], [1.1, -.45, .03]], .018, c, c1), cyl(.008, .008, .34, [0, .3, -.06], EBENE, [0, 0, 1.15], 8),
         boule(.022, [-.155, .37, -.06], C(0xd8483c), null, 12));
       lot('tete', 'metal', lunettes(f, .043, OR, { y: -.052, x: .066 }), fil([[.21, -.03, .0], [.25, -.16, .02], [.19, -.26, .08]], .004, OR, 12), [-1,
         1].map(s => boule(.015, [s * .222, -.085, .01], OR, null, 10)));
       lot('torse', 'tissu', corps([[0, .57, .0, .085, .08, CREME], [0, .66, .012, .072, .07, CREME]], { K: 22 }), grille(64, 18,
         (u, v) => { const a = .28 + u * (D - .56), dv = (1 + cos(a)) / 2, R = .12 + .17 * pow(v, .5);
-        return [sin(a) * R * 1.32, .61 - (.2 + .2 * dv + .12 * pow(1 - dv, 2)) * v + .012 * sin(a * 9) * v, cos(a) * R * .88]; }, { coul: (u, v) => mixe(V0, V1, v),
+        return [sin(a) * R * 1.4, .61 - (.2 + .2 * dv + .12 * pow(1 - dv, 2)) * v + .012 * sin(a * 9) * v, cos(a) * R * .88]; }, { coul: (u, v) => mixe(V0, V1, v),
         ferme: false, lis: (u, v) => [C(0xf2c86a), max(.5 + (.022 - abs(v - .86)) * 28, .5 + (.018 - min(u, 1 - u)) * 28)], onde: (u, v) => v * v * .12 }),
         Array.from({ length: 26 }, (_, i) => { const a = .34 + i / 25 * (D - .68), dv = (1 + cos(a)) / 2, y = .61 - (.2 + .2 * dv + .12 * pow(1 - dv, 2));
-        return cyl(.006, .011, .05, [sin(a) * .383, y - .022, cos(a) * .255], C(0xf2c86a), null, 6); }));
+        return cyl(.006, .011, .05, [sin(a) * .406, y - .022, cos(a) * .255], C(0xf2c86a), null, 6); }));
         lot('torse', 'metal', boule([.036, .036, .014], [0, .54, .17], OR, null, 18)); lot('torse', 'tissu', boule([.024, .024, .016], [0, .54, .176], C(0xc83a6a), null, 14));
-      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.8, .175, .32, C(0x7a3f6a), C(0x54284e), { plis: 9, lis: galon([.9, .95], C(0xf2c86a), .012), N: 28 }), tore(.172,
-        .016, [0, .04, 0], C(0x54284e), DRESSE, D, 30)); lot('jupe', 'metal', tore(.035, .006, [.16, -.05, .1], OR, [0, .9, 0], D, 16), [0, 1,
+      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.8, .175, .32, C(0x7a3f6a), C(0x54284e), { plis: 9, lis: galon([.9, .95], C(0xf2c86a), .012), N: 28 }),
+        ceinture(.172, .016, .04, C(0x54284e))); lot('jupe', 'metal', tore(.035, .006, [.16, -.05, .1], OR, [0, .9, 0], D, 16), [0, 1,
         2].map(i => boite([.012, .09, .01], .003, [.165 + i * .01, -.12, .1 - i * .018], [OR, ARGENT, OR][i], [0, 0, (i - 1) * .25])));
       groupe('avD', 'baguette', enMain, DRESSE); lot('baguette', 'tissu',
         corps([[0, -.04, 0, .015, .015, EBENE], [0, .03, 0, .012, .012, CREME], [0, .34, 0, .005, .005, CREME]], { K: 10 }));
@@ -841,16 +986,17 @@ const HISTOIRE = {
       bouche: { l: .032, sourire: .25, encre: '#7a2038' }, joues: { c: '#d8604a', r: .028 } },
     faire({ lot, groupe, f, zv }) {
       const c = C(0x3a2434), c1 = C(0x6a4058); lot('tete', 'tissu', calotte(f, bordCheveux(.5, .05, -.5), .026, { coul: c }), [-1,
-        1].map(s => mecheT(f, [[s * .02, .78, .03], [s * .55, .5, .04], [s * 1.1, .1, .03], [s * 1.45, -.2, .02]], .06, c, c1)), boule([.1, .09, .09], [0, -.05, -.25], c, null,
+        1].map(s => mecheT(f, [[s * .02, .5, .012], [s * .5, .38, .035], [s * 1.05, .06, .03], [s * 1.4, -.22, .02]], .055, c, c1)), tirees(f, c, [PI, -.2], { bas: -.5,
+          tempe: .1, n: 13, e: .03 }), boule([.1, .09, .09], [0, -.05, -.25], c, null,
         18), tore(.065, .028, [0, -.05, -.3], c1, null, D, 22), chapeau(C(0x8a3a5a), C(0x5a2040),
-        { h: .66, bord: .36, penche: [.05, .03, -.1], ruban: CREME, y: .12, mou: .015 }), meche([[.19, .18, .1], [.3, .36, .05], [.36, .56, -.04], [.34, .72, -.14]], .055,
+        { h: .66, bord: .37, r: .24, penche: [.05, .03, -.1], ruban: CREME, y: .12, mou: .015 }), meche([[.19, .18, .1], [.3, .36, .05], [.36, .56, -.04], [.34, .72, -.14]], .055,
         .012, CREME, C(0xf0d8e8)), cone(.008, .1, [.16, .12, .12], EBENE, [0, 0, 2.7], 6));
         lot('tete', 'metal', lunettes(f, .05, OR, { y: -.015 }), [-1, 1].map(s => fil([[s * .205, -.01, .02], [s * .24, -.16, .03], [s * .18, -.3, -.04]], .004, OR, 12)));
       lot('torse', 'tissu', [-1, 1].map(s => meche([[s * .03, .62, .085], [s * .085, .5, .145], [s * .06, .32, .16], [s * .01, .18, .145]], .045, .012, C(0x5a2040),
         C(0x5a2040), { dehors: [s * .3, 0, 1] })), Array.from({ length: 6 }, (_, i) => boule([.05 - i * .004, .03, .03], [0, .6 - i * .038, .1 + i * .012], CREME, null, 12)));
         lot('torse', 'metal', boule([.022, .028, .012], [0, .61, .135], C(0x5fd0b0), null, 12));
-      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.7, .172, .24, C(0x3a2a48), C(0x2a1e38), { plis: 6, amp: .04, lis: rayures(16, C(0x5a4470), .08) }), jupe(.2, .178,
-        .25, C(0x7a2f4a), C(0x5a2040), { ouvre: .35, plis: 5, onde: 0, lis: (u, v) => [CREME, .5 + (.02 - min(u, 1 - u, 1 - v)) * 30] }));
+      groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.7, .172, .24, C(0x3a2a48), C(0x2a1e38), { plis: 6, amp: .04, lis: rayures(16, C(0x5a4470), .08) }), jupe(.2, .18,
+        .25, C(0x7a2f4a), C(0x5a2040), { y: .09, serre: .032, ouvre: .35, plis: 5, onde: 0, lis: (u, v) => [CREME, .5 + (.02 - min(u, 1 - u, 1 - v)) * 30] }));
       groupe('avG', 'registre', [-.05, -.33, .05], DRESSE); lot('registre', 'tissu', boite([.2, .26, .06], .01, null, C(0x2f6a5a), [.25, 0, .1]), boite([.185, .24, .045], .004,
         [.012, 0, .0], CREME, [.25, 0, .1]), plaque(etoile(4, .045, .015), .006, OR, [0, 0, .034], [.25, 0, .1])); groupe('avD', 'clarinette', enMain, DRESSE);
         lot('clarinette', 'tissu', corps([[0, -.3, 0, .05, .05, EBENE], [0, -.24, 0, .026, .026, EBENE], [0, .2, 0, .02, .02, EBENE], [0, .32, 0, .012, .012, EBENE]], { K: 14,
@@ -874,8 +1020,7 @@ const jumelle = (c0, c1, cheveu, s, notes2) => ({ taille: .84, tete: 1.2, jambes
         [-.12, 0, .2])]) : fil([[-.03, .35, .2], [-.03, .22, .23], [.03, .23, .232], [.035, .265, .226], [-.03, .27, .222]], .009, CREME, 20));
     lot('torse', 'tissu', grille(44, 4, (u, v) => { const a = u * D, R = .075 + .12 * v; return [sin(a) * R, .625 - .05 * v + .014 * v * cos(a * 10), cos(a) * R * .85]; },
       { coul: CREME }), boule([.03, .03, .018], [0, .57, .13], OR, null, 12)); groupe('bassin', 'jupe');
-      lot('jupe', 'tissu', jupe(.36, .17, .33, c0, mixe(c0, c1, .3), { plis: 10, amp: .09, lis: galon([.86, .95], c1, .03), K: 60 }), tore(.17, .018, [0, .05, 0], c1, DRESSE,
-      D, 24));
+      lot('jupe', 'tissu', jupe(.36, .17, .33, c0, mixe(c0, c1, .3), { plis: 10, amp: .09, lis: galon([.86, .95], c1, .03), K: 60 }), ceinture(.17, .018, .05, c1));
     const L = s > 0 ? 'avD' : 'avG'; groupe(L, 'objet', enMain, DRESSE);
       lot('objet', 'tissu', notes2 ? [corps([[0, -.12, 0, .016, .016, c1], [0, .34, 0, .016, .016, c1]], { K: 12, lis: galon([.1, .5, .85], OR, .03) }), [0, 1, 2, 3,
       4].map(i => boule(.007, [0, .08 + i * .04, .015], EBENE, null, 6))] : [tore(.15, .024, [0, .14, 0], c0, [0, 0, 0], D, 32), cyl(.145, .145, .014, [0, .14, 0], CREME,

@@ -160,7 +160,7 @@ function allures(D) {
   const vol = (V, z) => V.map(([t, a, y, i], k) => [t, a * z, y * (k < 2 ? D.talon : D.genou), k < 2 ? i * mel(1, D.talon, .5) : i]);
   return [MARCHE, { L: D.L, St: D.St, zf: D.zf, fin: .95, pose: -.06, y: D.y, amp: D.amp, x: D.x, vol: vol(VOLS[1], 1) }, { L: D.L * 1.377, St: D.St * .783, zf: D.zf + .04, fin: 1, pose: -.04, y: D.y - .02, amp: D.amp * 1.2, x: D.x - .01, vol: vol(VOLS[2], 1) }];
 }
-function pied(A, u) {
+export function pied(A, u) {
   u -= Math.floor(u); const { L, St, zf, fin, pose } = A; let z, y = 0, i;
   if (u < St) { const k = u / St; z = zf - L * u; i = pose * (1 - liss(0, .22, k)) + fin * pow(liss(.4, 1.25, k) / liss(.4, 1.25, 1), 1.2); }
   else { const t = (u - St) / (1 - St), K = [[0, zf - L * St, 0, fin], ...A.vol, [1, zf, 0, pose]], n = K.length, p = -L * (1 - St), D = j => (e => j === 0 ? [0, p, .9, 2][e] : j === n - 1 ? [0, p, -.6, 0][e] : (K[j + 1][e] - K[j - 1][e]) / (K[j + 1][0] - K[j - 1][0])); let j = 0; while (j < n - 2 && t > K[j + 1][0]) j++;

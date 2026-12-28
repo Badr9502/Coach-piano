@@ -21,7 +21,7 @@ function nuage(s) {
   x.globalCompositeOperation = 'destination-out'; const b = x.createLinearGradient(0, 196, 0, 250); b.addColorStop(0, 'rgba(0,0,0,0)'); b.addColorStop(1, '#000'); x.fillStyle = b; x.fillRect(0, 190, 512, 66); return new T.CanvasTexture(c);
 }
 export class Ciel {
-  constructor(scene, { brume = [26, 120], muet = 0x46546e, nuages = 16, ombres = 19, table = JOUR } = {}) {
+  constructor(scene, { brume = [26, 120], muet = 0x727b92, nuages = 16, ombres = 19, table = JOUR } = {}) {
     this.s = scene; this.g = new T.Group; this.vie = { value: 1 }; this.h = 12; this.brume = brume; this.muet = hex(muet); this.table = table; scene.add(this.g); scene.fog = new T.Fog(0xffffff, ...brume);
     this.dome = ciel({ uNu: .35, uRA: .06 }, this.vie); this.dome.renderOrder = -3; this.g.add(this.dome); this.u = this.dome.material.uniforms; for (const k of ['uA', 'uB', 'uD', 'uE', 'uN1', 'uN2', 'uCA']) this.u[k].value = new T.Color;
     const tx = [1, 2, 3, 4].map(nuage); this.nu = tx.map(t => new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { t: { value: t }, a: this.u.uN1, b: this.u.uN2, h: this.u.uA, v: this.vie }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t;uniform vec3 a,b,h;uniform float v;varying vec2 u;void main(){vec4 q=texture2D(t,u);vec3 c=mix(b,a,q.r);c=mix(c,h,smoothstep(.55,.05,u.y)*.55);c=mix(vec3(dot(c,vec3(.3,.59,.11)))*vec3(.42,.52,.74)*.75,c,v);gl_FragColor=vec4(c*.86,q.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));

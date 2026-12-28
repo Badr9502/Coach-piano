@@ -1,6 +1,6 @@
 // Le conservatoire de Pré-aux-Cordes : cour-jardin, vieille bâtisse au toit bombé, estrade, cercle de duel et décorations à acheter.
 import { T, mergeGeometries, RoundedBoxGeometry, C, mixe, lisse, place } from '../formes.js';
-import { U, al, semence, br, fbm, M, peint, nu, V, bois, feuillage, semer, imageRond, vivant } from '../decor.js';
+import { U, al, semence, br, fbm, M, prairie, peint, nu, V, bois, feuillage, semer, imageRond, vivant } from '../decor.js';
 import { Ciel, liberer } from '../ciel.js';
 const { sin, cos, PI, max, min, pow, abs, hypot, sign } = Math;
 
@@ -337,7 +337,7 @@ class Conservatoire {
       for (let i = 0; i < p.count; i++) p.setY(i, relief(p.getX(i), p.getZ(i))); g.computeVertexNormals();
     const h0 = C(0x7cba4c), h1 = C(0x4c9a50), t = C(0xe0bc88), t1 = C(0xf0d6a8);
       peint(g, (x, y, z) => mixe(mixe(h0, h1, fbm(x * .22, z * .22) * 1.2), mixe(t, t1, br(x * 1.3, z * 1.3)), allee(x, z)));
-      this.aj(g, M(0xffffff, { vertexColors: true, roughness: 1 }), false);
+      this.aj(g, prairie(M(0xffffff, { vertexColors: true, roughness: 1 })), false);
     // cercle de duel : dalles rayonnantes, portée en rond et sept médaillons
     const d = new T.RingGeometry(.01, 7.15, 168, 72); d.rotateX(-PI / 2); const a0 = C(0xf2dfbc), a1 = C(0xdcc094), jo = C(0xb8966e), or = C(0xe8a84a), bl = C(0x4a88a0);
     peint(d, (x, y, z) => { const r = hypot(x, z), a = (Math.atan2(z, x) / DEUX_PI + 1) % 1, k = Math.floor(r / 1.02), n = [1, 7, 14, 21, 28, 35, 42][min(6, k)],

@@ -192,8 +192,9 @@ export function creer(scene, { dense = 1 } = {}) {
     feu.add(new T.CircleGeometry(r * .27, 14), LAMPE, [q[0] + sin(a) * .04, q[1], q[2] + cos(a) * .04], [0, a, 0], 1, true); } };
   flute(-20.5, -18, 1.5, 15, CREME); flute(20.6, -9.4, 1.4, 13, ROSE); flute(-16.5, -46, 1.5, 13, ROSE); flute(17, -50, 1.6, 15, CREME);
   // guirlandes de lanternes et fanions au-dessus du bazar
-  for (const z of [-7.2, -20.4]) { const y = niveau(z); for (const s of [-1, 1]) { mur.add(new T.CylinderGeometry(.1, .15, 7.4, 8), BOIS, [s * 8.4, y + 3.6, z]);
-    or.add(new T.SphereGeometry(.2, 10, 8), OR, [s * 8.4, y + 7.4, z]); ronds.push([s * 8.4, z, .3]); } const f = t => [t * 8.4, y + 7.2 - 1.15 * (1 - t * t), z];
+  for (const z of [-7.2, -20.4]) { const y = niveau(z), H = z > -10 ? 4 : 0; // la première passe au-dessus de la caméra du deuxième combat
+    for (const s of [-1, 1]) { mur.add(new T.CylinderGeometry(.1, .15, 7.4 + H, 8), BOIS, [s * 8.4, y + 3.6 + H / 2, z]);
+    or.add(new T.SphereGeometry(.2, 10, 8), OR, [s * 8.4, y + 7.4 + H, z]); ronds.push([s * 8.4, z, .3]); } const f = t => [t * 8.4, y + H + 7.2 - 1.15 * (1 - t * t), z];
     or.add(tube([-1, -.5, 0, .5, 1].map(f), .025, 20, 4), BOIS); for (let i = 0; i < 9; i++) { const p = f(-.86 + i * .215); if (i % 2) lanterne(p[0], p[1] - .05, p[2], 1.1);
     else E.pan((u, v) => [p[0] + (u - .5) * .9 * (1 - v), p[1] - v * 1.0, p[2]], i % 4, { K: 3, N: 4, sp: (u, v) => v * .8, v1: .5 }); } }
   // grande tente de caravane, près de l'entrée

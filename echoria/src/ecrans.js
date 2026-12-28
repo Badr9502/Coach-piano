@@ -30,14 +30,14 @@ export function carte(j) {
     const point = (id, nom, dispo, vive, ic, quand) => m.append(el('button' + (vive ? '.vive' : '') + ((s.lieu === 'region' ? s.region : s.lieu) === id ? '.ici' : ''), { disabled: !dispo, style: { left: `${LIEUX[id][0]}%`, top: `${LIEUX[id][1]}%` }, onclick: quand }, el('i', {}, { html: ic }), nom));
     for (const id of ORDRE) point(id, REGIONS[id].nom, S.ouverte(s, id), S.terminee(s, id), icone('note', '#232450').replace('<svg', '<svg width="24"'), aller('region', id));
     point('conservatoire', 'Conservatoire', S.terminee(s, 'sylvaria'), true, icone('maison', '#232450').replace('<svg', '<svg width="24"'), aller('conservatoire')); if (S.finalOuvert(s)) point('final', 'Premier Accord', true, true, icone('etoile', '#f0603f').replace('<svg', '<svg width="24"'), aller('final')); corps.append(m);
-    const c = S.regionConseillee(s); corps.append(el('p', {}, S.finalOuvert(s) ? 'Les sept régions chantent. La Salle du Premier Accord t’attend au-dessus des nuages.' : `${REGIONS[c].nom} : ${REGIONS[c].univers.toLowerCase()}. ${REGIONS[c].paysage}.`));
+    const c = S.regionConseillee(s); corps.append(el('p', {}, s.fins.length ? 'Les sept régions chantent. Dans la Salle du Premier Accord, la chanson peut finir autrement.' : S.finalOuvert(s) ? 'Les sept régions chantent. La Salle du Premier Accord t’attend au-dessus des nuages.' : `${REGIONS[c].nom} : ${REGIONS[c].univers.toLowerCase()}. ${REGIONS[c].paysage}.`));
   }, { large: true });
 }
 
 // ---- sac : équipe, grimoire, carnet, réglages
 const jauge = (v, m = 100) => el('div.jauge', {}, el('i', { style: { width: `${v / m * 100}%` } }));
 export function sac(j) {
-  const s = j.s, R = s.reglages;
+  const s = j.s, R = s.reglages, avant = s.equipe.join();
   return feuille('Ton sac de voyage', (corps, fermer, refaire, o) => {
     if (o === 'equipe') {
       const ids = Object.keys(s.echos); corps.append(el('p', {}, ids.length ? 'Trois Échos t’accompagnent. Chacun ajoute son instrument à la musique.' : 'Personne ne t’accompagne encore. Suis les trois notes, sous les arbres.'));
@@ -57,7 +57,7 @@ export function sac(j) {
       corps.append(lig('Difficulté', seg('niveau', Object.entries(NIVEAUX).map(([k, v]) => [k, v.nom]))), lig('Volume', gl('volume', 0, 1)), lig('Luminosité', gl('luminosite', .5, 1.5)), lig('Tempo exigeant', seg('rythme', [[true, 'Oui'], [false, 'Large']]), 'Large : tu as plus de temps pour frapper, parer et esquiver.'), lig('Nom des notes', seg('noms', [['progres', 'Selon tes progrès'], ['toujours', 'Toujours'], ['jamais', 'Jamais']])), lig('Secousses et éclairs', seg('secousses', [[true, 'Oui'], [false, 'Non']])), lig('Qualité de l’image', seg('qualite', [['auto', 'Auto'], ['basse', 'Légère'], ['moyenne', 'Moyenne'], ['haute', 'Haute']]), 'Le décor change au prochain voyage.'));
       corps.append(el('div', { style: { display: 'flex', gap: '12px', 'margin-top': '20px', 'flex-wrap': 'wrap' } }, el('button.b', { onclick: () => { S.ecrire(s); location.reload(); } }, 'Enregistrer et revenir au titre')));
     }
-  }, { onglets: [['equipe', 'Équipe'], ['grimoire', 'Grimoire'], ['carnet', 'Carnet'], ['melodies', 'Tes mélodies'], ['reglages', 'Réglages']], large: true }).then(v => { S.ecrire(s); j.majEquipe(); return v; });
+  }, { onglets: [['equipe', 'Équipe'], ['grimoire', 'Grimoire'], ['carnet', 'Carnet'], ['melodies', 'Tes mélodies'], ['reglages', 'Réglages']], large: true }).then(async v => { S.ecrire(s); await j.majEquipe(); if (s.lieu === 'conservatoire' && s.equipe.join() !== avant) await j.recit.entrerConservatoire(); return v; });
 }
 // dans une page hébergée (cadre), l'adresse n'est pas celle du joueur : on partage le code seul
 const cadre = (() => { try { return window.top !== window; } catch { return true; } })();

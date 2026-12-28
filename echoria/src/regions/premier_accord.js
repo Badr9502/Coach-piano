@@ -1,7 +1,7 @@
 // La Salle du Premier Accord : amphithéâtre blanc au-dessus des nuages, là où le monde a été joué.
 // symphonie(k) : les k premières régions rejoignent l'orchestre (pupitre allumé, portée dans le ciel, vision peinte au loin).
 import { T, mergeGeometries, RoundedBoxGeometry, C, mixe, lisse, place } from '../formes.js';
-import { U, al, semence, fbm, M, peint, nu, V, imageRond } from '../decor.js';
+import { U, MUET as SILENCE, al, semence, fbm, M, peint, nu, V, imageRond } from '../decor.js';
 import { Ciel, liberer } from '../ciel.js';
 const { sin, cos, PI, max, min, pow, hypot } = Math;
 const CX = 0, CZ = -11, SCENE = [0, -14], hex = c => new T.Color(c);
@@ -29,7 +29,7 @@ const versMuet = (L, v) => L.map(q => q.map((a, i) => {
 // Hors de la zone réveillée, ici, tout devient craie : la nuit bleue des autres régions est remplacée par du blanc-gris.
 function craie(m) {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
-  m.onBeforeCompile = s => { avant(s); s.fragmentShader = s.fragmentShader.replace('min(l,.5)*vec3(.5,.6,.8)*.62+vec3(.004,.007,.016)',
+  m.onBeforeCompile = s => { avant(s); s.fragmentShader = s.fragmentShader.replace(SILENCE,
     '(min(l,1.1)*.84+.08)*vec3(.95,.98,1.06)'); };
   m.customProgramCacheKey = () => cle + 'craie'; return m;
 }

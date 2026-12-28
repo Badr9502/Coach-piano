@@ -1,6 +1,7 @@
 // Violoniste déchu et Maestro du Silence. Regardent vers +Z. `g.userData.phase` (1 à 3) change posture et apparence.
 // Le début du fichier est une petite boîte à outils de sculpture pour géants, partagée avec boss3.js.
 import { T, mergeGeometries, C, mixe, lisse, place, tissu, surface, ruban, grp } from '../formes.js';
+import { calque, visage, expression } from './echos2.js';
 const { sin, cos, PI, max, min, pow, abs, sqrt, exp, sign } = Math;
 export const V = (x, y, z) => new T.Vector3(x, y, z), va = a => V(a[0], a[1], a[2]);
 export const cloche = (x, y, cx, cy, l, h) => exp(-(pow((x - cx) / l, 2) + pow((y - cy) / h, 2)));
@@ -307,17 +308,22 @@ export const CREER = {
     } });
     // cou, tête d'homme fatigué
     const t = grp(torse, 'tete', [0, 2.95, .1]), F = tete({ l: .5, h: .68, p: .52, c: peau, ombre: C(0x8a4a52), nez: .36, creux: .07, pommette: .09, machoire: .48,
-      menton: .1, orbite: .17 }); A.p(torse, boyau([[0, 2.4, 0], [0, 2.8, .04]], [.2, .17], [C(0xb87850), peau]), null, 'peint');
+      menton: .1, orbite: .13, K: 56, N: 42 }); A.p(torse, boyau([[0, 2.4, 0], [0, 2.8, .04]], [.2, .17], [C(0xb87850), peau]), null, 'peint');
     const tt = [0, .42, .08], at = x => [x].flat().map(q => q.translate(...tt)); A.p(t, at(F.geo)); for (const s of [-1, 1]) {
-      A.p(t, at(oeil(F, s, { iris: C(0xd98a2c), peau: C(0xd6a07e), r: .15, y: .07, x: .38, ouvre: .56, bas: .42, triste: .3, enfonce: .72, grand: .72, regard: [-s * .05, -.1] })));
-      A.p(t, at([F.trait([[s * .12, .42], [s * .28, .4], [s * .5, .3], [s * .66, .16]], [.024, .036, .024, .006], C(0x9c7a52), { haut: .012 }),
-        F.trait([[s * .24, -.11], [s * .38, -.15], [s * .54, -.09]], [.006, .01, .004], C(0xa8605a)), F.trait([[s * .17, -.25], [s * .27, -.4], [s * .3, -.52]],
+      A.p(t, at([F.trait([[s * .24, -.11], [s * .38, -.15], [s * .54, -.09]], [.006, .01, .004], C(0xa8605a)), F.trait([[s * .17, -.25], [s * .27, -.4], [s * .3, -.52]],
         [.005, .01, .004], C(0xa8605a)), F.trait([[s * .02, -.4], [s * .14, -.41], [s * .25, -.48], [s * .34, -.45]], [.02, .024, .014, .004], C(0xc9a26a),
         { haut: .012 }), peindre(boule(.1, [s * .5, .0, -.02], [.45, 1.1, .75]), peau)])); }
-    A.p(t, at([F.trait([[-.2, -.52], [-.08, -.5], [0, -.51], [.08, -.5], [.2, -.52]], [.008, .02, .017, .02, .008], C(0xb8605c)),
-      F.trait([[-.16, -.55], [0, -.58], [.16, -.55]], [.01, .024, .01], C(0xc87468)), F.trait([[-.2, -.533], [0, -.54], [.2, -.533]], .007, C(0x5a2436), { haut: .012 }),
-      boyau([F.pt(0, -.66), plus(F.pt(0, -.82), [0, 0, .02]), plus(F.pt(0, -.96), [0, -.02, .03]), plus(F.pt(0, -.98), [0, -.14, .05])], [.02, .06, .055, .008],
+    A.p(t, at([boyau([F.pt(0, -.66), plus(F.pt(0, -.82), [0, 0, .02]), plus(F.pt(0, -.96), [0, -.02, .03]), plus(F.pt(0, -.98), [0, -.14, .05])], [.02, .06, .055, .008],
       [C(0xc9a26a), C(0xc9a26a), crin], { ez: .6, cote: [1, 0, 0] })]));
+    // vrai visage, peint sur la peau : grands yeux fatigués, sourcils en accent, rides douces
+    const plisse = (x, c, L) => { x.strokeStyle = c; x.lineCap = 'round'; for (const s of [-1, 1]) for (const [w, a, b, d, e, f, h] of L) { x.lineWidth = w; x.beginPath();
+      x.moveTo(s * a, b);
+      x.quadraticCurveTo(s * d, e, s * f, h); x.stroke(); } };
+    t.add(calque(F.geo, [-.44, .44, -.5, .92], visage('violonisteVrai', { fen: [-.44, .44, -.92, .5], joues: { x: .27, y: -.11, r: .11, c: '#d8604a' },
+      yeux: { x: .2, y: .05, l: .135, h: .135, iris: ['#7a4210', '#f0a83a', '#ffe08a'], cils: 1, penche: -.12, lourd: .3, trait: 1.1, blanc: '#fff6e6' },
+      sourcils: { x: .2, y: .235, l: .13, e: .04, c: '#8a6a4c', penche: -.3 }, bouche: { y: -.36, l: .1, encre: '#6a2c36', sourire: .1, fossettes: false, h: .8 },
+      fond: x => plisse(x, 'rgba(150,80,70,.55)', [[.012, .1, -.08, .2, -.13, .31, -.06], [.011, .13, -.22, .19, -.28, .18, -.36], [.01, .03, .36, .12, .38, .2, .34]]) }),
+        { nom: 'vraiVisage', nz: .02 }));
     // crins d'archet en guise de chevelure
     const ch = grp(t, 'cheveux', [0, .55, 0]),
       meche = (P, r, k = 0, o = .5) => A.p(ch, boyau(P, [r * .7, r, r * .85, r * .5, .006], k ? [crin2, crin, crin2] : [crin, crin, crin2],
@@ -339,17 +345,24 @@ export const CREER = {
     // masque de porcelaine fendu, en deux moitiés
     const Q = tete({ l: .545, h: .74, p: .585, c: ivoire, ombre: C(0x9a86b4), rose: C(0xd98a86), nez: .24, creux: .06, orbite: .12, arcade: .07, bouche: .03, K: 10,
       N: 10 }), zig = y => .055 * sin(y * 13 + .5) + .035 * sin(y * 29) + .02;
+    // le masque aussi a un visage peint : l'encre de ses partitions a coulé sous les yeux
+    const larme = (x, e) => { x.fillStyle = '#3b3f94'; for (const s of [-1, 1]) for (const [a, b, L, w] of [[.2, -.07, e === 7 ? .34 : .26, .026], [.275, -.045, .13,
+      .016]]) { x.beginPath(); x.moveTo(s * a - w * .5, b);
+      x.quadraticCurveTo(s * a - w * .3, b - L * .6, s * a - w, b - L); x.arc(s * a, b - L, w, Math.PI, 0, false); x.quadraticCurveTo(s * a + w * .3, b - L * .6, s * a + w * .5,
+        b); x.fill(); } };
+    const encre = visage('violonisteMasque', { fen: [-.5, .5, -.68, .62], joues: { x: .32, y: -.13, r: .11, c: '#c4506a' }, fond: larme,
+      yeux: { x: .22, y: .075, l: .165, h: .175, iris: ['#8a3a10', '#ffb347', '#ffe9a0'], cils: 2, penche: -.1, lourd: .35, trait: 1.25 },
+      sourcils: { x: .22, y: .3, l: .15, e: .035, c: '#4d1a16', penche: -.22 }, bouche: { y: -.4, l: .1, encre: '#8a2338', sourire: -.35, fossettes: false } }); let couche;
+    const peintMasque = geo => { const o = calque(geo, [-.5, .5, -.68, .62], encre, { nom: 'visage', nz: .02, ec: .006 }); if (couche) o.material = couche; couche = o.material;
+      return o; };
     for (const s of [1, -1]) {
       const m = grp(t, s > 0 ? 'masqueG' : 'masqueD', [tt[0], tt[1], tt[2]]), n = (u, v) => { const y = .93 - 1.86 * v, B = sqrt(max(0, 1 - y * y)) * .985,
         a = max(-B, min(B, zig(y))); return s > 0 ? [a + (B - a) * u, y] : [-B + (a + B) * u, y]; };
-      A.p(m, surface(28, 40, (u, v) => Q.pt(...n(u, v)), (u, v) => { const [x, y] = n(u, v), X = abs(x);
+      const moitie = surface(28, 40, (u, v) => Q.pt(...n(u, v)), (u, v) => { const [x, y] = n(u, v), X = abs(x);
         return ivoire.clone().lerp(C(0x9a86b4), .7 * cloche(X, y, .37, .12, .22, .15) + .25 * lisse(.75, 1, X)).lerp(C(0xc4506a),
-        .55 * cloche(X, y, .58, -.2, .12, .1)).lerp(brun, abs(x - zig(y)) < .022 ? .85 : 0); }, () => 0), null, 'verni');
-      A.p(m, [Q.trait([[s * .16, .06], [s * .34, .17], [s * .56, .12], [s * .42, .05], [s * .16, .06]], [.03, .045, .03, .045, .03], C(0x20122c),
-        { ez: 1.1, haut: -.01 }), Q.trait([[s * .14, .3], [s * .36, .42], [s * .62, .34]], [.008, .024, .005], brun),
-        Q.trait([[s * .36, -.04], [s * .37, -.3], [s * .34, -.62]], [.03, .018, .003], sang), Q.trait([[s * .03, -.52], [s * .16, -.52], [s * .26, -.58]],
-        [.02, .014, .004], sang), Q.trait([[s * .1, .55], [s * .22, .66], [s * .36, .56], [s * .28, .48], [s * .22, .55]], [.012, .012, .008], or)], null, 'verni');
-      A.p(m, Q.trait([[s * .24, .1], [s * .35, .12], [s * .46, .11]], [.012, .032, .01], C(0xffb347), { haut: .035 }), null, 'lueur:yeux');
+        .55 * cloche(X, y, .58, -.2, .12, .1)).lerp(brun, abs(x - zig(y)) < .022 ? .85 : 0); }, () => 0); A.p(m, moitie, null, 'verni');
+      A.p(m, Q.trait([[s * .1, .55], [s * .22, .66], [s * .36, .56], [s * .28, .48], [s * .22, .55]], [.012, .012, .008], or), null, 'verni');
+      m.add(peintMasque(moitie));
     }
     A.fini();
   },
@@ -537,7 +550,7 @@ const ANIMER = {
       w.coup * .55 - w.touche * .3 - w.arme * .2 + f.trois * .15];
     R.torse = [.08 * f.un + .02 - .06 * f.deux + .2 * f.trois + w.coup * .34 - w.arme * .22 - w.touche * .25 - w.charge * .16 + w.vaincu * .55,
       -.12 * f.un + .05 * coup * f.deux - .42 * f.trois + w.arme * -.3 + w.coup * .35, -.05 * f.un + bal * .05 + w.touche * .1];
-    R.tete = [.14 * f.un - .05 * f.deux - .12 * f.trois + w.vaincu * .5 - w.touche * .3 + .04 * souffle, .22 * f.un + .4 * f.trois * vivant + .1 * sin(t * .8),
+    R.tete = [.14 * f.un - .05 * f.deux - .12 * f.trois - w.vaincu * .12 - w.touche * .3 + .04 * souffle, .22 * f.un + .4 * f.trois * vivant + .1 * sin(t * .8),
       -.16 * f.un * vivant + .1 * f.trois + .05 * sin(t * tempo) * f.deux + w.charge * .03 * sin(t * 37)];
       R.jupe = [1 + .05 * f.deux + w.vaincu * .3, 1 + .05 * f.deux - .06 * f.trois - w.vaincu * .6, 1 + w.vaincu * .3];
     const v = amortir(g, t, R, 9 + 11 * w.vif); n.corps.position.set(...v.corps); n.torse.rotation.set(...v.torse); n.tete.rotation.set(...v.tete);
@@ -547,7 +560,10 @@ const ANIMER = {
     const z = f.trois, G = n.masqueG, D = n.masqueD, z2 = lisse(0, .7, z); G.position.set(z2 * .42, .42 + z2 * .42, .08 - z2 * .28);
       G.rotation.set(-z2 * .75, z2 * .85, -z2 * .35); D.position.set(-z * .7, .42 - z * 2.2 * z, .08 + sin(z * PI) * .9); D.rotation.set(z * 1.5, -z * 1.2, z * 2);
       D.scale.setScalar(max(.001, 1 - lisse(.45, 1, z))); D.visible = z < .985;
-    u.mats['lueur:yeux'].color.setScalar((.8 + .9 * f.deux + w.charge * 1.5 + .15 * sin(t * 5)) * vivant * (1 - f.trois) + .03);
+    // regard : le masque puis le vrai visage prennent la même expression ; les yeux s'allument avant un grand coup
+    const c0 = (t + .4) % 4.3 < .13,
+      ex = etat === 'vaincu' ? (te < .3 ? 'douleur' : 'vaincu') : etat === 'touche' ? 'douleur' : etat === 'attaque' || etat === 'charge' ? 'volonte' : c0 ? 'cligne' : 'calme';
+    expression(n, ex); expression({ visage: n.vraiVisage }, ex); n.visage.material.emissiveIntensity = .2 + .12 * f.deux + w.charge * (.45 + .15 * sin(t * 12));
       u.mats['lueur:ouies'].color.setScalar((.22 * f.un + 1.3 * f.deux + .9 * f.trois + w.charge * .8 + .2 * coup * f.apres1) * vivant + .04);
   },
 };

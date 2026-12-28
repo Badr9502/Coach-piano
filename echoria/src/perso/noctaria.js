@@ -1,6 +1,7 @@
 // Noctaria : Choriste (nonne-orgue spectrale en pleurs) et Gargorgue (gargouille aux ailes en tuyaux d'orgue).
 import { T, C, mixe, lisse, place, tissu, lum, surface, drape, manche, aj, grp } from '../formes.js';
 import { PEAU, METAL, peint, boyau, tourne, boule, cone, tore, boite, goutte, plaque, yeux, ondes, propage, rythme, regard } from './jazzara.js';
+import { crane, calque, visage, expression, mailles } from './echos2.js';
 const { sin, cos, PI, max, min, pow, abs } = Math;
 const NUIT = C(0x4a3f96), NUIT2 = C(0x2c2566), OS = 0xf3e8dc, SANG = 0xc92c50, ETAIN = 0xc9bfe6, OR = 0xe8b04a, PIERRE = 0x8c9cc4, PIERRE2 = 0x5d6a9a, VITRAIL = 0x5fd0f0;
 // tuyau d'orgue debout sur y = 0 : pied conique, bouche sombre à lèvre, sommet ouvert ou pointu
@@ -22,19 +23,29 @@ export const CREER = {
     aj(c, [tore(OR, [0, 1.17, .335], .125, .024), ...[0, 1, 2, 3, 4, 5].map(i => boule(i % 2 ? VITRAIL : 0xffd36a, [sin(i * PI / 3) * .068, 1.17 + cos(i * PI / 3) * .068,
       .335], [.032, .042, .022], [0, 0, -i * PI / 3], 12)), boule(0xff6a86, [0, 1.17, .345], [.032, .032, .025])], PEAU, [0, 0, .06], [-.05, 0, 0]);
     // tête : visage d'os, guimpe, voile
-    const t = grp(c, 'tete', [0, 1.62, .04]); aj(t, [boule(OS, [0, .19, .05], [.27, .29, .25]), peint(place(new T.SphereGeometry(1, 30, 14, 0, 2 * PI, 0, PI * .36),
-      [0, .19, .05], [.12, 0, 0], [.3, .325, .29]), 0xffffff), tore(OR, [0, .345, .075], .275, .014, [PI / 2 + .12, 0, 0]), boule(0xffffff, [0, -.09, .02],
-      [.27, .13, .24]), ...[1, -1].flatMap(s => [boule(0xf09ab4, [s * .185, .075, .218], [.045, .026, .015], [0, s * .7, 0]), goutte(0x58c8f0, [s * .115, .055, .29],
-      .023, .085)]), boule(0xf0d8d0, [0, .115, .3], [.022, .02, .02])], PEAU);
+    const t = grp(c, 'tete', [0, 1.62, .04]); t.scale.setScalar(1.24); aj(t, [peint(place(new T.SphereGeometry(1, 30, 14, 0, 2 * PI, 0, PI * .36),
+      [0, .19, .05], [.12, 0, 0], [.3, .325, .29]), 0xffffff), tore(OR, [0, .345, .075], .275, .014, [PI / 2 + .12, 0, 0]), boule(0xffffff, [0, -.1, -.01],
+      [.25, .1, .22])], PEAU);
+    // visage peint : grands yeux embués, larmes qui brillent, joues roses
+    const face = crane((x, y, z) => [x * .27, .19 + y * .29, .05 + z * .25], { K: 44, N: 30, coul: (x, y) => mixe(C(OS), C(0xd9c8f0), lisse(.2, -.9, y)) }); mailles(t,
+      { peau: [face] });
+    t.add(calque(face, [-.26, .26, -.09, .37], visage('choriste', { fen: [-.26, .26, -.09, .37], joues: { x: .165, y: .085, r: .055, c: '#f0608a' },
+      yeux: { x: .108, y: .19, l: .082, h: .098, iris: ['#3a2a8a', '#6fd6f0', '#d8f6ff'], cils: 2, penche: -.12, lourd: .22, trait: 1.1 },
+      sourcils: { x: .108, y: .3, l: .062, e: .016, c: '#6a5a9a', penche: -.3 },
+      dessus(x) { x.strokeStyle = '#c98aa8'; x.lineWidth = .006; x.lineCap = 'round'; x.beginPath(); x.moveTo(-.012, .118); x.quadraticCurveTo(0, .108, .012, .118); x.stroke();
+        for (const s of [-1, 1]) for (const [a, b, w] of [[.108, .065, .017], [.128, .028, .011]]) { const g = x.createLinearGradient(0, b - w, 0, b + w * 2.4);
+        g.addColorStop(0, '#d8f6ff'); g.addColorStop(1, '#58c8f0');
+        x.fillStyle = g; x.strokeStyle = '#2c6fae'; x.lineWidth = .004; x.beginPath(); x.moveTo(s * a, b + w * 2.4); x.quadraticCurveTo(s * a + w * 1.5, b, s * a, b - w);
+          x.quadraticCurveTo(s * a - w * 1.5, b, s * a, b + w * 2.4);
+        x.fill(); x.stroke(); } } }), { nom: 'visage', ec: .003, eclat: .34 }));
     aj(t, surface(48, 26, (u, v) => { const o = .95 - .25 * v, a = o + u * (2 * PI - 2 * o), R = (v < .35 ? .37 * pow(sin(min(1, v / .35) * PI / 2),
       .6) : .37 + (v - .35) * .42) * (1 + .05 * v * sin(a * 7)); return [sin(a) * R, .58 - v * 1.2 + .1 * pow(1 - v, 3), cos(a) * R * 1.02 - .06 - v * .1];
       }, (u, v) => min(u, 1 - u) < .03 || v > .965 ? C(OR) : mixe(NUIT, NUIT2, v), (u, v) => v * v * .8), tissu);
-    yeux(t, { x: .118, y: .185, z: .232, r: .1, globe: 0xd8f6ff, peau: 0xdcc6dc, h: .42, ferme: .24, tour: .4, haut: 1.12, eclat: .7, pupille: 0x3a1c4a });
     aj(t, [boule(0xb02850, [0, 0, 0], [.05, .058, .02]), boule(0x3a1030, [0, 0, .01], [.035, .042, .016])], PEAU, [0, .02, .275], [0, 0, 0], 'bouche').userData.sansTrait = true;
     // auréole gothique : éventail de tuyaux pointus derrière la tête
     const a = grp(t, 'aureole', [0, .2, -.26]); for (let i = 0; i < 1; i++) aj(a, [-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap(j => tuyau(.62 - abs(j) * .055, .06,
       j % 2 ? OR : ETAIN, .13).map(q => place(place(q, [0, .26, 0]), [0, 0, -.02 * abs(j)], [0, 0, -j * .36]))).concat([tore(OR, [0, 0, 0], .44, .03, [0, 0, 0],
-      PI * 1.12).rotateZ(-.19)]), METAL);
+      PI * 1.12).rotateZ(-.19)]), METAL); a.scale.setScalar(.84);
     // bras aux manches en pavillon, mains jointes au repos
     for (const s of [1, -1]) {
       const b = grp(c, 'bras' + (s > 0 ? 'G' : 'D'), [s * .27, 1.36, .02]), m = grp(b, 'avant' + (s > 0 ? 'G' : 'D'), [0, -.34, .02]);
@@ -100,16 +111,19 @@ export function animer(g, t, te, etat, id) {
     n.corps.rotation.set(-prep * .2 + coup * .32 + v * .14, m * sin(t * 2.6) * .1, 0); n.corps.position.y = .34 - v * .24;
       n.robe.scale.set(1 + v * .3 + coup * .08, 1 - v * .34 + prep * .05, 1 + v * .3 + coup * .08); n.robe.rotation.y = sin(t * .8) * .08;
     n.jupon.rotation.y = t * .35 * 1; n.jupon.scale.set(1 + prep * .12 + c * .15, (1 + .06 * sin(t * 3.4)) * (1 + c * .25) * (1 - v * .85), 1 + prep * .12 + c * .15);
-    n.tete.position.set(0, 1.62 - v * .5, .04 + v * .1); n.tete.rotation.set(-prep * .4 + coup * .02 + v * .5 - h * .35 + c * .2 + r * .03,
+    n.tete.position.set(0, 1.62 - v * .5, .04 + v * .1); n.tete.rotation.set(-prep * .4 + coup * .02 + v * .2 - h * .35 + c * .2 + r * .03,
       sin(t * .7) * .13 * vie * (1 - coup - prep), sin(t * 1.2) * .06 * vie + h * .22 + v * .16);
     n.bouche.scale.set(.75 + chant * .3 + coup * .75 + c * .1, .45 + chant * .7 + coup * 1.7 + prep * .6 - v * .2 - c * .15, 1);
-    n.aureole.scale.setScalar(1 + prep * .16 + coup * .22 + c * (.14 + .04 * sin(t * 22)) - v * .16); n.aureole.rotation.set(-.1 - v * .5 + coup * .1, 0,
+    n.aureole.scale.setScalar(.84 + prep * .16 + coup * .22 + c * (.14 + .04 * sin(t * 22)) - v * .16); n.aureole.rotation.set(-.1 - v * .5 + coup * .1, 0,
       sin(t * .9) * .05 * vie + h * .25);
     for (const [k, s] of [['G', 1], ['D', -1]]) {
       const ou = max(prep, coup * .9, c * .7, h * .8), bas = v; n['bras' + k].position.set(s * .27, 1.36 - v * .46, .02);
         n['bras' + k].rotation.set(-.5 - prep * 1.35 - coup * .75 - c * .35 + bas * .1 - m * .1, 0, s * (.12 + ou * 1.0 + bas * .1));
         n['avant' + k].rotation.set(-1.25 + ou * .85 + r * .03 + bas * .4, 0, -s * (.8 - ou * .95 - bas * .1));
     }
+    const b = (t + 1.1) % 4.1; expression(n,
+      etat === 'vaincu' ? (te < .3 ? 'douleur' : 'vaincu') : etat === 'touche' ? 'douleur' : etat === 'attaque' || etat === 'charge' ? 'volonte'
+      : b < .13 || chant > .82 ? 'cligne' : 'calme');
     propage(n.son, elan, 3, 1.6);
   } else {
     // respire comme un soufflet, tuyaux frémissants ; attaque : ailes dressées, bond, griffes abattues ; vaincu : couchée comme un chien triste
