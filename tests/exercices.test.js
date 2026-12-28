@@ -14,10 +14,10 @@ test('chaque mesure de chaque main est complète, et les mains ont le même nomb
   }
 });
 
-test('10 échauffements avec doigtés, 15 lectures de 2 ou 3 mesures, identifiants uniques', () => {
-  assert.equal(E.ECHAUFFEMENT.length, 10);
-  assert.equal(E.LECTURE.length, 15);
-  assert.equal(new Set(E.TOUS.map(e => e.id)).size, 25);
+test('20 échauffements avec doigtés, 30 lectures de 2 ou 3 mesures, identifiants uniques', () => {
+  assert.equal(E.ECHAUFFEMENT.length, 20);
+  assert.equal(E.LECTURE.length, 30);
+  assert.equal(new Set(E.TOUS.map(e => e.id)).size, 50);
   for (const ex of E.LECTURE) assert.ok([2, 3].includes(E.lire(ex.droite || ex.gauche).length), ex.id);
   for (const ex of E.ECHAUFFEMENT) for (const m of ['droite', 'gauche'])
     for (const n of E.lire(ex[m]).flat()) assert.ok(n.doigt >= 1 && n.doigt <= 5, ex.id);
@@ -29,7 +29,7 @@ test('échauffement : doigtés jouables (le même doigt ne change pas de touche 
       const a = mesure[i - 1], b = mesure[i], dm = b.midis[0] - a.midis[0], dd = (b.doigt - a.doigt) * (main === 'droite' ? 1 : -1);
       if (dm === 0) { assert.equal(Math.abs(dd), 0, ex.id); continue; }
       const passage = a.doigt === 1 || b.doigt === 1;
-      assert.ok(Math.sign(dm) === Math.sign(dd) || (ex.id === 'e9' && passage), `${ex.id} ${main} note ${i}`);
+      assert.ok(Math.sign(dm) === Math.sign(dd) || (ex.passage && passage), `${ex.id} ${main} note ${i}`);
     }
   }
 });
@@ -53,7 +53,7 @@ test('progression : 50, 75 puis 100 %, et seulement alors l’exercice suivant',
   assert.ok(E.termine(p, a.id)); assert.ok(E.estOuvert(p, b)); assert.ok(!E.estOuvert(p, E.ECHAUFFEMENT[2]));
   assert.equal(E.aFaire(p, E.ECHAUFFEMENT), b);
   assert.equal(E.valider(p, a.id, 0), p, 'rejouer ne change rien');
-  assert.equal(E.suivant(E.ECHAUFFEMENT[9]), null);
+  assert.equal(E.suivant(E.ECHAUFFEMENT[19]), null);
 });
 
 test('progression enregistrée abîmée : on repart de zéro sans planter', () => {
@@ -63,4 +63,15 @@ test('progression enregistrée abîmée : on repart de zéro sans planter', () =
 
 test('tempo des paliers', () => {
   assert.deepEqual([0, 1, 2].map(i => E.bpmPalier({ tempo: 100 }, i)), [50, 75, 100]);
+});
+
+test('gammes : les bonnes altérations, et les deux mains à distance d’octaves', () => {
+  const notes = (id, main) => E.lire(E.TOUS.find(e => e.id === id)[main])[0].map(n => n.noms[0]).join(' ');
+  assert.equal(notes('e15', 'droite'), 'G4 A4 B4 C5 D5 E5 F#5 G5');
+  assert.equal(notes('e16', 'gauche'), 'F2 G2 A2 Bb2 C3 D3 E3 F3');
+  assert.equal(notes('e17', 'droite'), 'A3 B3 C4 D4 E4 F4 G#4 A4');
+  for (const ex of E.ECHAUFFEMENT) {
+    const g = E.lire(ex.gauche).flat();
+    E.lire(ex.droite).flat().forEach((n, i) => assert.equal((n.midis[0] - g[i].midis[0]) % 12, 0, ex.id));
+  }
 });

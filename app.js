@@ -7,7 +7,7 @@ const E = window.Exercices, VF = window.Vex.Flow;
 const $ = id => document.getElementById(id);
 const NOMS_FR = { C: 'Do', D: 'Ré', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 const COULEUR_AIDE = '#1d4a3f';
-const DIESES = { C: 0, G: 1, D: 2 }; // par armure
+const ARMURE = { C: 0, G: 1, D: 2, F: 1, Eb: 3 }; // nombre d'altérations à la clé
 
 // ---------- Enregistrement sur l'appareil ----------
 function charger(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
@@ -34,7 +34,7 @@ function afficherAccueil() {
   const finis = E.TOUS.filter(e => E.termine(prog, e.id)).length;
   $('bilan').textContent = finis === 0
     ? 'Joue chaque exercice à 50 %, puis 75 %, puis 100 % du tempo. Une fois réussi, tu passes au suivant.'
-    : finis === E.TOUS.length ? 'Les 25 exercices sont réussis. Reprends ceux que tu veux entretenir.'
+    : finis === E.TOUS.length ? `Les ${E.TOUS.length} exercices sont réussis. Reprends ceux que tu veux entretenir.`
     : `${finis} exercice${finis > 1 ? 's' : ''} réussi${finis > 1 ? 's' : ''} sur ${E.TOUS.length}.`;
 
   const prochain = E.aFaire(prog, E.ECHAUFFEMENT) || E.aFaire(prog, E.LECTURE) || E.ECHAUFFEMENT[0];
@@ -106,7 +106,8 @@ function ecrireAides(c, note, n, main) {
 
 // Relie les croches et doubles qui se suivent dans un même groupe de temps
 function ligaturer(notes, donnees) {
-  const taille = { '4/4': 2, '3/4': 3, '6/8': 1.5, '3/8': 1.5 }[ex.mesure], paquets = [];
+  const doubles = donnees.some(n => n.noms.length && n.long < 0.5); // avec des doubles croches : un groupe par temps
+  const taille = /\/8$/.test(ex.mesure) ? 1.5 : doubles ? 1 : { '2/4': 2, '3/4': 3, '4/4': 2 }[ex.mesure], paquets = [];
   let courant = null, groupe = -1;
   donnees.forEach((n, i) => {
     if (!n.noms.length || n.long >= 1) { courant = null; return; }
@@ -134,14 +135,16 @@ function noteVF(n, main, seule) {
 function dessiner() {
   const zone = $('partition'); zone.textContent = ''; reperes = [];
   const mains = mainsJouees(), parties = mains.map(m => E.lire(ex[m])), info = E.infosMesure(ex);
-  const pixels = zone.clientWidth, echelle = pixels < 560 ? 0.88 : 1.1, largeur = pixels / echelle;
-  const marge = mains.length > 1 ? 26 : 12, utile = largeur - marge - 12;
-  const nb = parties[0].length;
+  const nb = parties[0].length, marge = mains.length > 1 ? 26 : 12, debutLigne = 50 + ARMURE[ex.armure] * 12;
 
-  // Largeur minimale de chaque mesure, puis répartition en lignes
-  const debutLigne = 50 + DIESES[ex.armure] * 12;
-  const mini = Array.from({ length: nb }, (_, i) => 26 + Math.max(...parties.map(p =>
-    p[i].reduce((s, n) => s + Math.max(options.noms ? 30 : 22, 17 + 11 * n.long), 0))));
+  // Largeur minimale de chaque mesure (départs des deux mains réunis), puis répartition en lignes
+  const mini = Array.from({ length: nb }, (_, i) => {
+    const departs = [...new Set(parties.flatMap(p => p[i].map(n => n.debut)))].sort((a, b) => a - b).concat((i + 1) * info.long);
+    return 26 + departs.slice(1).reduce((s, t, k) => s + Math.max(options.noms ? 30 : 21, 17 + 11 * (t - departs[k])), 0);
+  });
+  const pixels = zone.clientWidth, besoin = marge + 12 + debutLigne + Math.max(mini[0] + 28, ...mini);
+  const echelle = Math.min(pixels < 560 ? 0.88 : 1.1, Math.max(0.62, pixels / besoin)), largeur = pixels / echelle;
+  const utile = largeur - marge - 12;
   const lignes = [];
   mini.forEach((w, i) => {
     const l = lignes[lignes.length - 1], tete = debutLigne + (i === 0 ? 28 : 0);
