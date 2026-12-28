@@ -7,16 +7,18 @@ const E = window.Exercices, VF = window.Vex.Flow;
 const $ = id => document.getElementById(id);
 const NOMS_FR = { C: 'Do', D: 'Ré', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 const COULEUR_AIDE = '#1d4a3f';
-const ARMURE = { C: 0, G: 1, D: 2, F: 1, Eb: 3 }; // nombre d'altérations à la clé
+const ARMURE = { C: 0, G: 1, D: 2, A: 3, E: 4, F: 1, Bb: 2, Eb: 3, Ab: 4 }; // nombre d'altérations à la clé
 
 // ---------- Enregistrement sur l'appareil ----------
 function charger(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
 function garder(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) { /* navigation privée */ } }
 
 let prog = E.lireProgression(charger('coach-exercices'));
-const options = { clic: true, doigts: true, noms: false, main: 'deux' };
+const options = { clic: true, doigts: true, noms: false, main: 'deux', groupe: 'debutant', type: 'echauffement' };
 try { Object.assign(options, JSON.parse(charger('coach-options')) || {}); } catch (e) { /* valeurs par défaut */ }
 if (!['deux', 'droite', 'gauche'].includes(options.main)) options.main = 'deux';
+if (!E.GROUPES.some(g => g.id === options.groupe)) options.groupe = 'debutant';
+if (options.type !== 'lecture') options.type = 'echauffement';
 function garderProg() { garder('coach-exercices', JSON.stringify(prog)); }
 function garderOptions() { garder('coach-options', JSON.stringify({ ...options, noms: false })); } // les noms restent cachés par défaut
 
@@ -30,29 +32,47 @@ function creer(balise, classe, texte) {
   return el;
 }
 
-function afficherAccueil() {
-  const finis = E.TOUS.filter(e => E.termine(prog, e.id)).length;
-  $('bilan').textContent = finis === 0
-    ? 'Joue chaque exercice à 50 %, puis 75 %, puis 100 % du tempo. Une fois réussi, tu passes au suivant.'
-    : finis === E.TOUS.length ? `Les ${E.TOUS.length} exercices sont réussis. Reprends ceux que tu veux entretenir.`
-    : `${finis} exercice${finis > 1 ? 's' : ''} réussi${finis > 1 ? 's' : ''} sur ${E.TOUS.length}.`;
+const TYPES = [['echauffement', 'Échauffement', 'Des formules courtes pour délier les doigts, une main ou les deux.'],
+  ['lecture', 'Lecture', 'Deux ou trois mesures à déchiffrer, sans le nom des notes.']];
 
-  const prochain = E.aFaire(prog, E.ECHAUFFEMENT) || E.aFaire(prog, E.LECTURE) || E.ECHAUFFEMENT[0];
-  $('continuer').textContent = `${Object.keys(prog.valides).length ? 'Continuer' : 'Commencer'} : ${prochain.titre}`;
+function choix(zone, valeurs, actuel, action) {
+  zone.replaceChildren(...valeurs.map(([v, nom]) => {
+    const b = creer('button', '', nom); b.setAttribute('aria-pressed', v === actuel);
+    b.onclick = () => { action(v); garderOptions(); zone.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); };
+    return b;
+  }));
+}
+
+function afficherAccueil() {
+  const groupe = E.GROUPES.find(g => g.id === options.groupe);
+  const duGroupe = [...E.liste('echauffement', groupe.id), ...E.liste('lecture', groupe.id)];
+  const compte = l => l.filter(e => E.termine(prog, e.id)).length;
+  const finis = compte(duGroupe), commence = duGroupe.some(e => E.reussis(prog, e.id));
+  $('bilan').textContent = compte(E.TOUS) === 0
+    ? 'Joue chaque exercice à 50 %, puis 75 %, puis 100 % du tempo. Une fois réussi, tu passes au suivant.'
+    : `Niveau ${groupe.nom.toLowerCase()} : ${finis} exercice${finis > 1 ? 's' : ''} réussi${finis > 1 ? 's' : ''} sur ${duGroupe.length}.`;
+
+  choix($('choix-groupe'), E.GROUPES.map(g => [g.id, g.nom]), groupe.id, v => { options.groupe = v; afficherAccueil(); });
+  choix($('choix-type'), TYPES, options.type, v => { options.type = v; afficherAccueil(); });
+
+  const liste = E.liste(options.type, groupe.id);
+  const prochain = E.aFaire(prog, liste) || E.aFaire(prog, duGroupe) || liste[0];
+  $('continuer').textContent = `${commence ? 'Continuer' : 'Commencer'} : ${prochain.titre}`;
   $('continuer').onclick = () => { location.hash = prochain.id; };
 
   const clavier = $('clavier'); clavier.textContent = '';
-  clavier.setAttribute('aria-label', `${finis} exercices réussis sur ${E.TOUS.length}`);
-  E.TOUS.forEach((e, i) => {
+  clavier.setAttribute('aria-label', `${finis} exercices réussis sur ${duGroupe.length}`);
+  duGroupe.forEach((e, i) => {
     const rang = i % 7; // Do Ré Mi Fa Sol La Si : pas de touche noire avant Do ni avant Fa
     const t = creer('div', 'touche' + (rang !== 0 && rang !== 3 ? ' noire' : ''));
     t.style.setProperty('--plein', `${E.reussis(prog, e.id) / E.PALIERS.length * 100}%`);
     clavier.append(t);
   });
 
-  for (const [id, liste] of [['liste-echauffement', E.ECHAUFFEMENT], ['liste-lecture', E.LECTURE]]) {
-    const ol = $(id); ol.textContent = '';
-    liste.forEach((e, i) => {
+  $('intro-type').textContent = TYPES.find(t => t[0] === options.type)[2];
+  $('liste').replaceChildren(...groupe.niveaux.flatMap(niveau => {
+    const ici = liste.filter(e => e.niveau === niveau), ol = creer('ol', 'liste');
+    ici.forEach(e => {
       const ouvert = E.estOuvert(prog, e), n = E.reussis(prog, e.id);
       const ligne = creer(ouvert ? 'a' : 'div', ouvert ? '' : 'ferme');
       if (ouvert) ligne.href = '#' + e.id;
@@ -60,10 +80,11 @@ function afficherAccueil() {
       if (e.source) nom.append(creer('small', '', e.source));
       const etat = E.termine(prog, e.id) ? ['fini', 'Réussi'] : !ouvert ? ['', 'Verrouillé']
         : n > 0 ? ['encours', `${E.PALIERS[n]} % à faire`] : ['encours', 'À commencer'];
-      ligne.append(creer('span', 'num', i + 1), nom, creer('span', 'etat ' + etat[0], etat[1]));
-      const li = creer('li'); li.append(ligne); ol.append(li);
+      ligne.append(creer('span', 'num', liste.indexOf(e) + 1), nom, creer('span', 'etat ' + etat[0], etat[1]));
+      const li = creer('li'); li.id = 'ligne-' + e.id; li.append(ligne); ol.append(li);
     });
-  }
+    return [creer('h2', '', `Niveau ${niveau}`), ol];
+  }));
   $('tout-ouvrir').checked = prog.toutOuvert;
 }
 
@@ -89,7 +110,8 @@ function clef(main) { return main === 'gauche' ? 'bass' : 'treble'; }
 // Doigté et nom : au-dessus à droite, au-dessous à gauche, hors de la hampe et de la ligature
 function ecrireAides(c, note, n, main) {
   const textes = [];
-  if (options.doigts && n.doigt) textes.push([String(n.doigt), 16, 700]);
+  // accord : un doigt par ligne, dans l'ordre des notes sur la portée
+  if (options.doigts) (main === 'gauche' ? [...n.doigts].reverse() : n.doigts).forEach(d => textes.push([String(d), 16, 700]));
   if (options.noms) textes.push([n.noms.map(x => NOMS_FR[x[0]] + x.slice(1, -1).replace('#', '♯').replace('b', '♭')).join(' '), 13, 600]);
   if (!n.noms.length || !textes.length) return;
   const ys = [...note.getYs()], bas = main === 'gauche', portee = note.getStave();
@@ -151,8 +173,14 @@ function dessiner() {
     if (l && l.w + w <= utile) { l.w += w; l.m.push(i); } else lignes.push({ w: tete + w, m: [i], tete });
   });
 
-  const aides = (options.doigts && ex.type === 'echauffement' ? 1 : 0) + (options.noms ? 1 : 0);
-  const haut = 26 + aides * 16, ecart = 104, hLigne = haut + (mains.length > 1 ? ecart : 0) + 100 + (mains.includes('gauche') ? aides * 16 : 0);
+  const aides = (options.doigts ? Math.max(...parties.flat(2).map(n => n.doigts.length)) : 0) + (options.noms ? 1 : 0);
+  // Place pour les lignes supplémentaires : environ 3 px par demi-ton hors de la portée
+  const hauteurs = k => parties[k].flat().flatMap(n => n.midis), bas = mains[mains.length - 1];
+  const dessus = Math.max(0, Math.max(...hauteurs(0)) - (mains[0] === 'droite' ? 76 : 57)) * 3;
+  const dessous = Math.max(0, (bas === 'gauche' ? 43 : 62) - Math.min(...hauteurs(mains.length - 1))) * 3;
+  const haut = 26 + aides * 16 + dessus;
+  const ecart = 104 + (mains.length > 1 ? Math.max(0, Math.max(...hauteurs(1)) - 62) * 6 : 0); // main gauche aiguë : portées écartées
+  const hLigne = haut + (mains.length > 1 ? ecart : 0) + 100 + dessous + (bas === 'gauche' ? aides * 16 : 0);
   const rendu = new VF.Renderer(zone, VF.Renderer.Backends.SVG);
   rendu.resize(pixels, (hLigne * lignes.length) * echelle);
   const c = rendu.getContext(); c.scale(echelle, echelle);
@@ -315,8 +343,9 @@ function demander() { // pas de micro : c'est le pianiste qui juge
 }
 
 function feliciter() {
-  const suite = E.suivant(ex);
-  const cible = suite || (ex.type === 'echauffement' ? E.aFaire(prog, E.LECTURE) : E.aFaire(prog, E.ECHAUFFEMENT));
+  const suite = E.suivant(ex), autre = ex.type === 'lecture' ? 'echauffement' : 'lecture';
+  const apres = E.GROUPES[E.GROUPES.findIndex(g => g.id === ex.groupe) + 1]; // série finie : l'autre série du groupe, sinon le groupe suivant
+  const cible = suite || E.aFaire(prog, E.liste(autre, ex.groupe)) || (apres && E.aFaire(prog, E.liste(ex.type, apres.id)));
   dire(suite ? 'Réussi à 100 %. Exercice suivant débloqué.' : 'Réussi à 100 %. Tu as fini cette série.');
   const rester = bouton('Rejouer', 'second', () => lancer('jouer'));
   const aller = cible ? bouton(suite ? 'Exercice suivant' : cible.titre, 'large', () => { location.hash = cible.id; })
@@ -348,10 +377,11 @@ for (const [id, cle] of [['opt-clic', 'clic'], ['opt-doigts', 'doigts'], ['opt-n
   $(id).onchange = ev => { options[cle] = ev.target.checked; garderOptions(); redessiner(); };
 
 function ouvrir(e) {
+  options.groupe = e.groupe; options.type = e.type; garderOptions(); // au retour, la liste se rouvre au même endroit
   ex = e; palier = Math.min(E.reussis(prog, e.id), E.PALIERS.length - 1); options.noms = false;
   $('accueil').hidden = true; $('exercice').hidden = false;
   $('titre').textContent = e.titre;
-  $('source').textContent = e.source || ''; $('source').hidden = !e.source;
+  $('source').textContent = `Niveau ${e.niveau}` + (e.source ? `, ${e.source}` : '');
   $('consigne').textContent = e.but || e.depart;
   $('ligne-doigts').hidden = e.type !== 'echauffement';
   $('opt-clic').checked = options.clic; $('opt-doigts').checked = options.doigts; $('opt-noms').checked = false;
@@ -364,8 +394,9 @@ function naviguer() {
   arreter();
   const e = E.TOUS.find(x => x.id === location.hash.slice(1));
   if (e && E.estOuvert(prog, e)) return ouvrir(e);
-  ex = null; $('exercice').hidden = true; $('accueil').hidden = false; document.title = 'Coach Piano';
+  const quitte = ex; ex = null; $('exercice').hidden = true; $('accueil').hidden = false; document.title = 'Coach Piano';
   afficherAccueil(); scrollTo(0, 0);
+  if (quitte) $('ligne-' + quitte.id).scrollIntoView({ block: 'center' });
 }
 addEventListener('hashchange', naviguer);
 

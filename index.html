@@ -19,16 +19,12 @@
     <div id="clavier" class="clavier" role="img"></div>
   </header>
   <main class="colonne">
-    <section>
-      <h2>Échauffement</h2>
-      <p class="intro">Des formules courtes pour délier les doigts, une main ou les deux.</p>
-      <ol id="liste-echauffement" class="liste"></ol>
-    </section>
-    <section>
-      <h2>Lecture de partitions</h2>
-      <p class="intro">Deux ou trois mesures d'un vrai morceau, à déchiffrer sans aide.</p>
-      <ol id="liste-lecture" class="liste"></ol>
-    </section>
+    <nav class="filtres" aria-label="Choix des exercices">
+      <div id="choix-groupe" class="choix" role="group" aria-label="Niveau"></div>
+      <div id="choix-type" class="choix" role="group" aria-label="Type d'exercice"></div>
+    </nav>
+    <p id="intro-type" class="intro"></p>
+    <div id="liste"></div>
     <footer>
       <label class="option"><input type="checkbox" id="tout-ouvrir"> Ouvrir tous les exercices sans suivre l'ordre</label>
       <button id="effacer" class="lien">Effacer ma progression</button>
@@ -64,6 +60,7 @@
 </div>
 
 <script src="vendor/vexflow-bravura.js"></script>
+<script src="lectures.js"></script>
 <script src="exercices.js"></script>
 <script src="app.js"></script>
 </body>
