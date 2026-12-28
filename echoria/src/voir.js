@@ -8,7 +8,7 @@ import { U } from './decor.js';
 const q = new URLSearchParams(location.search), n = (k, d) => q.has(k) ? +q.get(k) : d, v3 = (k, d) => q.has(k) ? q.get(k).split(',').map(Number) : d;
 const R = creerRendu(document.getElementById('c')); U.uT.value = n('t', 1.2);
 if (q.has('lior')) { // voir.html?lior=repos&te=.4&angle=0&mine=joie
-  const { creerLior } = await import('./perso/lior.js'), l = await creerLior(n('style', 1)); R.s.background = new T.Color(0x6d7bb0); R.s.add(new T.HemisphereLight(0xc8c6ff, 0x5a4660, 1.7), l.groupe);
+  const { creerLior } = await import('./perso/lior.js'), l = await creerLior(n('demarche', 0)); R.s.background = new T.Color(0x6d7bb0); R.s.add(new T.HemisphereLight(0xc8c6ff, 0x5a4660, 1.7), l.groupe);
   const k = new T.DirectionalLight(0xffdcb0, 3); k.position.set(-4, 8, 8); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.normalBias = .03; const b = new T.DirectionalLight(0x8fa8ff, 1.6); b.position.set(6, 5, -7); R.s.add(k, b);
   if (q.has('v')) l.forcer(n('v', 0)); l.lever(n('leve', 0)); l.mine(q.get('mine') || 'calme'); for (let i = 0; i < 60; i++) l.maj(1 / 60); l.jouer(q.get('lior') || 'repos'); for (let i = 0; i < Math.round(n('te', .4) * 60); i++) l.maj(1 / 60); l.groupe.rotation.y = n('angle', 0); R.cam.fov = n('fov', 30); R.cam.updateProjectionMatrix();
   const y = n('y', 1.4), d = n('d', 6.6); R.cam.position.set(n('x', 0), y + n('h', .2), d); R.cam.lookAt(n('x', 0), y, 0);

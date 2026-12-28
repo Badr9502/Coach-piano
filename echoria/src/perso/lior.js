@@ -143,7 +143,23 @@ function corps() {
 
 // ---- la foulée : trajet de l'avant du pied par rapport au bassin. Au sol il recule exactement à la vitesse de marche, en l'air il suit ces points [temps, z, y, inclinaison]
 const VOLS = [[[.3, -.36, .13, .85], [.6, .1, .08, .2], [.85, .43, .07, -.28]], [[.22, -.66, .33, 1.5], [.48, -.2, .42, 1.3], [.74, .36, .3, .45], [.9, .5, .12, .02]], [[.22, -.78, .42, 1.75], [.48, -.2, .5, 1.45], [.74, .46, .4, .5], [.9, .6, .15, .02]]];
-const ALLURES = [{ L: 1.45, St: .6, zf: .45, fin: .75, pose: -.24, y: .99, amp: .014, x: .085, vol: VOLS[0] }, { L: 3.05, St: .3, zf: .42, fin: .95, pose: -.06, y: .945, amp: -.02, x: .06, vol: VOLS[1] }, { L: 4.2, St: .235, zf: .46, fin: 1, pose: -.04, y: .925, amp: -.024, x: .05, vol: VOLS[2] }];
+const MARCHE = { L: 1.45, St: .6, zf: .45, fin: .75, pose: -.24, y: .99, amp: .014, x: .085, vol: VOLS[0] };
+// dix façons de courir : foulée L, part au sol St, pose zf, hauteur du bassin y, rebond amp, écart des pieds x, genou et talon (hauteur), buste penché, hanches, épaules, bras [avance, balancé], coude, écart des bras
+const COURSE = { nom: 'Actuelle', L: 3.05, St: .3, zf: .42, y: .945, amp: -.02, x: .06, genou: 1, talon: 1, penche: .2, hanche: .2, epaule: .26, bras: [.2, .82], coude: -1.5, ecart: .3, cote: 0 };
+export const DEMARCHES = [{},
+  { nom: 'Aventure', L: 3.3, St: .27, y: .925, amp: -.012, talon: .95, genou: .9, penche: .36, hanche: .26, epaule: .2, bras: [.42, .62], coude: -1.75, ecart: .38 },
+  { nom: 'Athlète', L: 3.5, St: .25, y: .96, amp: -.022, genou: 1.35, talon: 1.25, penche: .12, hanche: .16, epaule: .34, bras: [.12, 1.15], coude: -1.65, ecart: .24 },
+  { nom: 'Ninja', L: 2.7, St: .32, zf: .4, y: .88, amp: -.006, x: .05, genou: .8, talon: .85, penche: .62, hanche: .12, epaule: .05, bras: [1.0, .07], coude: -.1, ecart: .22 },
+  { nom: 'Trot léger', L: 2.3, St: .36, zf: .38, y: .965, amp: -.014, genou: .55, talon: .6, penche: .1, hanche: .14, epaule: .16, bras: [.1, .42], coude: -1.3, ecart: .3 },
+  { nom: 'Grandes foulées', L: 4.1, St: .22, zf: .46, y: .945, amp: -.036, genou: 1.2, talon: 1.1, penche: .22, hanche: .3, epaule: .34, bras: [.2, 1.0], coude: -1.15, ecart: .34 },
+  { nom: 'Main sur le chapeau', L: 3.05, St: .3, y: .94, amp: -.016, penche: .26, hanche: .2, epaule: .14, bras: [.25, .8], coude: -1.4, ecart: .36, chapeau: 1 },
+  { nom: 'Insouciante', L: 2.8, St: .31, zf: .4, y: .95, amp: -.02, x: .075, genou: .8, talon: 1.45, penche: .3, hanche: .3, epaule: .14, bras: [.55, .3], coude: -.35, ecart: -.35, cote: .06 },
+  { nom: 'Furtive', L: 2.5, St: .36, zf: .44, y: .82, amp: -.005, x: .08, genou: .7, talon: .6, penche: .55, hanche: .22, epaule: .2, bras: [-.1, .4], coude: -1.6, ecart: .42 },
+  { nom: 'Élégante', L: 3.3, St: .27, y: .96, amp: -.008, x: .04, genou: .75, talon: .7, penche: .06, hanche: .12, epaule: .1, bras: [.25, .34], coude: -.7, ecart: .26 }];
+function allures(D) {
+  const vol = (V, z) => V.map(([t, a, y, i], k) => [t, a * z, y * (k < 2 ? D.talon : D.genou), k < 2 ? i * mel(1, D.talon, .5) : i]);
+  return [MARCHE, { L: D.L, St: D.St, zf: D.zf, fin: .95, pose: -.06, y: D.y, amp: D.amp, x: D.x, vol: vol(VOLS[1], 1) }, { L: D.L * 1.377, St: D.St * .783, zf: D.zf + .04, fin: 1, pose: -.04, y: D.y - .02, amp: D.amp * 1.2, x: D.x - .01, vol: vol(VOLS[2], 1) }];
+}
 function pied(A, u) {
   u -= Math.floor(u); const { L, St, zf, fin, pose } = A; let z, y = 0, i;
   if (u < St) { const k = u / St; z = zf - L * u; i = pose * (1 - liss(0, .22, k)) + fin * pow(liss(.4, 1.25, k) / liss(.4, 1.25, 1), 1.2); }
@@ -153,7 +169,8 @@ function pied(A, u) {
 }
 
 // ---- assemblage et animation
-export async function creerLior() {
+export async function creerLior(demarche = 0) {
+  const D = { ...COURSE, ...DEMARCHES[demarche] }, AL = allures(D);
   const groupe = new T.Group, os = {}, B = OS.map(([n, p, x, y, z]) => { const b = new T.Bone; b.name = n; os[n] = b; const q = p ? OS[NO[p]] : [0, 0, 0, 0, 0]; b.position.set(x - q[2], y - q[3], z - q[4]); if (p) os[p].add(b); return b; });
   const mat = (x = {}) => new T.MeshStandardMaterial({ roughness: .85, ...x }), tissu = mat({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }), peau = new T.SkinnedMesh(corps(), tissu); peau.add(os.bassin); groupe.add(peau); groupe.updateMatrixWorld(true); peau.bind(new T.Skeleton(B)); peau.castShadow = peau.receiveShadow = true; peau.frustumCulled = false;
   const textures = Object.fromEntries(Object.entries(MINES).map(([k, v]) => [k, visage(v)])), t = new T.Group; t.name = 'visage'; t.scale.setScalar(.17); t.position.set(0, .165, .006); os.tete.add(t);
@@ -174,14 +191,14 @@ export async function creerLior() {
     const p = groupe.position, r = groupe.rotation.y; let d = 0, dr = 0; if (der.ok && dt > 0) { d = Math.hypot(p.x - der.x, p.z - der.z); if (d > 1.2) d = 0; dr = atan2(sin(r - der.r), cos(r - der.r)); } der.x = p.x; der.z = p.z; der.r = r; der.ok = true;
     if (dt > 0) { v += (d / dt - v) * (1 - exp(-dt * 14)); tour += (max(-6, min(6, dr / dt)) - tour) * (1 - exp(-dt * 9)); }
     if (os.vitesseForcee != null) { v = os.vitesseForcee; d = v * dt; }
-    const m = liss(.15, 1.3, v), c = liss(2.0, 4.4, v), s = liss(6, 8.2, v); const mix = f => mel(mel(f(ALLURES[0]), f(ALLURES[1]), c), f(ALLURES[2]), s), foulee = mix(A => A.L); ph += d * 2 * PI / foulee;
+    const m = liss(.15, 1.3, v), c = liss(2.0, 4.4, v), s = liss(6, 8.2, v); const mix = f => mel(mel(f(AL[0]), f(AL[1]), c), f(AL[2]), s), foulee = mix(A => A.L); ph += d * 2 * PI / foulee;
     const respire = sin(temps * 1.9), i = 1 - m, att = cours === 'attaque' ? 1 : 0; geste += (att - geste) * (1 - exp(-dt * (att ? 24 : 9))); leve += ((but ? 1 : 0) - leve) * (1 - exp(-dt * 9)); chute += ((cours === 'vaincu' ? 1 : 0) - chute) * (1 - exp(-dt * 5));
     const touche = cours === 'touche' ? sin(min(1, te / .6) * PI) : 0, g = geste, k = cours === 'attaque' || geste > .02 ? te / .9 : 1, coup = g * cle(k, [[0, 0], [.28, -1], [.46, 1.15], [.7, 1], [1, .2]]);
     // tronc : penché dans la course, à l'opposé des hanches
-    const sw = cos(ph), incl = c * .2 + m * .04 + s * .12, vir = max(-.22, min(.22, -tour * .05)) * m;
-    R('bassin', incl * .45 + touche * -.12 + chute * .15, m * -sw * mel(.1, .2, c) + g * coup * -.25, vir + m * sin(ph) * .035 + i * .03); R('ventre', incl * .3 + chute * .3 - touche * .15, m * sw * .12 + coup * .22, -i * .03); R('buste', incl * .3 + .015 * respire * i + chute * .35 - touche * .2 - leve * .1, m * sw * mel(.12, .26, c) + coup * .4, -i * .02); R('cou', -incl * .5 + chute * .2); R('tete', -incl * .42 + .02 * sin(temps * 1.1) * i + chute * .35 + touche * .25 - leve * .1, -m * sw * .14 + i * .07 * sin(temps * .55) - coup * .45 + max(-.3, min(.3, tour * .07)), -vir * .6 + i * .035);
+    const sw = cos(ph), incl = c * D.penche + m * .04 + s * .12, vir = max(-.22, min(.22, -tour * .05)) * m;
+    R('bassin', incl * .45 + touche * -.12 + chute * .15, m * -sw * mel(.1, D.hanche, c) + g * coup * -.25, vir + m * sin(ph) * (.035 + c * D.cote) + i * .03); R('ventre', incl * .3 + chute * .3 - touche * .15, m * sw * .12 + coup * .22, -i * .03); R('buste', incl * .3 + .015 * respire * i + chute * .35 - touche * .2 - leve * .1, m * sw * mel(.12, D.epaule, c) + coup * .4, -i * .02); R('cou', -incl * .5 + chute * .2); R('tete', -incl * .42 + .02 * sin(temps * 1.1) * i + chute * .35 + touche * .25 - leve * .1, -m * sw * .14 + i * .07 * sin(temps * .55) - coup * .45 + max(-.3, min(.3, tour * .07)), -vir * .6 + i * .035);
     // bras
-    for (const [cc, sg, o] of [['G', 1, 0], ['D', -1, PI]]) { const a = ph + o, b = cos(a); let x = mel(.03 + .02 * respire, mel(b * .42, .2 + b * .82, c), m), y = 0, z = -sg * mel(.42 + .015 * respire, mel(.44, .3, c), m), e = mel(-.22, mel(-.3 - .12 * b, -1.5 + .3 * b, c), m), ez = 0; x += leve * (cc === 'D' ? -2.35 : -1.5); e += leve * (cc === 'D' ? -.1 : -.35); z += -sg * leve * -.35; if (cc === 'D') { x += g * cle(k, [[0, -.6], [.28, -2.7], [.46, -.7], [.7, -.35], [1, 0]]); e += g * cle(k, [[0, -.4], [.28, -.95], [.46, -.05], [1, 0]]); z += g * cle(k, [[0, 0], [.28, -.25], [.46, .35], [1, 0]]); } else { x += g * .55; e -= g * .7; } x -= touche * .7; e -= touche * .7; x = mel(x, -.35, chute); e = mel(e, -.5, chute); R(`bras${cc}`, x, y, z); R(`avant${cc}`, e, 0, sg * -.1 * i + ez); R(`main${cc}`, -.08 - .1 * m, 0, 0); }
+    for (const [cc, sg, o] of [['G', 1, 0], ['D', -1, PI]]) { const a = ph + o, b = cos(a); let x = mel(.03 + .02 * respire, mel(b * .42, D.bras[0] + b * D.bras[1], c), m), y = 0, z = -sg * mel(.42 + .015 * respire, mel(.44, D.ecart, c), m), e = mel(-.22, mel(-.3 - .12 * b, D.coude + .3 * b * min(1, D.bras[1] * 1.6), c), m), ez = 0; if (D.chapeau && cc === 'G') { const q = c * m * (1 - g) * (1 - leve); x = mel(x, -1.56, q); y = -.45 * q; z = mel(z, .74, q); e = mel(e, -1.52, q); ez = -.38 * q; } x += leve * (cc === 'D' ? -2.35 : -1.5); e += leve * (cc === 'D' ? -.1 : -.35); z += -sg * leve * -.35; if (cc === 'D') { x += g * cle(k, [[0, -.6], [.28, -2.7], [.46, -.7], [.7, -.35], [1, 0]]); e += g * cle(k, [[0, -.4], [.28, -.95], [.46, -.05], [1, 0]]); z += g * cle(k, [[0, 0], [.28, -.25], [.46, .35], [1, 0]]); } else { x += g * .55; e -= g * .7; } x -= touche * .7; e -= touche * .7; x = mel(x, -.35, chute); e = mel(e, -.5, chute); R(`bras${cc}`, x, y, z); R(`avant${cc}`, e, 0, sg * -.1 * i + ez); R(`main${cc}`, -.08 - .1 * m, 0, 0); }
     // jambes : le pied suit la foulée, la cuisse et le genou en découlent ; à l'arrêt et au combat, poses directes
     const ang = {}, w = m * (1 - min(1, g)) * (1 - chute), u0 = ph / (2 * PI) - .03, St = mix(A => A.St), haut = mix(A => A.y) + mix(A => A.amp) * cos(4 * PI * (u0 - St / 2)); os.bassin.position.set(0, haut, 0); qi.copy(os.bassin.quaternion).invert();
     for (const [cc, sg, o] of [['G', 1, 0], ['D', -1, .5]]) {
