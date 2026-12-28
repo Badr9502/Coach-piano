@@ -155,7 +155,7 @@ export class SceneCombat {
       this.#rafraichir();
     }
     this.F.forEach((a, k) => { if (!this.c.echos[k].ko && a.etat === 'vaincu') { a.etat = 'repos'; a.te = 0; } });
-    if (mort) await attendre(850);
+    if (mort) await attendre(this.c.ennemis.every(e => e.vaincu) ? 2250 : 850); // le dernier : on le regarde s'effacer
   }
   async #phase(e) { const a = this.A[e.i], j = this.j; j.son.phase(e.phase); this.vue('ennemis'); this.eclat('#fff'); this.secouer(1); a.phase(e.phase); a.jouer('charge'); j.son.effet('charge'); j.effets.onde(a.g.position.clone().add(V(0, .2, 0)), '#ff8a5a', 8, 1); await attendre(700); this.#cacher(true); await this.o.surPhase?.(e.phase, a); this.#cacher(false); this.bandeau(e.phase === 2 ? 'Phase Orchestre' : 'Phase Duel'); a.jouer('repos'); await attendre(900); this.vue('large'); }
   #cacher(v) { for (const n of [this.h.eq, this.h.fo, ...this.N.map(x => x.d)]) n.style.visibility = v ? 'hidden' : ''; }
