@@ -23,9 +23,18 @@ export class Exploration {
   #marques(rien) { this.M?.forEach(m => m.n.remove()); this.M = rien ? [] : this.points.filter(q => q.marque).map(q => ({ q, n: poser(el('div.repere.passe', {}, { html: icone('pointe', q.marque === true ? '#ffd24a' : q.marque) })) })); }
   agir() { const q = this.sous; if (!q) return; this.fermer(); q.quand(); }
   // caméra : cadrer quelqu'un qui parle, un lieu, ou suivre
-  cadrer(a, vers) { const p = this.tenu?.a === a ? this.tenu.p : a.g.position, d = V(vers.x - p.x, 0, vers.z - p.z); const loin = d.length(); if (loin < .1) d.set(0, 0, 1); d.normalize(); const h = a.haut, r = (1.35 * h + 1.7) * (innerWidth < innerHeight ? 1.45 : 1), c = V(d.z, 0, -d.x); this.plan = { p: p.clone().addScaledVector(d, r).addScaledVector(c, r * (loin < r + 1 ? .92 : .36)).add(V(0, h * .74 + .25, 0)), v: p.clone().add(V(0, h * .58 - r * (innerWidth < innerHeight ? .2 : .13), 0)), k: 3.4 }; { const q = this.plan.p, [x, z] = this.j.decor.bouger(q.x, q.z, .5); if (hypot(x - q.x, z - q.z) < 4) { q.x = x; q.z = z; } } const s = this.j.decor.sol(this.plan.p.x, this.plan.p.z) + .7; if (this.plan.p.y < s) this.plan.p.y = s; }
+  cadrer(a, vers) { const p = this.tenu?.a === a ? this.tenu.p : a.g.position, d = V(vers.x - p.x, 0, vers.z - p.z); const loin = d.length(); if (loin < .1) d.set(0, 0, 1); d.normalize(); const h = a.haut, r = (1.35 * h + 1.7) * (innerWidth < innerHeight ? 1.45 : 1), c = V(d.z, 0, -d.x); this.plan = { p: p.clone().addScaledVector(d, r).addScaledVector(c, r * (loin < r + 1 ? .92 : .36)).add(V(0, h * .74 + .25, 0)), v: p.clone().add(V(0, h * .58 - r * (innerWidth < innerHeight ? .2 : .13), 0)), k: 3.4, sujet: a }; { const q = this.plan.p, [x, z] = this.j.decor.bouger(q.x, q.z, .5); if (hypot(x - q.x, z - q.z) < 4) { q.x = x; q.z = z; } } const s = this.j.decor.sol(this.plan.p.x, this.plan.p.z) + .7; if (this.plan.p.y < s) this.plan.p.y = s; }
   montrer(p, v, k = 1.6) { this.plan = { p: V(...p), v: V(...v), k }; }
-  libre() { this.plan = null; this.tenu = null; }
+  libre() { this.plan = null; this.tenu = null; this.#degager(); }
+  // pendant un dialogue, un compagnon muet qui boucherait la vue s'efface ; il revient dès que la caméra le permet
+  #degager() {
+    const P = this.plan, c = P?.sujet && P.p, but = c && [P.sujet.g.position, this.p];
+    for (const a of this.j.echos) {
+      const q = a.g.position, r = .55 + a.haut * .42, gene = c && a !== P.sujet && (hypot(q.x - c.x, q.z - c.z) < r + 1.5 || but.some(b => {
+        const x = b.x - c.x, z = b.z - c.z, l = x * x + z * z || 1, u = min(1, max(0, ((q.x - c.x) * x + (q.z - c.z) * z) / l)); return u < .97 && hypot(c.x + x * u - q.x, c.z + z * u - q.z) < r; }));
+      if (gene) { a.g.visible = false; a.efface = true; } else if (a.efface) { a.g.visible = true; a.efface = false; }
+    }
+  }
   // un compagnon qui parle vient se placer devant Lior
   tenir(a) { const c = this.cap + .75, [x, z] = this.j.decor.bouger(this.p.x + sin(c) * 2.5, this.p.z + cos(c) * 2.5, .5); this.tenu = { a, p: V(x, this.j.decor.sol(x, z), z) }; }
   // une maison ou un gros tronc entre Lior et la caméra ? on compare deux tailles de passage : seuls les vrais obstacles changent, pas les rives ni les bords
@@ -48,7 +57,7 @@ export class Exploration {
     this.p.y += (j.decor.sol(this.p.x, this.p.z) - this.p.y) * (1 - exp(-dt * 16)); j.lior.g.position.copy(this.p); if (this.capVers) { this.cap = tourner(this.cap, atan2(this.capVers.x - this.p.x, this.capVers.z - this.p.z), 1 - exp(-dt * 7)); } j.lior.g.rotation.y = this.cap;
     j.echos.forEach((a, k) => { const [x, z] = this.tenu?.a === a ? [this.tenu.p.x, this.tenu.p.z] : this.#place(k), q = a.g.position, ex = x - q.x, ez = z - q.z, d = hypot(ex, ez); if (d > 14) { q.set(x, 0, z); } else if (d > .5 || (a.court && d > .16)) { a.court = true; const v = min(d, dt * (2.4 + d * 1.7)); q.x += ex / d * v; q.z += ez / d * v; a.g.rotation.y = tourner(a.g.rotation.y, atan2(ex, ez), 1 - exp(-dt * 9)); if (a.etat !== 'marche') a.jouer('marche'); } else { a.court = false; if (a.etat === 'marche') a.jouer('repos'); if (this.tenu?.a === a) a.g.rotation.y = tourner(a.g.rotation.y, atan2(this.p.x - q.x, this.p.z - q.z), 1 - exp(-dt * 6)); } q.y += (j.decor.sol(q.x, q.z) - q.y) * (1 - exp(-dt * 14)); });
     if (this.retour) { const r = exp(-dt * 7); this.lacet *= r; this.tangage = (this.tangage ?? 0) * r; if (abs(this.lacet) < .01) this.retour = false; } const [p, v] = this.plan ? [this.plan.p, this.plan.v] : this.#vue(), k = 1 - exp(-dt * (this.plan?.k ?? 6.2)); if (!this.plan && this.manche && !this.glisse && performance.now() - Math.max(this.appui ?? 0, this.tourne ?? 0) > 1500) this.lacet = atan2(sin(this.lacet - this.manche.dx * dt * .55 * this.vit), cos(this.lacet - this.manche.dx * dt * .55 * this.vit)); { const fv = 42 + 5 * (this.plan ? 0 : this.course ?? 0); if (abs(j.cam.fov - fv) > .02) { j.cam.fov += (fv - j.cam.fov) * (1 - exp(-dt * 6)); j.cam.updateProjectionMatrix(); } } j.cam.position.lerp(p, k); this.regard.lerp(v, k); j.cam.lookAt(this.regard.x, this.regard.y + sin(t * .6) * .02, this.regard.z);
-    if (this.actif) this.#chercher();
+    this.#degager(); if (this.actif) this.#chercher();
   }
   #chercher() {
     let pres, dm = 1e9; for (const q of this.points) { const d = hypot(q.x - this.p.x, q.z - this.p.z) + (q.rang ?? 0); if (d < (q.r ?? 2.6) + (q.rang ?? 0) && d < dm) { dm = d; pres = q; } }

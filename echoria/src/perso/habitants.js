@@ -5,6 +5,7 @@ import { T, C, mixe, lisse, grp, ruban, bosse } from '../formes.js';
 import { temps } from '../formes.js';
 import { grille, corps, meche, FEUILLE, boule, cyl, tore, boite, cone, fil, tour, plaque, etoile, mailles, crane, calotte, calque, visage, expression, cles, noms,
   humeur } from './echos2.js';
+import { formeTete, visageAnime, FENETRE } from './tetes.js';
 const { sin, cos, PI, max, min, abs, pow, sqrt, floor } = Math, D = 2 * PI;
 const OR = C(0xf0b445), ARGENT = C(0xcfd6e6), BOIS = C(0x9a5a30), BOISC = C(0xe0a865), EBENE = C(0x33202e), CREME = C(0xfff0d8), CUIR = C(0x9c5c34), CUIRF = C(0x5e3426),
   ROSE = '#ff8f86';
@@ -49,19 +50,17 @@ const notes = (x, y, z, c, k = 1) => [boule([.03 * k, .022 * k, .015], [x, y, z]
   6), meche([[x + .026 * k, y + .12 * k, z], [x + .06 * k, y + .09 * k, z], [x + .055 * k, y + .05 * k, z]], .012 * k, .006, c, c, { N: 6, K: 6 })];
 
 // ---------------------------------------------------------------- têtes
-const formeTete = ({ machoire = .3, joue = .3, nez = 1, menton = .3, long = 1, front = 0 } = {}) => (x, y, z) => {
-  const X = abs(x), av = max(0, z), b = lisse(.0, -1, y);
-  return [x * .212 * (1 - machoire * b + .13 * joue * bosse(X, y, .75, -.42, .35, .3)), y * (y < 0 ? .235 * long : .235 + .02 * front) - .012 * av * bosse(x, y, 0, -.2, .1,
-    .1) * nez,
-    z * .212 + av * (.034 * nez * bosse(x, y, 0, -.2, .085, .11) + .012 * nez * bosse(x, y, 0, -.05, .06, .2) - .012 * bosse(X, y, .4, .02, .22, .16) + .02 * joue * bosse(X, y,
-      .45, -.35, .25, .2) + .03 * menton * bosse(x, y, 0, -.85, .3, .2) + .012 * bosse(x, y, 0, -.5, .22, .12)) + (z < 0 ? z * .02 : 0)];
-};
 // ligne d'implantation : hauteur du bord des cheveux devant, sur les tempes, derrière
 const bordCheveux = (fr, te, ar) => a => cles(abs(a), [[0, fr], [.75, fr - .03], [1.2, te], [1.75, te - .1], [2.15, ar], [3.2, ar]]);
 // mèche qui glisse sur le crâne puis tombe : points [angle, hauteur, épaisseur au-dessus du crâne]
 const surCrane = (f, P) => P.map(([a, y, e]) => { const c = sqrt(max(0, 1 - y * y)), d = [sin(a) * c, y, cos(a) * c]; return f(...d).map((q, i) => q + d[i] * e); });
 const mecheT = (f, P, w, c0, c1, o = {}) => { const L = surCrane(f, P), m = L[L.length >> 1];
   return meche(L, w, o.e || .02, c0, c1, { dehors: [m[0], .05, m[2] + .02], N: 10, ...o }); };
+// mèches de nuque posées sur une calotte lisse, pour que les cheveux ne fassent pas casque
+const nuque = (f, c, bas = -.5, { n = 9, de = 1.75, l = .085 } = {}) => { const s = mixe(c, C(0x2a1a3e), .28), cl = c.clone().multiplyScalar(1.12), L = [];
+  for (const [m, h0, b, e] of [[n, .15, bas - .13, .026], [n - 1, .5, bas + .22, .036]]) for (let i = 0; i < m; i++) { const a = de + i / (m - 1) * (D - 2 * de), k = .05 * sin(i * 2.4 + m);
+    L.push(mecheT(f, [[a, h0, e * .5], [a, mixte(h0, b, .4), e], [a, mixte(h0, b, .75), e + .006], [a + (a - PI) * .04, b + k, e + .012]], l, cl, s, { e: .02, N: 9, K: 7 })); } return L; };
+const mixte = (a, b, k) => a + (b - a) * k;
 const boucles = (f, c0, c1, { n = 90, r = .055, y0 = -.4, ep = .05, front = .42, tempe = 0 } = {}) => { // tête bouclée : spirale de boules sur le crâne
   const b = bordCheveux(front, tempe, y0), L = []; for (let i = 0; i < n; i++) { const y = 1 - 1.6 * (i + .5) / n, a = ((i * 2.39996) % D) - PI; if (y < b(a)) continue;
     L.push(boule(r * (.9 + .25 * sin(i * 7)), surCrane(f, [[a, y, ep]])[0], i % 3 ? c0 : c1, null, 10)); } return L; };
@@ -70,22 +69,17 @@ const tresse = (P, r, c0, c1, n = 9) => { const cr = new T.CatmullRomCurve3(P.ma
   for (const s of [-1, 1]) L.push(boule([r * .75 * k, r * 1.05 * k, r * .8 * k], [p.x + s * r * .42 * k, p.y + (s > 0 ? r * .4 : 0), p.z], s > 0 ? c0 : c1, [0, 0, s * .55],
   10)); } const q = cr.getPoint(1); L.push(cyl(r * .5, r * .5, r * .6, [q.x, q.y - r * .8, q.z], OR, null, 10),
   meche([[q.x, q.y - r, q.z], [q.x, q.y - r * 2.2, q.z + .01], [q.x, q.y - r * 3.4, q.z]], r * .7, r * .5, c0, c1, { profil: FEUILLE, N: 6 })); return L; };
-const lunettes = (f, r, c, { y = -.012, x = .079 } = {}) => { const z = f(.38, -.05, .92)[2] + .022;
+const lunettes = (f, r, c, { y = -.014, x = .09 } = {}) => { r *= 1.12; const z = f(.38, -.05, .92)[2] + .022;
   return [...[-1, 1].flatMap(s => [tore(r, .0065, [s * x, y, z], c, [0, s * .22, 0], D, 26),
   fil([[s * (x + r * .95), y + .01, z - .015], [s * .2, y + .015, .06], [s * .215, y, -.03]], .005, c, 10)]),
   fil([[-x + r * .9, y + .01, z + .008], [0, y + .02, z + .02], [x - r * .9, y + .01, z + .008]], .006, c, 8)]; };
-const moustache = (f, c, l = .1, e = .03, bas = 0) => { const z = f(0, -.42, .9)[2] + .008;
-  return [-1, 1].map(s => meche([[0, -.088, z + .012], [s * l * .5, -.1, z + .008], [s * l, -.092 - bas * .5, z - .028], [s * l * 1.18, -.066 - bas, z - .045]], e, .016, c, c,
+const moustache = (f, c, l = .1, e = .03, bas = 0) => { const z = f(0, -.44, .9)[2] + .008, Y = -.042;
+  return [-1, 1].map(s => meche([[0, Y - .088, z + .012], [s * l * .5, Y - .1, z + .006], [s * l, Y - .092 - bas * .5, z - .032], [s * l * 1.18, Y - .066 - bas, z - .055]], e, .016, c, c,
   { N: 10 })); };
 function barbe(f, c0, c1, { l = .12, n = 9, w = .045 } = {}) { const L = []; for (let i = 0; i < n;
   i++) { const a = (i / (n - 1) - .5) * 2.7, k = 1 - pow(abs(a) / 1.6, 2) * .6;
   L.push(meche([...surCrane(f, [[a, abs(a) > 1 ? -.3 : -.64, .0], [a, abs(a) > 1 ? -.55 : -.86, .018]]), surCrane(f,
   [[a, -.9, .01]])[0].map((q, j) => j === 1 ? q - l * k : q * .9 + (j === 2 ? .02 : 0))], w, .03, c0, c1, { dehors: [sin(a), 0, cos(a)], N: 8 })); } return L; }
-const rides = c => x => { x.strokeStyle = c; x.lineWidth = .0035; x.lineCap = 'round';
-  for (const s of [-1, 1]) { for (const d of [0, 1, 2]) { x.beginPath(); x.moveTo(s * .128, -.004 - d * .011); x.lineTo(s * .148, .006 - d * .016); x.stroke(); } x.beginPath();
-  x.moveTo(s * .042, -.075); x.quadraticCurveTo(s * .064, -.09, s * .066, -.115); x.stroke(); x.beginPath(); x.moveTo(s * .045, -.058);
-  x.quadraticCurveTo(s * .08, -.074, s * .11, -.056); x.stroke(); } for (const y of [.115, .13]) { x.beginPath(); x.moveTo(-.05, y); x.quadraticCurveTo(0, y + .006, .05, y);
-  x.stroke(); } };
 const taches = c => x => { x.fillStyle = c; for (const s of [-1, 1]) for (const [a, b] of [[.07, -.07], [.085, -.058], [.098, -.074], [.082, -.084], [.058,
   -.06]]) { x.beginPath(); x.arc(s * a, b, .0038, 0, 7); x.fill(); } };
 // chapeau pointu de sorcier : bord souple et pointe qui part de travers
@@ -106,29 +100,30 @@ const POSES = { libre: [.05, .13, -.28, .1, 0], hanche: [.25, .72, -.15, 0, 1.7]
   0], leve: [-1.9, .25, -.75, .1, 0], croise: [-.45, .2, -1.5, 1.15, 0], epaule: [-.5, .3, -2.15, -.1, 0], archet: [-.55, .5, -1.85, -.1, 0] };
 function humain(g, o) {
   const p = { taille: 1, gros: 0, tete: 1, jambes: 1, epaules: 1, peau: C(0xf0b98e), haut: C(0x5a8a6a), bas: C(0x5a4a6a), chaussures: CUIRF, poseG: 'libre', poseD: 'libre',
-    geste: 'D', ...o }, b = p.gros, S = {}, J = p.jambes;
-  g.scale.setScalar(p.taille); g.userData.def = p; const lot = (n, m, ...L) => { ((S[n] ??= {})[m] ??= []).push(...L.flat(4)); }, H = .06 + .87 * J, z = grp(g, 'tout'),
-    ba = grp(z, 'bassin', [0, H, 0]), to = grp(ba, 'torse'), te = grp(to, 'tete', [0, .73, .015]);
-  p.hanche = H; te.scale.setScalar(1.12 * p.tete); const G = { tout: z, bassin: ba, torse: to, tete: te }, sh = p.manche || p.haut, haut2 = p.haut2 || mixe(p.haut, EBENE, .12),
+    geste: 'D', ...o }, b = p.gros, S = {}, J = p.jambes *= p.formeF ? 1 : 1.06;
+  // mêmes proportions que Lior : tête plus petite, cou dégagé, taille d'adulte
+  const robot = !!p.formeF; g.scale.setScalar(p.taille * (robot ? 1.04 : p.taille > 1.2 ? 1.03 : 1.1)); g.userData.def = p; const lot = (n, m, ...L) => { ((S[n] ??= {})[m] ??= []).push(...L.flat(4)); }, H = .06 + .87 * J, z = grp(g, 'tout'),
+    ba = grp(z, 'bassin', [0, H, 0]), to = grp(ba, 'torse'), te = grp(to, 'tete', [0, robot ? .73 : .635 + .2 * p.tete, .02]);
+  p.hanche = H; te.scale.setScalar((robot ? 1.12 : .74) * p.tete); const G = { tout: z, bassin: ba, torse: to, tete: te }, sh = p.manche || p.haut, haut2 = p.haut2 || mixe(p.haut, EBENE, .12),
     E = p.epaules;
   // buste
   const zv = y => cles(y, [[-.05, .125 + .15 * b], [.14, .118 + .2 * b], [.4, .138 + .08 * b], [.55, .1], [.64, .08]]); p.zv = zv;
   lot('torse', 'tissu', corps([[0, -.07, 0, .165 + .09 * b, .12 + .13 * b, p.bas], [0, .02, 0, .168 + .12 * b, .125 + .16 * b, haut2], [0, .16, .0 + .02 * b, .148 + .15 * b,
     .112 + .19 * b, p.haut], [0, .36, .005, .182 * E + .07 * b, .135 + .07 * b, p.haut], [0, .5, -.005, .19 * E + .02 * b, .115, p.haut], [0, .585, -.005, .115 * E, .085,
     p.haut], [0, .62, 0, .07, .066, p.haut]], { K: 30, pas: 5, bouts: .3, lis: p.motif }));
-  lot('torse', 'tissu', corps([[0, .57, 0, .062, .062, p.peau], [0, .75, .012, .056, .058, p.peau]], { K: 16, bouts: 0 }));
+  lot('torse', 'tissu', corps([[0, .57, 0, .062, .062, p.peau], [0, robot ? .75 : .8, .012, .053, .055, p.peau]], { K: 16, bouts: 0 }));
   // tête et visage
   const f = p.formeF || formeTete(p.forme), cr = crane(f, { coul: (x, y, zz) => mixe(p.peau, p.ombre || mixe(p.peau, C(0xd06a5a), .35), .5 * lisse(-.45, -.95,
     y) + .25 * bosse(x, y, 0, -.2, .1, .08) * (zz > 0 ? 1 : 0)), K: 60, N: 46 }), v = p.visage || {};
-  lot('tete', 'tissu', cr); if (!p.sansOreilles) for (const s of [-1, 1]) lot('tete', 'tissu', boule([.018, .043, .03], [s * .207, -.025, -.005], p.peau,
-    [0, s * -.35, s * -.12], 14), boule([.01, .024, .016], [s * .217, -.025, .008], mixe(p.peau, C(0xb84a4a), .3), [0, s * -.35, 0], 10));
-  const age = p.age || 0, enc = v.encre || '#33202c', fen = [-.185, .185, -.21, .165];
-  te.add(calque(cr, fen, visage(p.cle, { fen, yeux: { x: .079, y: -.012, l: .04, h: .05, iris: ['#4a2a18', '#b0703a'], cils: 1, rond: .56, penche: .05, encre: enc, ri: .8,
-    ovale: .84, trait: 1.1, ...v.yeux }, sourcils: { x: .08, y: .068, l: .036, e: .009, c: '#5a3a2a', penche: .05, ...v.sourcils },
-    bouche: { y: -.128, l: .043, ep: .0058, encre: '#7a3038', dents: 1, h: .95, ...v.bouche }, joues: { x: .112, y: -.07, r: .036, c: ROSE, ...v.joues }, fond: v.fond,
-    dessus: (x, e) => { x.strokeStyle = v.nez || 'rgba(140,60,50,.6)'; x.lineWidth = .0045; x.lineCap = 'round'; x.beginPath(); x.moveTo(-.014, -.073);
-      x.quadraticCurveTo(0, -.084, .014, -.073); x.stroke(); if (age) rides(v.ride || 'rgba(130,60,55,.55)')(x); v.dessus?.(x, e); } }), { nom: 'visage', nz: .04, ec: .0025,
-      eclat: .16 }));
+  lot('tete', 'tissu', cr); if (!p.sansOreilles) for (const s of [-1, 1]) lot('tete', 'tissu', boule([.018, .045, .03], [s * .199, -.035, -.01], p.peau,
+    [0, s * -.35, s * -.12], 14), boule([.01, .025, .016], [s * .209, -.035, .003], mixe(p.peau, C(0xb84a4a), .3), [0, s * -.35, 0], 10));
+  const enc = v.encre || '#33202c', Y = { x: .079, y: -.012, l: .04, h: .05, iris: ['#4a2a18', '#b0703a'], cils: 1, rond: .56, penche: .05, encre: enc, ri: .8, ovale: .84, trait: 1.1,
+    ...v.yeux }, So = { x: .08, y: .068, l: .036, e: .009, c: '#5a3a2a', penche: .05, ...v.sourcils }, Bo = { y: -.128, l: .043, ep: .0058, encre: '#7a3038', dents: 1, h: .95, ...v.bouche },
+    Jo = { x: .112, y: -.07, r: .036, c: ROSE, ...v.joues }, fen = robot ? [-.185, .185, -.21, .165] : FENETRE, nez = v.nez || 'rgba(140,60,50,.6)';
+  const image = robot ? visage(p.cle, { fen, yeux: Y, sourcils: So, bouche: Bo, joues: Jo, fond: v.fond, dessus: v.dessus })
+    : visageAnime(p.cle, { yeux: Y, sourcils: So, bouche: Bo, joues: Jo, fond: v.fond, dessus: v.dessus, encre: enc, nez, rides: p.age ? v.ride || 'rgba(130,60,55,.5)' : null,
+      ombre: '#' + mixe(p.peau, C(0x5a2a40), .55).getHexString() });
+  te.add(calque(cr, fen, image, { nom: 'visage', nz: .04, ec: .0025, eclat: .3 }));
   // bras : manche, avant-bras, main
   for (const s of [-1, 1]) {
     const L = s > 0 ? 'G' : 'D', br = G['bras' + L] = grp(to, 'bras' + L, [s * (.185 * E + .035 * b), .515, -.005]), av = G['av' + L] = grp(br, 'av' + L, [0, -.27, 0]),
@@ -174,8 +169,8 @@ function animHumain(g, n, t, s, te) {
       at = p.joue ? 0 : 1, bas = v * .85;
     const w = (a, b) => a * (1 - bas) + b * bas, frappe = (p.frappe || 'D') === L || p.frappe === 'deux' ? 1 : .35;
     const tend = at * frappe * coup, x0 = P[0] + (-1.25 - P[0]) * tend, x2 = P[2] + (-.2 - P[2]) * tend; // à l'impact, le bras se tend vers la cible
-    n['bras' + L].rotation.set(w(x0, .1) - ge * (.45 + .12 * q) + m * fixe * sin(pas + (k > 0 ? 0 : PI)) * .5 - at * frappe * arme * 1.9 - s.h * .4 - s.c * .3 - s.j * 1.2, 0,
-      k * (w(P[1], .12) + r * .012 + ge * (.12 + .1 * q) + s.h * .4 + s.j * .3));
+    n['bras' + L].rotation.set(w(x0, .1) - ge * (.45 + .12 * q) + m * fixe * sin(pas + (k > 0 ? 0 : PI)) * .5 - at * frappe * arme * 1.9 - s.h * .4 - s.c * .3 - s.j * (P[2] < -.9 ? .1 : 1.2), 0,
+      k * (w(P[1], .12) + r * .012 + ge * (.12 + .1 * q) + s.h * .4 + s.j * (P[2] < -.9 ? .5 : .55)));
     n['av' + L].rotation.set(w(x2, -.2) - ge * (.75 + .25 * sin(t * 4.3)) * (fixe === 1 ? 1 : .15) - at * frappe * arme * .5 - m * fixe * .3, -k * w(P[3],
       .1) * (1 - tend) + k * ge * .5 * q, -k * P[4] * (1 - bas) * (1 - s.e));
   }
@@ -222,7 +217,7 @@ const HABITANTS = {
     visage: { yeux: { iris: ['#2a4a7a', '#7ab6e6'], h: .044, l: .038 }, sourcils: { c: '#a8552a', e: .014, y: .07 }, bouche: { y: -.146, l: .04 }, joues: { r: .046,
       c: '#ff6f66' } },
     faire({ lot, groupe, f, zv }) {
-      const c = C(0xc8662e), c1 = C(0x8f3f22); lot('tete', 'tissu', calotte(f, bordCheveux(.6, .05, -.4), .022, { coul: c }), moustache(f, c, .115, .032, -.03), [-1,
+      const c = C(0xc8662e), c1 = C(0x8f3f22); lot('tete', 'tissu', nuque(f, c, -0.4), calotte(f, bordCheveux(.6, .05, -.4), .022, { coul: c }), moustache(f, c, .115, .032, -.03), [-1,
         1].map(s => mecheT(f, [[s * 1.3, .2, .02], [s * 1.45, -.1, .03], [s * 1.4, -.38, .02]], .04, c, c1)));
       const B0 = C(0x34508c), RG = C(0xd8483c); lot('tete', 'tissu',
         corps([[0, .1, -.01, .222, .226, RG], [0, .17, -.01, .218, .222, RG], [0, .28, -.02, .2, .2, B0], [0, .3, -.02, .185, .185, B0]], { K: 32, bouts: .1,
@@ -318,7 +313,7 @@ const HABITANTS = {
     .5 + (.05 - abs(abs(v - .56) + abs(u - .25) * 1.1 - .04)) * 14],
     visage: { yeux: { iris: ['#3a4a6a', '#8fb0d8'], h: .038, l: .037, cils: 0, lourd: .5 }, sourcils: { c: '#e8e2ea', e: .017, y: .066 }, bouche: { y: -.136, sourire: .55 } },
     faire({ lot, groupe, f, zv }) {
-      const c = C(0xf0ecf4), c1 = C(0xc3bcd4); lot('tete', 'tissu', calotte(f, a => abs(a) < 1.1 ? .5 : bordCheveux(.5, .05, -.5)(a), .02, { coul: c }), calotte(f,
+      const c = C(0xf0ecf4), c1 = C(0xc3bcd4); lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, a => abs(a) < 1.1 ? .5 : bordCheveux(.5, .05, -.5)(a), .02, { coul: c }), calotte(f,
         a => .42 + .03 * cos(a), .036, { coul: C(0xd8402f), lis: (a, v) => [CREME, .5 + (.2 - Math.hypot(((a * 3) % 1 + 1) % 1 - .5, (v * 4) % 1 - .5)) * 6] }), [-1,
         1].map(s => meche([[s * .02, .1, -.24], [s * .09, .02, -.32], [s * .11, -.1, -.33]], .045, .014, C(0xd8402f), C(0xa82a28))),
         corps([[0, .02, -.22, .06, .05, c], [0, -.1, -.3, .075, .06, c], [0, -.3, -.3, .06, .05, c1], [0, -.46, -.27, .01, .01, c1]], { K: 12 }), barbe(f, c, c1,
@@ -341,7 +336,7 @@ const HABITANTS = {
       l: .036, sourire: .5 }, joues: { c: '#d8604a' }, nez: 'rgba(100,40,30,.6)' },
     faire({ lot, groupe, f }) {
       const c = C(0xf6f3fa), c1 = C(0xc3cfe0), B0 = C(0x2a4a6a);
-        lot('tete', 'tissu', calotte(f, bordCheveux(.6, .05, -.5), .024, { coul: c }), barbe(f, c, c1, { l: .07, n: 13, w: .05 }), moustache(f, c, .085, .03, .02),
+        lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, bordCheveux(.6, .05, -.5), .024, { coul: c }), barbe(f, c, c1, { l: .07, n: 13, w: .05 }), moustache(f, c, .085, .03, .02),
         corps([[0, .1, 0, .222, .226, B0], [0, .16, 0, .22, .225, B0], [0, .2, -.01, .285, .285, CREME], [0, .26, -.01, .24, .24, CREME], [0, .275, -.01, .1, .1, CREME]],
         { K: 34, bouts: .1 }), grille(22, 4, (u, v) => { const a = (u - .5) * 2, R = .22 + .1 * v * cos(a * .75); return [sin(a) * R, .12 - .05 * v, cos(a) * R]; },
         { coul: EBENE, ferme: false })); lot('tete', 'metal', tore(.226, .008, [0, .125, 0], OR, DRESSE, D, 40), tore(.026, .007, [0, .185, .237], OR, null, D, 16), cyl(.006,
@@ -363,7 +358,7 @@ const HABITANTS = {
     visage: { yeux: { iris: ['#2a2430', '#6a5a70'], h: .032, l: .042, cils: 0, penche: .1, lourd: .6 }, sourcils: { c: '#f4f0f6', e: .013, l: .042, penche: -.12, y: .06 },
       bouche: { l: .036, sourire: .55, y: -.138 } },
     faire({ lot, groupe, f }) {
-      const c = C(0xf4f0f8), c1 = C(0xbfc8dc); lot('tete', 'tissu', calotte(f, bordCheveux(.62, .1, -.5), .02, { coul: c }), [-1,
+      const c = C(0xf4f0f8), c1 = C(0xbfc8dc); lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, bordCheveux(.62, .1, -.5), .02, { coul: c }), [-1,
         1].map(s => meche([[0, -.09, .222], [s * .06, -.1, .21], [s * .12, -.17, .2], [s * .13, -.32, .19], [s * .16, -.42, .2]], .02, .012, c, c1, { N: 14 })),
         meche([[0, -.2, .19], [0, -.32, .21], [.01, -.46, .19]], .04, .02, c, c1),
         corps([[0, -.02, -.2, .05, .04, c], [0, -.3, -.22, .06, .03, c1], [0, -.55, -.2, .01, .01, c1]], { K: 10 }));
@@ -386,7 +381,7 @@ const HABITANTS = {
     visage: { yeux: { iris: ['#33200f', '#9a6a30'], h: .045, cils: 1 }, sourcils: { c: '#2e1a1e', e: .017, y: .068 }, bouche: { y: -.133, l: .045, sourire: .7 },
       joues: { c: '#e8705a' } },
     faire({ lot, groupe, f, zv }) {
-      const c = C(0x3a2028), c1 = C(0x5a3038); lot('tete', 'tissu', calotte(f, bordCheveux(.6, .1, -.45), .02, { coul: c }), barbe(f, c, c1, { l: .035, n: 5, w: .032 }));
+      const c = C(0x3a2028), c1 = C(0x5a3038); lot('tete', 'tissu', nuque(f, c, -0.45), calotte(f, bordCheveux(.6, .1, -.45), .02, { coul: c }), barbe(f, c, c1, { l: .035, n: 5, w: .032 }));
         const tb = [C(0x3a6ac0), C(0x5a90e0)];
       lot('tete', 'tissu', [0, 1, 2, 3, 4].map(i => tore(.2 - i * .022 - (i > 3 ? .03 : 0), .062 - i * .004, [0, .12 + i * .052, -.01], tb[i % 2],
         [PI / 2 + (i % 2 ? .22 : -.2), 0, (i % 2 ? .12 : -.12)], D, 36)), boule([.13, .08, .13], [0, .32, -.01], tb[1]),
@@ -576,7 +571,7 @@ const SORCIERS = {
     visage: { yeux: { iris: ['#6a3a08', '#ffb52e'], h: .038, l: .042, lourd: .8, penche: .14, cils: 0 }, sourcils: { c: '#1f121c', e: .011, penche: .12 },
       bouche: { encre: '#3a141c', sourire: .6, x: .008, l: .042, y: -.136 }, joues: { c: '#a03c30', r: .03 }, nez: 'rgba(50,16,16,.7)' },
     faire({ lot, groupe, f, zv }) {
-      const c = C(0x2a1826); lot('tete', 'tissu', calotte(f, bordCheveux(.55, .1, -.3), .016, { coul: c }), barbe(f, c, c, { l: .09, n: 3, w: .03 }), moustache(f, c, .062,
+      const c = C(0x2a1826); lot('tete', 'tissu', nuque(f, c, -0.42), calotte(f, bordCheveux(.55, .1, -.3), .016, { coul: c }), barbe(f, c, c, { l: .09, n: 3, w: .03 }), moustache(f, c, .062,
         .013, -.012), chapeau(C(0x2aa0a0), C(0x155a68), { h: .85, bord: .37, penche: [.16, -.02, -.1], ruban: C(0xff8a3a), y: .19, mou: .03 }), mecheT(f,
         [[-.9, .4, .02], [-.4, .42, .07], [.1, .46, .11], [.5, .4, .09], [.75, .28, .05]], .065, C(0x4a2a5a), C(0x8a4fa0), { e: .06, N: 16 }),
         meche([[.2, .2, .08], [.3, .34, .02], [.33, .5, -.08], [.26, .6, -.14]], .05, .015, C(0xff8a3a), C(0xffd05a)));
@@ -623,7 +618,7 @@ const SORCIERS = {
       dessus: x => { x.fillStyle = '#3a9a8a'; for (const s of [-1, 1]) for (const k of [0, 1]) { x.beginPath(); x.moveTo(s * .085, -.062 - k * .018);
       x.lineTo(s * .13, -.056 - k * .018); x.lineTo(s * .088, -.071 - k * .018); x.fill(); } } },
     faire({ lot, groupe, f, zv }) {
-      const c = C(0xf2c860), c1 = C(0xc8923a); lot('tete', 'tissu', calotte(f, bordCheveux(.45, .0, -.6), .032, { coul: c }), [-1,
+      const c = C(0xf2c860), c1 = C(0xc8923a); lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, bordCheveux(.45, .0, -.6), .032, { coul: c }), [-1,
         1].map(s => [mecheT(f, [[s * .02, .8, .03], [s * .45, .5, .05], [s * .95, .12, .04], [s * 1.3, -.25, .03]], .065, c, c1),
         tresse([[s * .21, -.12, .02], [s * .25, -.25, .08], [s * .22, -.42, .17], [s * .2, -.62, .2]], .06, c, c1, 10)]));
       const v0 = C(0x6a9a42), v1 = C(0x3f6a34); lot('tete', 'tissu', chapeau(v0, v1,
@@ -641,7 +636,7 @@ const SORCIERS = {
       groupe('bassin', 'jupe'); lot('jupe', 'tissu', jupe(.42, .185, .28, C(0x4a6a3e), C(0x3a5434), { plis: 8,
         lis: (u, v) => [C(0xffd98a), v > .74 && v < .92 ? .5 + (.4 - abs((u * 16) % 1 - .5) - abs((v - .83) * 5.5)) * 5 : .5 + (.012 - min(abs(v - .72), abs(v - .94))) * 30] }));
       groupe('avD', 'cor', enMain, [PI / 2, 0, 0]); lot('cor', 'tissu',
-        corps([[0, -.2, .06, .02, .02, CREME], [0, .0, 0, .03, .03, C(0xf4e2c0)], [0, .24, .0, .045, .045, C(0xe0b880)], [0, .46, .12, .068, .068, C(0xc08a50)], [0, .56, .34,
+        corps([[0, -.2, .06, .02, .02, CREME], [0, .0, 0, .03, .03, C(0xf4e2c0)], [0, .24, .0, .045, .045, C(0xe0b880)], [-.1, .44, .04, .068, .068, C(0xc08a50)], [-.3, .54, .1,
         .105, .105, C(0x9a6236)]], { K: 20, bouts: 0, lis: (u, v) => [OR, .5 + (.02 - min(abs(v - .3), abs(v - .62), abs(v - .97))) * 34] }));
     }, bouge(n, t, s) { n.cor.rotation.x = PI / 2 - s.e * .7; } },
   // Octave Sansfin, champion las : cape d'étoiles, clavecin en bandoulière, radis au chapeau
@@ -733,7 +728,7 @@ const HISTOIRE = {
         for (const L of ['G', 'D']) lot('av' + L, 'metal', corps([[0, -.05, 0, .085, .09, F], [0, -.2, 0, .068, .074, F]], { K: 18, bouts: .1, lis: galon([.1, .9], L0, .05) }));
       groupe('avD', 'hallebarde', enMain, [PI / 2, 0, .2]); lot('hallebarde', 'tissu', cyl(.02, .024, 1.75, [0, .12, 0], BOIS, null, 12)); const H = new T.Shape;
         H.moveTo(0, -.13); H.quadraticCurveTo(.12, -.12, .24, -.2); H.quadraticCurveTo(.32, 0, .24, .2); H.quadraticCurveTo(.12, .12, 0, .13);
-        lot('hallebarde', 'metal', plaque(H, .025, F, [.01, .8, -.012]), cone(.05, .24, [0, 1.12, 0], F, null, 8), meche([[-.02, .8, 0], [-.12, .82, 0], [-.2, .74, 0]], .05,
+        lot('hallebarde', 'metal', plaque(H, .025, F, [-.01, .8, .012], [0, PI, 0]), cone(.05, .24, [0, 1.12, 0], F, null, 8), meche([[.02, .8, 0], [.1, .82, 0], [.16, .76, 0]], .05,
         .015, F, L0), tore(.03, .012, [0, .64, 0], OR, DRESSE, D, 16));
     } },
   // Perline : fillette aux coquillages, panier débordant de sons perdus
@@ -742,7 +737,7 @@ const HISTOIRE = {
     visage: { yeux: { iris: ['#1a4a5a', '#5fe0d0'], h: .06, l: .046, cils: 2 }, sourcils: { c: '#2a1a30', e: .009, y: .08 }, bouche: { ouverte: .9, l: .04 },
       joues: { c: '#d85a4a', r: .042 }, nez: 'rgba(70,25,25,.6)' },
     faire({ lot, groupe, f }) {
-      const c = C(0x2c2348), c1 = C(0x4a5a9a); lot('tete', 'tissu', calotte(f, bordCheveux(.45, .05, -.5), .035, { coul: c }), [[-.6, .25], [-.25, .34], [.1, .3], [.45, .32],
+      const c = C(0x2c2348), c1 = C(0x4a5a9a); lot('tete', 'tissu', nuque(f, c, -0.5), calotte(f, bordCheveux(.45, .05, -.5), .035, { coul: c }), [[-.6, .25], [-.25, .34], [.1, .3], [.45, .32],
         [.75, .15]].map(([a, y]) => mecheT(f, [[a * .3, .9, .04], [a * .8, .6, .065], [a, y, .045]], .07, c, c1)), [-1,
         1].map(s => [boule([.1, .1, .1], [s * .2, .17, -.06], c, null, 16), tresse([[s * .26, .1, -.06], [s * .33, -.04, -.03], [s * .34, -.2, .02]], .06, c, c1, 7), boule(.03,
         [s * .24, .13, .02], CREME, null, 12)]));
@@ -788,7 +783,7 @@ const HISTOIRE = {
       sourire: .5 }, joues: { c: '#ff8a9a', r: .036 } },
     faire({ lot, groupe, f, zv }) {
       const c = C(0x2a2040), c1 = C(0x5a4a90), P = C(0xe8c878);
-        lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.55), .032, { coul: c }), [[-.75, .1], [-.42, .3], [-.12, .22], [.18, .22], [.48, .3],
+        lot('tete', 'tissu', nuque(f, c, -0.55), calotte(f, bordCheveux(.45, 0, -.55), .032, { coul: c }), [[-.75, .1], [-.42, .3], [-.12, .22], [.18, .22], [.48, .3],
         [.8, .1]].map(([a, y]) => mecheT(f, [[a * .6, .62, 0], [a * .85, .48, .015], [a, y + .02, .035]], .062, c, c1)), [-1,
         1].map(s => tresse([[s * .2, -.12, .02], [s * .25, -.24, .07], [s * .23, -.42, .13]], .055, c, c1, 9)),
         grille(56, 14, (u, v) => { const a = u * D, k = min(1, v / .45), q = max(0, (v - .45) / .55), R = .225 * pow(sin(k * PI / 2), .6) + .24 * q;
@@ -870,7 +865,7 @@ const jumelle = (c0, c1, cheveu, s, notes2) => ({ taille: .84, tete: 1.2, jambes
   visage: { yeux: { iris: s > 0 ? ['#8a3a10', '#ffb04a'] : ['#1a4a8a', '#7ad0ff'], h: .056, l: .044, cils: 2 }, sourcils: { c: '#4a2a4a', e: .009, penche: s * .1, y: .078 },
     bouche: { l: .04, ...(s > 0 ? { ouverte: .85 } : { sourire: .7 }) }, joues: { r: .038 } },
   faire({ lot, groupe, f }) {
-    const h1 = mixe(cheveu, CREME, .35); lot('tete', 'tissu', calotte(f, bordCheveux(.45, 0, -.55), .034, { coul: cheveu, K: 36 }), [[-.7, .1], [-.35, .28], [0, .24],
+    const h1 = mixe(cheveu, CREME, .35); lot('tete', 'tissu', nuque(f, cheveu, -.55), calotte(f, bordCheveux(.45, 0, -.55), .034, { coul: cheveu, K: 36 }), [[-.7, .1], [-.35, .28], [0, .24],
       [.35, .28], [.7, .1]].map(([a, y]) => mecheT(f, [[a * .7 + s * .05, .62, 0], [a * .85, .48, .02], [a, y, .04]], .07, cheveu, h1)), mecheT(f,
       [[s * 1.35, .3, .05], [s * 1.5, .1, .1], [s * 1.5, -.05, .16]], .06, cheveu, h1),
       meche([[s * .24, .06, -.02], [s * .38, .06, -.03], [s * .43, -.12, 0], [s * .36, -.36, .04]], .09, .06, cheveu, h1), tore(.045, .02, [s * .25, .06, -.02], c1,
