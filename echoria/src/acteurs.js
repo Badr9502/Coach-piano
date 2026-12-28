@@ -25,7 +25,7 @@ function parer(o, stade) {
 // Lior, avec la même façade
 export async function acteurLior() {
   const l = await chargerLior(), a = { id: 'lior', g: l.groupe, haut: 2.7, etat: 'repos', te: 0, stade: 1, mine: (...x) => l.mine(...x),
-    jouer(e) { const c = e === 'charge' || e === 'parle' ? 'repos' : e; if (a.etat !== c || DUREE[c]) { a.etat = c; a.te = 0; l.jouer(c); } if (e === 'attaque' || e === 'charge') l.mine('effort', .9); if (e === 'touche') l.mine('peine', .8); if (e === 'vaincu') l.mine('peine'); },
+    jouer(e) { l.lever(e === 'charge' ? 1 : 0); const c = e === 'charge' || e === 'parle' ? 'repos' : e; if (a.etat !== c || DUREE[c]) { a.etat = c; a.te = 0; l.jouer(c); } if (e === 'attaque' || e === 'charge') l.mine('effort', .9); if (e === 'touche') l.mine('peine', .8); if (e === 'vaincu') l.mine('peine'); },
     maj(dt) { a.te += dt; if (DUREE[a.etat] && a.te >= DUREE[a.etat]) a.jouer('repos'); l.maj(dt); }, phase() {}, liberer() { l.groupe.removeFromParent(); } };
   l.jouer('repos'); return a;
 }
