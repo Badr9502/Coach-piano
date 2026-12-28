@@ -8,11 +8,11 @@ const h2 = (x, z) => { const s = sin(x * 127.1 + z * 311.7) * 43758.5453; return
 const br = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = lisse(0, 1, x - i), v = lisse(0, 1, z - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 const fbm = (x, z) => br(x, z) * .55 + br(x * 2.1 + 7, z * 2.1) * .28 + br(x * 4.3, z * 4.3 + 3) * .17;
 // Le silence : encre indigo dans les ombres, lune pâle dans les lumières, et un souvenir de la couleur perdue.
-export const MUET = 'mix(vec3(.012,.014,.038),vec3(.45,.52,.62),pow(l/(l+.55),1.25))+outgoingLight*.05';
+export const MUET = 'mix(vec3(.012,.014,.038),vec3(.45,.52,.62),pow(max(l,1e-4)/(max(l,1e-4)+.55),1.25))+outgoingLight*.05';
 // Coups de pinceau : deux couches de touches étirées, chaudes et froides, qui s'effacent au loin. Posés au sol et, plus légers, sur les murs.
 const TOUCHES = `float ph(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}
-        vec3 pinceau(vec3 q,vec3 n,float loin){float sol=step(.55,abs(normalize(n).y)),f=exp(-loin*.04)*mix(.42,.9,sol);if(f<.03)return vec3(1.);
+        vec3 pinceau(vec3 q,vec3 n,float loin){float sol=step(.55,abs(n.y)/max(length(n),1e-4)),f=exp(-loin*.04)*mix(.42,.9,sol);if(f<.03)return vec3(1.);
         vec2 p=mix(vec2(q.x+q.z,q.y),q.xz,sol);p+=.5*(pn(p*.8)-.5);
         float a=pn(vec2(dot(p,vec2(.92,.39))*.8,dot(p,vec2(-.39,.92))*3.1)),b=pn(vec2(dot(p,vec2(.5,-.87))*1.6+5.,dot(p,vec2(.87,.5))*5.8));
         float k=smoothstep(.36,.62,a)*.55+smoothstep(.44,.56,b)*.45;return mix(vec3(1.),mix(vec3(.79,.83,.98),vec3(1.15,1.09,.95),k),f);}`;
@@ -29,14 +29,14 @@ export function vivant(m, { vent = 0, feuille = false, herbe = false, matiere = 
       q=instanceMatrix*q;
       #endif
       q=modelMatrix*q;vH=position.y;float so=${vent.toFixed(3)}*${herbe ? 'position.y*position.y' : '1.'};
-      vec2 r=q.xz-uO.xy;float dO=length(r);vO=uO.w*exp(-pow((dO-uO.z)*1.5,2.));
+      vec2 r=q.xz-uO.xy;float dO=length(r);vO=uO.w*exp(-(dO-uO.z)*(dO-uO.z)*2.25);
       q.x+=so*(sin(uT*1.5+q.x*.45+q.z*.35)+.4*sin(uT*3.7+q.x*1.9+q.z*2.3));q.z+=so*.6*sin(uT*1.2+q.x*.6);
       q.xz+=normalize(r+.001)*vO*${herbe ? 'position.y*.5' : '0.'};
       vQ=q.xyz;vec4 mvPosition=viewMatrix*q;gl_Position=projectionMatrix*mvPosition;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ;varying float vH;varying float vO;uniform vec3 uC;uniform float uR;')
       .replace('#include <opaque_fragment>', `
       vec2 dq=vQ.xz-uC.xz;float an=atan(dq.y,dq.x);float e=length(dq)+max(0.,vQ.y-3.)*.3-uR+sin(an*5.+1.)*.35+sin(an*11.+vQ.y)*.2;
-      float g=smoothstep(-1.3,1.3,e);float l=dot(outgoingLight,vec3(.3,.59,.11));
+      float g=smoothstep(-1.3,1.3,e);outgoingLight=clamp(outgoingLight,0.,60.);float l=dot(outgoingLight,vec3(.3,.59,.11));
       outgoingLight+=vec3(1.,.72,.32)*vO*.55;
       outgoingLight=mix(outgoingLight,${MUET},g);outgoingLight+=vec3(1.,.7,.34)*exp(-e*e*5.)*${herbe ? '.10' : '.05'}*step(uR,40.);
       #include <opaque_fragment>`);

@@ -19,12 +19,12 @@ const QUALITES = { basse: [1, .3, 1024, false], moyenne: [1.25, .55, 1024, true]
 class Jeu {
   constructor() {
     this.rendu = creerRendu(canvas, { garder: Q.has('garder') }); this.scene = this.rendu.s; this.cam = this.rendu.cam; this.cam.far = 320; this.son = new Son; this.effets = new Effets(this.scene); this.echos = []; this.s = S.lire(); this.meteo = new Meteo(this.scene); this.exp = new Exploration(this, canvas); this.recit = new Recit(this);
-    this.jour = 0; this.prochaineMeteo = 2.5; this.ralenti = 0; this.vie = 1; this.rayon = 90; this.t = 0; this.horloge = new T.Clock; this.lent = 0; this.mesures = []; this.auto = mobile ? 'moyenne' : 'haute'; this.appliquer(); this.nuitEclair = 0;
+    this.jour = 0; this.prochaineMeteo = 2.5; this.ralenti = 0; this.vie = 1; this.rayon = 90; this.t = 0; this.horloge = new T.Clock; this.lent = 0; this.mesures = []; this.auto = mobile ? 'moyenne' : 'haute'; try { this.rendu.secours = +localStorage.getItem('echoria-rendu') || 0; } catch { /* rien à relire */ } this.appliquer(); this.nuitEclair = 0;
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.son.pause(); if (this.s.commencee) S.ecrire(this.s); } else { this.son.reprendre(); this.horloge.getDelta(); } });
   }
   get qualite() { const q = this.s.reglages.qualite; return QUALITES[q === 'auto' ? this.auto : q]; }
   apprendre(n, juste) { apprendre(this.s.lecture, n, juste); }
-  appliquer() { const r = this.s.reglages, [d, , , b] = this.qualite; lier(this.s.lecture, r.noms); this.son.volume(r.volume); this.rendu.r.toneMappingExposure = 1.05 * r.luminosite; this.rendu.nettete(d); this.rendu.bloom.enabled = b; }
+  appliquer() { const r = this.s.reglages, [d, , , b] = this.qualite; lier(this.s.lecture, r.noms); this.son.volume(r.volume); this.rendu.r.toneMappingExposure = 1.05 * r.luminosite; this.rendu.nettete(d); this.rendu.bloom.enabled = b && !this.rendu.secours; }
   // ---- lieux
   async voile(la) { rideau.classList.toggle('la', la); await attendre(la ? 480 : 260); }
   async charger(nom) {
@@ -42,7 +42,7 @@ class Jeu {
     const s = this.s, r = this.recit; await this.voile(true); this.exp.fermer(); this.but(null); const nom = s.lieu === 'conservatoire' ? 'conservatoire' : s.lieu === 'final' ? 'premier_accord' : s.region; r.vider(); await this.charger(nom); this.vie = this.but_vie = this.vieDe(); this.rayon = this.vie >= 1 ? 90 : 5 + this.vie * 14; const L = this.decor.lieux; this.scene.add(this.lior.g); let d = L.depart;
     if (s.lieu === 'region' && s.commencee && !S.terminee(s, s.region)) { const e = S.etape(s), k = { echo: 0, zone1: 0, enigme: 1, zone2: 1, instrument: 2, boss: 2 }[e]; if (k !== undefined) d = [L.zones[k][0], L.zones[k][1] - 1]; if (e === 'reveil') d = [L.boss[0], L.boss[1] + 5]; }
     this.exp.placer(d[0], d[1] - (d === L.depart ? 1.5 : 0)); await this.majEquipe(); this.exp.recaler(true); if (s.lieu === 'region') await r.entrerRegion(); else if (s.lieu === 'conservatoire') await r.entrerConservatoire(); else await r.entrerFinal();
-    this.son.mode(this.modeCalme()); this.majSon(); this.hud(true); this.maj(0); if (!Q.has('noir')) this.rendu.comp.render(); await this.voile(false); const n = s.lieu === 'region' ? REGIONS[s.region] : s.lieu === 'final' ? FINAL : CONSERVATOIRE; annoncer(n.nom, n.univers ?? ''); S.ecrire(s);
+    this.son.mode(this.modeCalme()); this.majSon(); this.hud(true); this.maj(0); if (!Q.has('noir')) this.rendu.rendre(); await this.voile(false); const n = s.lieu === 'region' ? REGIONS[s.region] : s.lieu === 'final' ? FINAL : CONSERVATOIRE; annoncer(n.nom, n.univers ?? ''); S.ecrire(s);
     if (s.lieu === 'region' && S.etape(s) === 'arrivee') await this.scenario(() => r.arrivee()); else if (s.lieu === 'conservatoire' && !s.decorations.visite) { s.decorations.visite = true; if (!s.concerts.donnes && !s.decorations.achetees.length) await this.scenario(() => r.parler(CONSERVATOIRE.accueil)); else this.explorer(); } else if (s.lieu === 'final' && !this.dejaFinal) { this.dejaFinal = true; await this.scenario(() => r.parler(FINAL.arrivee)); } else this.explorer();
   }
   // une scène : le joueur n'a plus la main, puis la retrouve
@@ -68,8 +68,13 @@ class Jeu {
     this.lior.maj(dt, t); for (const a of this.echos) a.maj(dt, t); this.recit.maj(dt, t); this.effets.maj(dt); if (this.combat) this.combat.maj(dt, t); else if (this.titre) this.vueTitre(t); else if (this.figer) { this.exp.maj(0, t); const c = this.exp.plan; if (c) { this.cam.position.lerp(c.p, 1 - exp(-dt * c.k)); this.exp.regard.lerp(c.v, 1 - exp(-dt * c.k)); this.cam.lookAt(this.exp.regard); } } else this.exp.maj(dt, t);
   }
   vueTitre(t) { const a = Math.sin(t * .05) * .5; this.cam.position.set(4.6 + a * 2.4, 3.1 + Math.sin(t * .11) * .15, 5.4 + a); this.cam.lookAt(-2.4 + a, 2.2, -8); }
-  boucle() { const dt = min(.05, this.horloge.getDelta()); try { this.maj(dt); if (!Q.has('noir')) this.rendu.comp.render(); } catch (e) { erreur(e); return; } this.#mesurer(dt); Q.has('noir') ? setTimeout(() => this.boucle(), 15) : requestAnimationFrame(() => this.boucle()); }
+  boucle() { const dt = min(.05, this.horloge.getDelta()); try { this.maj(dt); if (!Q.has('noir')) this.rendu.rendre(); } catch (e) { erreur(e); return; } this.#veiller(dt); this.#mesurer(dt); Q.has('noir') ? setTimeout(() => this.boucle(), 15) : requestAnimationFrame(() => this.boucle()); }
   // trop lent : on allège l'image pas à pas
+  // image noire deux secondes de suite : la puce graphique ne suit pas, on simplifie le rendu et on s'en souvient sur cet appareil
+  #veiller(dt) {
+    const R = this.rendu; if (Q.has('noir') || document.hidden || R.secours > 1 || !this.lieuCharge) return; if ((this.garde = (this.garde ?? 0) + dt) < .7) return; this.garde = 0;
+    this.noires = R.eteinte() > .5 ? (this.noires ?? 0) + 1 : 0; if (this.noires < 3) return; this.noires = 0; R.secours++; try { localStorage.setItem('echoria-rendu', R.secours); } catch { /* sans mémoire, on recommencera */ }
+  }
   #mesurer(dt) { if (Q.has('robot') || this.s.reglages.qualite !== 'auto' || document.hidden) return; this.mesures.push(dt); if (this.mesures.length < 90) return; const m = this.mesures.sort((a, b) => a - b)[45]; this.mesures = []; if (m > .03 && this.lent < 4) { this.lent++; const r = this.rendu; if (this.lent === 1) r.nettete(max(1, this.qualite[0] * .7)); if (this.lent === 2) r.nettete(1); if (this.lent === 3) r.bloom.enabled = false; if (this.lent === 4) { r.nettete(.75); r.r.shadowMap.autoUpdate = false; } } }
   // ---- titre
   async demarrer() {
