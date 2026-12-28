@@ -145,7 +145,7 @@ function corps() {
 const VOLS = [[[.3, -.36, .13, .85], [.6, .1, .08, .2], [.85, .43, .07, -.28]], [[.22, -.66, .33, 1.5], [.48, -.2, .42, 1.3], [.74, .36, .3, .45], [.9, .5, .12, .02]], [[.22, -.78, .42, 1.75], [.48, -.2, .5, 1.45], [.74, .46, .4, .5], [.9, .6, .15, .02]]];
 const MARCHE = { L: 1.45, St: .6, zf: .45, fin: .75, pose: -.24, y: .99, amp: .014, x: .085, vol: VOLS[0] };
 // dix façons de courir : foulée L, part au sol St, pose zf, hauteur du bassin y, rebond amp, écart des pieds x, genou et talon (hauteur), buste penché, hanches, épaules, bras [avance, balancé], coude, écart des bras
-const COURSE = { nom: 'Actuelle', L: 3.05, St: .3, zf: .42, y: .945, amp: -.02, x: .06, genou: 1, talon: 1, penche: .2, hanche: .2, epaule: .26, bras: [.2, .82], coude: -1.5, ecart: .3, cote: 0 };
+const COURSE = { nom: 'Première', L: 3.05, St: .3, zf: .42, y: .945, amp: -.02, x: .06, genou: 1, talon: 1, penche: .2, hanche: .2, epaule: .26, bras: [.2, .82], coude: -1.5, ecart: .3, cote: 0 };
 export const DEMARCHES = [{},
   { nom: 'Aventure', L: 3.3, St: .27, y: .925, amp: -.012, talon: .95, genou: .9, penche: .36, hanche: .26, epaule: .2, bras: [.42, .62], coude: -1.75, ecart: .38 },
   { nom: 'Athlète', L: 3.5, St: .25, y: .96, amp: -.022, genou: 1.35, talon: 1.25, penche: .12, hanche: .16, epaule: .34, bras: [.12, 1.15], coude: -1.65, ecart: .24 },
@@ -169,7 +169,7 @@ function pied(A, u) {
 }
 
 // ---- assemblage et animation
-export async function creerLior(demarche = 0) {
+export async function creerLior(demarche = 1) {
   const D = { ...COURSE, ...DEMARCHES[demarche] }, AL = allures(D);
   const groupe = new T.Group, os = {}, B = OS.map(([n, p, x, y, z]) => { const b = new T.Bone; b.name = n; os[n] = b; const q = p ? OS[NO[p]] : [0, 0, 0, 0, 0]; b.position.set(x - q[2], y - q[3], z - q[4]); if (p) os[p].add(b); return b; });
   const mat = (x = {}) => new T.MeshStandardMaterial({ roughness: .85, ...x }), tissu = mat({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }), peau = new T.SkinnedMesh(corps(), tissu); peau.add(os.bassin); groupe.add(peau); groupe.updateMatrixWorld(true); peau.bind(new T.Skeleton(B)); peau.castShadow = peau.receiveShadow = true; peau.frustumCulled = false;
