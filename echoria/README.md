@@ -15,6 +15,7 @@ Puis ouvrir `http://localhost:8131/index.html`.
 | | Clavier et souris | Téléphone |
 |---|---|---|
 | Se déplacer | flèches ou ZQSD | glisser à gauche de l'écran |
+| Sprinter | Maj en courant | pousser le pouce plus loin que le cercle |
 | Tourner la caméra | glisser avec la souris | glisser partout ailleurs, deux appuis brefs pour recentrer |
 | Agir, parler | E, Entrée ou Espace | bouton doré |
 | Carte, sac | M, Échap | boutons en haut à droite |
@@ -28,7 +29,7 @@ Combat au tour par tour : Lior, puis ses Échos, puis les ennemis. Un cercle se 
 - `src/combat.js` et `src/grimoire.js` règles pures, `src/scene_combat.js` leur mise en scène, `src/effets.js`
 - `src/histoire.js` tous les textes, `src/sauvegarde.js` la partie (gardée dans le navigateur)
 - `src/son.js` et `src/partitions.js` musique et sons, entièrement calculés
-- `src/regions/` les neuf décors, `src/perso/` les personnages, `modeles/lior.glb` Lior
+- `src/regions/` les neuf décors, `src/perso/` les personnages (Lior compris : `lior.js`, corps, squelette et animations calculés)
 
 ## Vérifier
 

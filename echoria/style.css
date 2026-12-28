@@ -168,3 +168,4 @@ input[type=text]{font:inherit;border:2px solid var(--encre);border-radius:12px;p
 @media (max-height:480px){.dial{min-height:96px;padding-top:20px}.dial p{min-height:0;font-size:17px}.equipe{gap:4px}.membre{padding:3px 11px 5px}.commandes .b{min-height:48px}.commandes h3{font-size:18px}.reflexe .b{min-height:58px}.titre h1{font-size:54px}.titre p{margin-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.repere svg,.vise,.dial .suite,.b.bon{animation:none!important}}
 @media (pointer:coarse){.agir kbd{display:none}}
+.manche.file{border-color:#ffd24a;box-shadow:0 0 18px rgba(255,210,74,.55)}
