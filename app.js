@@ -18,7 +18,7 @@ const options = { clic: true, doigts: true, noms: false, main: 'deux', groupe: '
 try { Object.assign(options, JSON.parse(charger('coach-options')) || {}); } catch (e) { /* valeurs par défaut */ }
 if (!['deux', 'droite', 'gauche'].includes(options.main)) options.main = 'deux';
 if (!E.GROUPES.some(g => g.id === options.groupe)) options.groupe = 'debutant';
-if (options.type !== 'lecture') options.type = 'echauffement';
+if (!['lecture', 'hanon'].includes(options.type)) options.type = 'echauffement';
 function garderProg() { garder('coach-exercices', JSON.stringify(prog)); }
 function garderOptions() { garder('coach-options', JSON.stringify({ ...options, noms: false })); } // les noms restent cachés par défaut
 
@@ -33,7 +33,8 @@ function creer(balise, classe, texte) {
 }
 
 const TYPES = [['echauffement', 'Échauffement', 'Des formules courtes pour délier les doigts, une main ou les deux.'],
-  ['lecture', 'Lecture', 'Deux ou trois mesures à déchiffrer, sans le nom des notes.']];
+  ['lecture', 'Lecture', 'Deux ou trois mesures à déchiffrer, sans le nom des notes.'],
+  ['hanon', 'Hanon', 'Les 20 premiers exercices du « Pianiste virtuose », abrégés à une octave, à travailler dans l’ordre.']];
 
 function choix(zone, valeurs, actuel, action) {
   zone.replaceChildren(...valeurs.map(([v, nom]) => {
@@ -45,14 +46,16 @@ function choix(zone, valeurs, actuel, action) {
 
 function afficherAccueil() {
   const groupe = E.GROUPES.find(g => g.id === options.groupe);
-  const duGroupe = [...E.liste('echauffement', groupe.id), ...E.liste('lecture', groupe.id)];
+  const hanon = options.type === 'hanon'; // série à part, sans choix de niveau
+  const duGroupe = hanon ? E.HANON : [...E.liste('echauffement', groupe.id), ...E.liste('lecture', groupe.id)];
   const compte = l => l.filter(e => E.termine(prog, e.id)).length;
   const finis = compte(duGroupe), commence = duGroupe.some(e => E.reussis(prog, e.id));
   $('bilan').textContent = compte(E.TOUS) === 0
     ? 'Joue chaque exercice à 50 %, puis 75 %, puis 100 % du tempo. Une fois réussi, tu passes au suivant.'
-    : `Niveau ${groupe.nom.toLowerCase()} : ${finis} exercice${finis > 1 ? 's' : ''} réussi${finis > 1 ? 's' : ''} sur ${duGroupe.length}.`;
+    : `${hanon ? 'Hanon' : 'Niveau ' + groupe.nom.toLowerCase()} : ${finis} exercice${finis > 1 ? 's' : ''} réussi${finis > 1 ? 's' : ''} sur ${duGroupe.length}.`;
 
   choix($('choix-groupe'), E.GROUPES.map(g => [g.id, g.nom]), groupe.id, v => { options.groupe = v; afficherAccueil(); });
+  $('choix-groupe').hidden = hanon;
   choix($('choix-type'), TYPES, options.type, v => { options.type = v; afficherAccueil(); });
 
   const liste = E.liste(options.type, groupe.id);
@@ -70,7 +73,7 @@ function afficherAccueil() {
   });
 
   $('intro-type').textContent = TYPES.find(t => t[0] === options.type)[2];
-  $('liste').replaceChildren(...groupe.niveaux.flatMap(niveau => {
+  $('liste').replaceChildren(...[...new Set(liste.map(e => e.niveau))].flatMap(niveau => {
     const ici = liste.filter(e => e.niveau === niveau), ol = creer('ol', 'liste');
     ici.forEach(e => {
       const ouvert = E.estOuvert(prog, e), n = E.reussis(prog, e.id);
@@ -345,7 +348,7 @@ function demander() { // pas de micro : c'est le pianiste qui juge
 function feliciter() {
   const suite = E.suivant(ex), autre = ex.type === 'lecture' ? 'echauffement' : 'lecture';
   const apres = E.GROUPES[E.GROUPES.findIndex(g => g.id === ex.groupe) + 1]; // série finie : l'autre série du groupe, sinon le groupe suivant
-  const cible = suite || E.aFaire(prog, E.liste(autre, ex.groupe)) || (apres && E.aFaire(prog, E.liste(ex.type, apres.id)));
+  const cible = suite || (ex.type !== 'hanon' && E.aFaire(prog, E.liste(autre, ex.groupe))) || (ex.type !== 'hanon' && apres && E.aFaire(prog, E.liste(ex.type, apres.id)));
   dire(suite ? 'Réussi à 100 %. Exercice suivant débloqué.' : 'Réussi à 100 %. Tu as fini cette série.');
   const rester = bouton('Rejouer', 'second', () => lancer('jouer'));
   const aller = cible ? bouton(suite ? 'Exercice suivant' : cible.titre, 'large', () => { location.hash = cible.id; })
@@ -377,13 +380,14 @@ for (const [id, cle] of [['opt-clic', 'clic'], ['opt-doigts', 'doigts'], ['opt-n
   $(id).onchange = ev => { options[cle] = ev.target.checked; garderOptions(); redessiner(); };
 
 function ouvrir(e) {
-  options.groupe = e.groupe; options.type = e.type; garderOptions(); // au retour, la liste se rouvre au même endroit
+  if (e.type !== 'hanon') options.groupe = e.groupe;
+  options.type = e.type; garderOptions(); // au retour, la liste se rouvre au même endroit
   ex = e; palier = Math.min(E.reussis(prog, e.id), E.PALIERS.length - 1); options.noms = false;
   $('accueil').hidden = true; $('exercice').hidden = false;
   $('titre').textContent = e.titre;
   $('source').textContent = `Niveau ${e.niveau}` + (e.source ? `, ${e.source}` : '');
   $('consigne').textContent = e.but || e.depart;
-  $('ligne-doigts').hidden = e.type !== 'echauffement';
+  $('ligne-doigts').hidden = e.type === 'lecture';
   $('opt-clic').checked = options.clic; $('opt-doigts').checked = options.doigts; $('opt-noms').checked = false;
   document.title = e.titre + ' – Coach Piano';
   majPaliers(); majMains(); redessiner(); scrollTo(0, 0);

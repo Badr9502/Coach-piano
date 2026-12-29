@@ -8,6 +8,7 @@
 'use strict';
 
 const LECTURES = typeof require === 'function' ? require('./lectures.js') : global.LECTURES;
+const HANON_20 = typeof require === 'function' ? require('./hanon.js') : global.HANON;
 const DEGRES = 'CDEFGAB';
 const DEMI_TONS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const PALIERS = [50, 75, 100];
@@ -334,7 +335,9 @@ function classer(liste, type) {
 const ECHAUFFEMENT = classer([...ECHAUFFEMENT_BASE, ...DEBUTANT, ...INTERMEDIAIRE, ...AVANCE], 'echauffement');
 const LECTURE = classer([...LECTURE_BASE, ...LECTURES], 'lecture');
 
-const TOUS = [...ECHAUFFEMENT, ...LECTURE];
+const HANON = classer(HANON_20, 'hanon'); // une seule série, dans l'ordre du recueil
+
+const TOUS = [...ECHAUFFEMENT, ...LECTURE, ...HANON];
 
 function infosMesure(ex) { // temps : durée d'un clic, en noires (croche en 3/8 et 6/8)
   const [n, d] = ex.mesure.split('/').map(Number);
@@ -360,8 +363,8 @@ function lireProgression(json) {
 }
 function reussis(p, id) { return p.valides[id] || 0; }
 function termine(p, id) { return reussis(p, id) >= PALIERS.length; }
-// Une série = un type et un groupe de niveaux ; le premier exercice de chaque série est toujours ouvert
-function liste(type, groupe) { return (type === 'lecture' ? LECTURE : ECHAUFFEMENT).filter(e => e.groupe === groupe); }
+// Une série = un type et un groupe de niveaux, ou les 20 Hanon ; le premier exercice de chaque série est toujours ouvert
+function liste(type, groupe) { return type === 'hanon' ? HANON : (type === 'lecture' ? LECTURE : ECHAUFFEMENT).filter(e => e.groupe === groupe); }
 function serie(ex) { return liste(ex.type, ex.groupe); }
 function estOuvert(p, ex) {
   const s = serie(ex), i = s.findIndex(e => e.id === ex.id);
@@ -375,7 +378,7 @@ function valider(p, id, palier) {
 function suivant(ex) { const s = serie(ex); return s[s.findIndex(e => e.id === ex.id) + 1] || null; }
 function aFaire(p, exercices) { return exercices.find(e => !termine(p, e.id)) || null; }
 
-const api = { PALIERS, GROUPES, liste, ECHAUFFEMENT, LECTURE, TOUS, midi, lire, infosMesure, bpmPalier,
+const api = { PALIERS, GROUPES, liste, ECHAUFFEMENT, LECTURE, HANON, TOUS, midi, lire, infosMesure, bpmPalier,
   progressionVide, lireProgression, reussis, termine, estOuvert, valider, suivant, aFaire };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.Exercices = api;
 })(typeof window !== 'undefined' ? window : globalThis);
