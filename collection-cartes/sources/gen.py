@@ -1,7 +1,7 @@
 import re,json,zlib,collections
 from match import pairs,R
 from fimp import FULL
-TOT={'2008-09':237}
+TOT={}
 T,d,info,res,low,by=pairs()
 key2id={v:k for k,v in res.items()}
 b36=lambda n:(b36(n//36) if n>=36 else '')+'0123456789abcdefghijklmnopqrstuvwxyz'[n%36]
@@ -49,7 +49,7 @@ for y,ts in by.items():
   elif full: inf='Liste complète de TCDB, parallèles compris.'+(' Les cartes « à vérifier » viennent de HockeyDB.' if extra[y] else '')
   else: inf=OLDSUB[y]['info']
   o=OLDSUB.get(y)
-  out[y]={"id":o['id'] if o else 'mf-'+y,"title":"Marc-André Fleury","subtitle":o['subtitle'] if o else SUB[y],"v":4,"info":inf,"groups":[{"name":n,"num":"","q":re.sub(r' \((AHL|QMJHL|unlicensed)\)','',n)} for n in names],"cards":cs}
+  out[y]={"id":o['id'] if o else 'mf-'+y,"title":"Marc-André Fleury","subtitle":o['subtitle'] if o else SUB[y],"v":5,"info":inf,"groups":[{"name":n,"num":"","q":re.sub(r' \((AHL|QMJHL|unlicensed)\)','',n)} for n in names],"cards":cs}
 pk=next(k['id'] for c in out.values() for k in c['cards'] if c['id']=='mf-2003-04' and k['t']=='rc' and c['groups'][k['g']]['name']=='Parkhurst Rookie')
 alias['mf36']=pk; alias['mt1uo6rh2']='mf391'; print('alias',alias)
 new=[c for c in d['collections'] if c['title']!='Marc-André Fleury' or c['subtitle'].split()[0] not in out]+list(out.values())
