@@ -7,7 +7,7 @@ def tok(x):
   return {re.sub(r's$','',w) for w in re.findall(r"[a-z0-9]+",x) if w not in('the','of','and','a','in')}
 nn=lambda x:re.sub(r'[^a-z0-9]','',x.lower())
 def site():
-  s=open(R+'netlify/index.html').read(); d=json.loads(re.search(r'id="data">(.*?)</script>',s,re.S).group(1))
+  s=open('/tmp/claude-0/-home-user-Coach-piano/b10cca1d-a346-5eed-8442-ab8a4962c14a/scratchpad/base_site.html').read(); d=json.loads(re.search(r'id="data">(.*?)</script>',s,re.S).group(1))
   return d,[(c,k) for c in d['collections'] if c['title']=='Marc-André Fleury' for k in c['cards']]
 # paires fixées à la main après vérification : id du site -> (set, numéro)
 HAND=json.load(open('/tmp/claude-0/-home-user-Coach-piano/b10cca1d-a346-5eed-8442-ab8a4962c14a/scratchpad/hand.json'))
