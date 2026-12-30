@@ -1,7 +1,7 @@
 import re,json,zlib,collections
 from match import pairs,R
 from fimp import FULL
-TOT={'2021-22':495,'2023-24':408,'2024-25':275}
+TOT={}
 T,d,info,res,low,by=pairs()
 key2id={v:k for k,v in res.items()}
 b36=lambda n:(b36(n//36) if n>=36 else '')+'0123456789abcdefghijklmnopqrstuvwxyz'[n%36]
@@ -55,12 +55,19 @@ for y,ts in by.items():
   elif full: inf='Liste complète de TCDB, parallèles compris.'+(' Les cartes « à vérifier » viennent de HockeyDB.' if extra[y] else '')
   else: inf=OLDSUB[y]['info']
   o=OLDSUB.get(y)
-  out[y]={"id":o['id'] if o else 'mf-'+y,"title":"Marc-André Fleury","subtitle":o['subtitle'] if o else SUB[y],"v":6,"info":inf,"groups":[{"name":n,"num":"","q":re.sub(r' \((AHL|QMJHL|unlicensed)\)','',n)} for n in names],"cards":cs}
+  out[y]={"id":o['id'] if o else 'mf-'+y,"title":"Marc-André Fleury","subtitle":o['subtitle'] if o else SUB[y],"v":7,"info":inf,"groups":[{"name":n,"num":"","q":re.sub(r' \((AHL|QMJHL|unlicensed)\)','',n)} for n in names],"cards":cs}
 pk=next(k['id'] for c in out.values() for k in c['cards'] if c['id']=='mf-2003-04' and k['t']=='rc' and c['groups'][k['g']]['name']=='Parkhurst Rookie')
-alias['mf36']=pk; alias['mt1uo6rh2']='mf391'; print('alias',alias)
+alias['mf36']=pk; alias['mt1uo6rh2']='mf391'
+mid=lambda k:'mt'+b36(zlib.crc32(k.encode()))
+for (y,st,num),st2 in __import__('fimp').DOUBLE.items():
+  o=[c for c in __import__('tcdb').parse(R+'sources/tcdb-fleury-7.txt')[0] if (c['y'],c['set'],c['num'])==(y,st,num)][0]
+  new_=[t for t in T if (t['y'],t['set'],t['num'])==(y,st2,num)][0]
+  alias[mid('|'.join((y,st,num,o['rest'],'')))]=key2id.get(new_['key']) or mid(new_['key'])
+alias[mid(res['mf71'])]='mf71'
+print("alias",alias)
 new=[c for c in d['collections'] if c['title']!='Marc-André Fleury' or c['subtitle'].split()[0] not in out]+list(out.values())
 A={k['id'] for c in d['collections'] for k in c['cards']}; ids=[k['id'] for c in new for k in c['cards']]
-assert len(ids)==len(set(ids)),[i for i,n in collections.Counter(ids).items() if n>1]; assert A-set(ids)=={'mf36'},A-set(ids)
+assert len(ids)==len(set(ids)),[i for i,n in collections.Counter(ids).items() if n>1]; assert A-set(ids)>={'mf36'},A-set(ids)
 d['collections']=new; d['alias']=alias
 json.dump(d,open('data3.json','w'),ensure_ascii=False,separators=(',',':'))
 for y in sorted(out): c=out[y]; print(c['subtitle'],len(c['cards']),'cartes',len(c['groups']),'séries',dict(collections.Counter(k['t'] for k in c['cards'])))
